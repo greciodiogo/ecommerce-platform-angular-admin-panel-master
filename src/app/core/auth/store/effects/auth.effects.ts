@@ -2,11 +2,13 @@ import { Injectable } from '@angular/core';
 import { Actions, createEffect, ofType } from '@ngrx/effects';
 import * as AuthActions from '../actions/auth.actions';
 import * as LoginActions from '../actions/login.actions';
-import { exhaustMap, map, tap } from 'rxjs/operators';
+import { exhaustMap, map, switchMap, tap } from 'rxjs/operators';
 import { AuthApiService, UsersApiService } from '../../../api';
 import { catchError, of } from 'rxjs';
 import { Router } from '@angular/router';
+import { Store } from '@ngrx/store';
 import { FcmService } from '../../../../services/fcm.service';
+import { CoreAuthService, CORE_ROLES } from '../../core/core-auth.service';
 
 @Injectable()
 export class AuthEffects {
@@ -16,6 +18,8 @@ export class AuthEffects {
     private usersApi: UsersApiService,
     private router: Router,
     private fcmService: FcmService,
+    private coreAuth: CoreAuthService,
+    private store: Store,
   ) {}
 
   loginCheck$ = createEffect(() => {
@@ -34,7 +38,12 @@ export class AuthEffects {
     () => {
       return this.actions$.pipe(
         ofType(AuthActions.loginCheckSuccess),
-        tap(() => {
+        tap(({ user }) => {
+          // Sessões antigas sem token do Core: pedir login de novo (uma vez)
+          if (CORE_ROLES.includes(user.role) && !this.coreAuth.token) {
+            this.store.dispatch(AuthActions.logout());
+            return;
+          }
           // Register pending FCM token after successful login check
           this.fcmService.registerPendingToken();
           
@@ -53,7 +62,13 @@ export class AuthEffects {
       map((action) => action.data),
       exhaustMap((data) =>
         this.authApi.login(data).pipe(
-          map((user) => AuthActions.loginSuccess({ user })),
+          // Login também no Core (JWT) para as rotas do portal-api; não bloqueia o login
+          switchMap((user) =>
+            (CORE_ROLES.includes(user.role)
+              ? this.coreAuth.login(data.email, data.password)
+              : of(false)
+            ).pipe(map(() => AuthActions.loginSuccess({ user }))),
+          ),
           catchError(({ error }) =>
             of(AuthActions.loginFailure({ error: error.message })),
           ),
@@ -81,7 +96,10 @@ export class AuthEffects {
     () => {
       return this.actions$.pipe(
         ofType(AuthActions.logout),
-        tap(() => this.router.navigate(['/login'])),
+        tap(() => {
+          this.coreAuth.clear();
+          this.router.navigate(['/login']);
+        }),
         exhaustMap(() =>
           this.authApi.logout().pipe(catchError(() => of(null))),
         ),
