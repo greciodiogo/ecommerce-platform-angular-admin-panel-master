@@ -27,7 +27,9 @@ export class CoreAuthInterceptor implements HttpInterceptor {
     const authReq = req.clone({ setHeaders: { Authorization: `Bearer ${token}` } });
     return next.handle(authReq).pipe(
       catchError((err: HttpErrorResponse) => {
-        if (err.status === 401) {
+        // O Core responde 401 ou 400 com E_INVALID_JWT_TOKEN / E_JWT_TOKEN_EXPIRED
+        const msg = String(err.error?.message || '');
+        if (err.status === 401 || /E_(INVALID_)?JWT/.test(msg)) {
           this.coreAuth.clear();
           this.store.dispatch(logout());
         }
