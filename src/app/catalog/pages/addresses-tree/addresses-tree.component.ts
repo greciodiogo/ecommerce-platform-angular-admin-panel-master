@@ -55,7 +55,8 @@ export class AddressesTreeComponent implements OnInit, OnDestroy {
     );
     const dataTree: Address[] = [];
     addresses.forEach((address) => {
-      if (address.parentAddress?.id) {
+      // Pai fora da lista: mostra o endereço na raiz em vez de rebentar
+      if (address.parentAddress?.id && hashTable[address.parentAddress.id]) {
         hashTable[address.parentAddress.id].childAddresses.push(
           hashTable[address.id],
         );

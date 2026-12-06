@@ -3,7 +3,15 @@ import { Actions, createEffect, ofType } from '@ngrx/effects';
 import { AddressApiService } from '../../../core/api/api/address-api.service';
 import * as AddressesActions from '../actions/addresses.actions';
 import { exhaustMap, map, catchError } from 'rxjs/operators';
-import { of } from 'rxjs';
+import { forkJoin, of } from 'rxjs';
+import { Address } from '../../../core/api/model/address';
+
+/** A API Nest devolve { success, data }; aceita também o formato antigo (sem envelope). */
+function unwrap<T>(response: any): T {
+  return response && typeof response === 'object' && 'data' in response && 'success' in response
+    ? response.data
+    : response;
+}
 
 @Injectable()
 export class AddressesEffects {
@@ -13,8 +21,18 @@ export class AddressesEffects {
     this.actions$.pipe(
       ofType(AddressesActions.loadAddresses),
       exhaustMap(() =>
-        this.addressApi.getAddresses().pipe(
-          map((addresses) => AddressesActions.loadAddressesSuccess({ addresses })),
+        // Sem isZone a API só devolve bairros (is_zone=false); as zonas (pais da árvore) vêm à parte
+        forkJoin([
+          this.addressApi.getAddresses(undefined, undefined, 'true'),
+          this.addressApi.getAddresses(),
+        ]).pipe(
+          map(([zones, others]) => {
+            const byId = new Map<number, Address>();
+            [...(unwrap<Address[]>(zones) || []), ...(unwrap<Address[]>(others) || [])].forEach((a) =>
+              byId.set(a.id, a),
+            );
+            return AddressesActions.loadAddressesSuccess({ addresses: [...byId.values()] });
+          }),
           catchError(({ error }) =>
             of(AddressesActions.loadAddressesFailure({ error: error.message })),
           ),
@@ -28,7 +46,7 @@ export class AddressesEffects {
       ofType(AddressesActions.getAddress),
       exhaustMap(({ addressId }) =>
         this.addressApi.getAddress(addressId).pipe(
-          map((address) => AddressesActions.getAddressSuccess({ address })),
+          map((address) => AddressesActions.getAddressSuccess({ address: unwrap<Address>(address) })),
           catchError(({ error }) =>
             of(AddressesActions.getAddressFailure({ error: error.message })),
           ),
@@ -42,7 +60,7 @@ export class AddressesEffects {
       ofType(AddressesActions.createAddress),
       exhaustMap(({ data }) =>
         this.addressApi.createAddress(data).pipe(
-          map((address) => AddressesActions.createAddressSuccess({ address })),
+          map((address) => AddressesActions.createAddressSuccess({ address: unwrap<Address>(address) })),
           catchError(({ error }) =>
             of(AddressesActions.createAddressFailure({ error: error.message })),
           ),
@@ -57,7 +75,7 @@ export class AddressesEffects {
       exhaustMap(({ addressId, data }) =>
         this.addressApi.updateAddress(addressId, data).pipe(
           map((address) =>
-            AddressesActions.updateAddressSuccess({ addressId, address }),
+            AddressesActions.updateAddressSuccess({ addressId, address: unwrap<Address>(address) }),
           ),
           catchError(({ error }) =>
             of(AddressesActions.updateAddressFailure({ error: error.message })),
