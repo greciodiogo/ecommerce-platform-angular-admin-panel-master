@@ -21,14 +21,17 @@ export class CustomFaqService {
    * Get all FAQs
    */
   getFaqs(): Observable<Faq[]> {
-    return this.http.get<any>(`${this.baseUrl}/faqs`)
+    // Lista do Admin: inclui inativas e todos os campos (a lista pública /faqs só traz ativas, traduzidas)
+    return this.http.get<any>(`${this.baseUrl}/faqs/admin/list`)
       .pipe(
         map(response => {
           console.log('FAQ API Response:', response);
           
           let allFaqs: any[] = [];
           
-          if (response.success && response.data) {
+          if (response.success && Array.isArray(response.data)) {
+            allFaqs = response.data;
+          } else if (response.success && response.data) {
             // The API returns FAQs grouped by category: { account: [...], delivery: [...], etc }
             // We need to flatten this structure
             const categoriesData = response.data;
@@ -137,12 +140,10 @@ export class CustomFaqService {
       answer_en: faq.answer_en || undefined,
       category: faq.category || 'general',
       order: faq.order !== undefined ? faq.order : 0,
-      is_active: faq.is_active !== undefined ? faq.is_active : true,
-      // Legacy field for backward compatibility
-      visible: faq.is_active !== undefined ? faq.is_active : true,
-      // Timestamps - AdonisJS doesn't use these, so we provide defaults
-      created: new Date().toISOString(),
-      updated: new Date().toISOString()
+      is_active: faq.is_active !== undefined && faq.is_active !== null ? faq.is_active : true,
+      visible: faq.visible !== undefined && faq.visible !== null ? faq.visible : true,
+      created: faq.created || new Date().toISOString(),
+      updated: faq.updated || new Date().toISOString()
     };
     
     console.log('Transformed FAQ:', transformed);
