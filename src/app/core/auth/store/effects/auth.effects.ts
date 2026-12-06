@@ -6,7 +6,6 @@ import { exhaustMap, map, switchMap, tap } from 'rxjs/operators';
 import { AuthApiService, UsersApiService } from '../../../api';
 import { catchError, of } from 'rxjs';
 import { Router } from '@angular/router';
-import { Store } from '@ngrx/store';
 import { FcmService } from '../../../../services/fcm.service';
 import { CoreAuthService, CORE_ROLES } from '../../core/core-auth.service';
 
@@ -19,7 +18,6 @@ export class AuthEffects {
     private router: Router,
     private fcmService: FcmService,
     private coreAuth: CoreAuthService,
-    private store: Store,
   ) {}
 
   loginCheck$ = createEffect(() => {
@@ -38,12 +36,8 @@ export class AuthEffects {
     () => {
       return this.actions$.pipe(
         ofType(AuthActions.loginCheckSuccess),
-        tap(({ user }) => {
-          // Sessões antigas sem token do Core: pedir login de novo (uma vez)
-          if (CORE_ROLES.includes(user.role) && !this.coreAuth.token) {
-            this.store.dispatch(AuthActions.logout());
-            return;
-          }
+        tap(() => {
+          // Sem token do Core não forçamos logout aqui: o interceptor pede login só ao gravar no Core
           // Register pending FCM token after successful login check
           this.fcmService.registerPendingToken();
           
