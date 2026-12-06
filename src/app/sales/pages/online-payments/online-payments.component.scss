@@ -1,0 +1,114 @@
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+  margin-top: 12px;
+
+  mat-form-field {
+    min-width: 220px;
+  }
+
+  button.active {
+    border-color: currentColor;
+    font-weight: 600;
+  }
+}
+
+.payments-table {
+  width: 100%;
+
+  .num {
+    text-align: right;
+    white-space: nowrap;
+  }
+
+  .row {
+    cursor: pointer;
+  }
+
+  .row--review td {
+    background: rgba(232, 37, 26, 0.06);
+  }
+
+  .detail-row {
+    height: 0;
+  }
+
+  .detail-row td {
+    border-bottom-width: 0;
+  }
+}
+
+.muted {
+  color: rgba(0, 0, 0, 0.6);
+  font-size: 12px;
+}
+
+.error {
+  color: #c0392b;
+}
+
+.empty {
+  padding: 24px 0;
+  text-align: center;
+}
+
+code {
+  font-size: 12px;
+}
+
+.chip {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 10px;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  background: #eceff1;
+  color: #37474f;
+}
+
+.chip--accepted {
+  background: #e3f4ea;
+  color: #11663a;
+}
+
+.chip--rejected,
+.chip--error,
+.chip--review {
+  background: #fdecea;
+  color: #b3261e;
+}
+
+.chip--expired {
+  background: #fff4e0;
+  color: #8a5300;
+}
+
+.detail {
+  padding: 12px 0 16px;
+
+  dl {
+    display: grid;
+    grid-template-columns: max-content 1fr;
+    gap: 4px 16px;
+    margin: 0 0 12px;
+  }
+
+  dt {
+    color: rgba(0, 0, 0, 0.6);
+  }
+
+  dd {
+    margin: 0;
+  }
+}
+
+.resolve {
+  max-width: 560px;
+
+  .note {
+    width: 100%;
+  }
+}

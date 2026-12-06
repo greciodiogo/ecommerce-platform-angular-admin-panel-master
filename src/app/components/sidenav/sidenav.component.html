@@ -38,6 +38,10 @@
           <mat-icon mat-list-icon class="icon-space">receipt</mat-icon>
           Orders
         </a>
+        <a mat-list-item routerLink="/sales/online-payments" [appAuthRole]="['admin', 'manager']">
+          <mat-icon mat-list-icon class="icon-space">payments</mat-icon>
+          Pagamentos online
+        </a>
         <a mat-list-item routerLink="/sales/returns" [appAuthRole]="['admin', 'manager']">
           <mat-icon mat-list-icon class="icon-space">cancel</mat-icon>
           Returns
