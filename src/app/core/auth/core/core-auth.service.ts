@@ -26,7 +26,8 @@ export class CoreAuthService {
   /** Pede um JWT ao Core com as mesmas credenciais. Nunca falha: devolve true/false. */
   login(email: string, password: string): Observable<boolean> {
     return this.http
-      .post<any>(`${CORE_API_URL}/api/auth/login`, { email, password })
+      // O Core procura o email exatamente como está na BD (minúsculas); o Nest ignora maiúsculas
+      .post<any>(`${CORE_API_URL}/api/auth/login`, { email: email.trim().toLowerCase(), password })
       .pipe(
         map((res) => {
           const token = res?.data?.token?.token;
