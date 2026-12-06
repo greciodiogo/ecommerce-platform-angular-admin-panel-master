@@ -3,6 +3,7 @@ import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { map } from 'rxjs/operators';
 import { Faq, FaqCreateDto, FaqUpdateDto } from '../../core/api';
+import { CORE_API_URL } from '../../core/auth/core/core-auth.service';
 
 /**
  * Custom FAQ Service that connects to encontrarCore API (portal-api)
@@ -12,7 +13,7 @@ import { Faq, FaqCreateDto, FaqUpdateDto } from '../../core/api';
   providedIn: 'root'
 })
 export class CustomFaqService {
-  private readonly baseUrl = 'https://portal-api.encontrarshopping.com/api';
+  private readonly baseUrl = `${CORE_API_URL}/api`;
 
   constructor(private http: HttpClient) {}
 
