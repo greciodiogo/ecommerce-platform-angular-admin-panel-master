@@ -3,7 +3,7 @@ import { Store } from '@ngrx/store';
 import { ProductsActions } from '../../store';
 import { FormControl, FormGroup, Validators } from '@angular/forms';
 import { ProductPhotosInputComponent } from '../product-photos-input/product-photos-input.component';
-import { Product } from '../../../core/api';
+import { Product, ProductUpdateDto } from '../../../core/api';
 import { MatDialog } from '@angular/material/dialog';
 import { ConfirmDialogComponent } from '../../../shared/components/confirm-dialog/confirm-dialog.component';
 import { Router } from '@angular/router';
@@ -128,7 +128,7 @@ export class ProductDetailsComponent implements OnInit {
           stock: this.editForm.value.stock,
           // comission: this.editForm.value.comission,
           visible: this.editForm.value.visible === 'true',
-          unit: this.editForm.value.unit,
+          unit: this.editForm.value.unit as ProductUpdateDto.UnitEnum,
           minimumOrderQuantity: this.editForm.value.minimumOrderQuantity,
         },
       }),
