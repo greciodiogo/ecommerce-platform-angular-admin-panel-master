@@ -9,5 +9,7 @@ if [ "$VERCEL_ENV" = "preview" ]; then
   for f in $(grep -rl "encontrarshopping.com" dist/ecommerce-platform-angular-admin-panel --include=*.js); do
     sed -i.bak -e "s#https://portal-api.encontrarshopping.com#${PORTAL_STAGING}#g" -e "s#https://api.encontrarshopping.com#${API_STAGING}#g" "$f" && rm -f "$f.bak"
   done
+  # staging não indexável
+  printf 'User-agent: *\nDisallow: /\n' > dist/ecommerce-platform-angular-admin-panel/robots.txt
   echo "[build] URLs trocadas para staging: $API_STAGING | $PORTAL_STAGING"
 fi
