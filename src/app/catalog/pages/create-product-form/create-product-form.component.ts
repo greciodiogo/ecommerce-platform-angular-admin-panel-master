@@ -1,3 +1,4 @@
+import { ProductCreateDto } from '../../../core/api';
 import { Component, ViewChild } from '@angular/core';
 import { FormControl, FormGroup, Validators } from '@angular/forms';
 import { Store } from '@ngrx/store';
@@ -84,6 +85,7 @@ export class CreateProductFormComponent {
           ...this.addForm.getRawValue(),
           price: this.addForm.value.purchasePrice,
           visible: this.addForm.value.visible === 'true',
+          unit: this.addForm.value.unit as ProductCreateDto.UnitEnum,
         },
       }),
     );
