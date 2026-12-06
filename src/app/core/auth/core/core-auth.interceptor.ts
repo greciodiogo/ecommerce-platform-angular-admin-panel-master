@@ -21,7 +21,14 @@ export class CoreAuthInterceptor implements HttpInterceptor {
     const token = this.coreAuth.token;
     const isCore = req.url.startsWith(CORE_API_URL);
     const isLogin = req.url.startsWith(`${CORE_API_URL}/api/auth/login`);
-    if (!isCore || isLogin || !token) {
+    if (!isCore || isLogin) {
+      return next.handle(req);
+    }
+    if (!token) {
+      // Escrita no Core sem token (sessão antiga): pedir login de novo
+      if (req.method !== 'GET') {
+        this.store.dispatch(logout());
+      }
       return next.handle(req);
     }
     const authReq = req.clone({ setHeaders: { Authorization: `Bearer ${token}` } });
