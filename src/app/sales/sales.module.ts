@@ -17,6 +17,7 @@ import { OrdersComponent } from './pages/orders/orders.component';
 import { ReturnsComponent } from './pages/returns/returns.component';
 import { PaymentMethodsComponent } from './pages/payment-methods/payment-methods.component';
 import { OnlinePaymentsComponent } from './pages/online-payments/online-payments.component';
+import { OrderImportComponent } from './pages/order-import/order-import.component';
 import { OrderOnlinePaymentComponent } from './components/order-online-payment/order-online-payment.component';
 import { DeliveryMethodsComponent } from './pages/delivery-methods/delivery-methods.component';
 import { OrderComponent } from './pages/order/order.component';
@@ -84,6 +85,7 @@ import { MatListModule } from '@angular/material/list';
     ReturnsComponent,
     PaymentMethodsComponent,
     OnlinePaymentsComponent,
+    OrderImportComponent,
     OrderOnlinePaymentComponent,
     DeliveryMethodsComponent,
     OrderComponent,

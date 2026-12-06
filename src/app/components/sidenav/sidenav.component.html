@@ -38,6 +38,10 @@
           <mat-icon mat-list-icon class="icon-space">receipt</mat-icon>
           Orders
         </a>
+        <a mat-list-item routerLink="/sales/order-import" [appAuthRole]="['admin', 'manager']">
+          <mat-icon mat-list-icon class="icon-space">upload_file</mat-icon>
+          Importar encomendas
+        </a>
         <a mat-list-item routerLink="/sales/online-payments" [appAuthRole]="['admin', 'manager']">
           <mat-icon mat-list-icon class="icon-space">payments</mat-icon>
           Pagamentos online

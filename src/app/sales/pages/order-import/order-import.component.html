@@ -1,0 +1,119 @@
+<mat-card>
+  <mat-card-title>Importar encomendas</mat-card-title>
+  <mat-card-subtitle>Vendas feitas no marketplace (Facebook, OLX…). As encomendas são criadas como pendentes para a equipa confirmar.</mat-card-subtitle>
+  <mat-card-content>
+    <p *ngIf="error" class="error">{{ error }}</p>
+
+    <!-- 1. Template + ficheiro -->
+    <section *ngIf="step === 'upload'" class="upload">
+      <ol>
+        <li>
+          <button mat-stroked-button type="button" (click)="downloadTemplate()" [disabled]="downloading">
+            <mat-icon>download</mat-icon> {{ downloading ? 'A gerar…' : 'Descarregar template' }}
+          </button>
+          <span class="muted">Traz as zonas, produtos e pagamentos atuais. Descarregue um novo sempre que for preencher.</span>
+        </li>
+        <li>
+          <label class="file">
+            <input type="file" accept=".xlsx" (change)="onFile($event)" [disabled]="busy" />
+            <span mat-flat-button color="primary" class="mdc-button mat-mdc-unelevated-button mat-primary file-btn">
+              <mat-icon>upload_file</mat-icon> {{ busy ? 'A validar…' : 'Escolher ficheiro (.xlsx)' }}
+            </span>
+          </label>
+          <span class="muted">Nada é gravado antes de confirmar.</span>
+        </li>
+      </ol>
+    </section>
+
+    <!-- 2. Pré-visualização -->
+    <section *ngIf="step === 'preview' && preview">
+      <div class="summary">
+        <div><strong>{{ fileName }}</strong></div>
+        <div>{{ preview.summary.orders }} encomendas · {{ rows.length }} linhas</div>
+        <div class="ok">{{ preview.summary.valid }} válidas · {{ preview.summary.total | number : '1.2-2' }} Kz</div>
+        <div *ngIf="preview.summary.invalid" class="bad">{{ preview.summary.invalid }} com erros</div>
+        <span class="spacer"></span>
+        <button mat-button type="button" *ngIf="preview.summary.invalid" (click)="onlyErrors = !onlyErrors">
+          {{ onlyErrors ? 'Ver todas' : 'Ver só as com erros' }}
+        </button>
+        <button mat-stroked-button type="button" *ngIf="preview.summary.invalid" (click)="removeInvalid()" [disabled]="busy">
+          Remover as com erros
+        </button>
+        <button mat-button type="button" (click)="reset()" [disabled]="busy">Cancelar</button>
+        <button mat-flat-button color="primary" type="button" (click)="confirm()" [disabled]="busy || preview.summary.invalid > 0 || !preview.summary.valid">
+          {{ busy ? 'A processar…' : 'Criar ' + preview.summary.valid + ' encomendas' }}
+        </button>
+      </div>
+      <mat-progress-bar *ngIf="busy" mode="indeterminate"></mat-progress-bar>
+      <p *ngIf="preview.summary.invalid" class="muted">Corrija o Excel e volte a carregar, ou remova as linhas com erro. Só é possível criar quando não houver erros.</p>
+
+      <article *ngFor="let o of visibleOrders" class="order" [class.order--bad]="!isValid(o)">
+        <header>
+          <div>
+            <strong>{{ o.ref }}</strong> <span class="chip">{{ o.channel || 'sem canal' }}</span>
+            <div class="muted">
+              {{ o.customer.name || '—' }} · {{ o.customer.phone || '—' }}<span *ngIf="o.customer.email"> · {{ o.customer.email }}</span>
+            </div>
+            <div class="muted">
+              {{ o.zone?.label || 'zona?' }} — {{ o.address || 'morada?' }} · {{ o.payment?.name || 'pagamento?' }}
+              <span *ngIf="o.delivery.option === 'scheduled'"> · agendada {{ o.delivery.date }} {{ o.delivery.time }}</span>
+            </div>
+          </div>
+          <div class="totals">
+            <div>Itens {{ o.itemsTotal | number : '1.2-2' }} Kz</div>
+            <div>Entrega {{ o.deliveryPrice | number : '1.2-2' }} Kz</div>
+            <div><strong>Total {{ o.total | number : '1.2-2' }} Kz</strong></div>
+            <button mat-icon-button type="button" (click)="removeOrder(o)" [disabled]="busy" aria-label="Remover encomenda" title="Remover encomenda">
+              <mat-icon>delete</mat-icon>
+            </button>
+          </div>
+        </header>
+        <ul *ngIf="o.errors.length" class="errors">
+          <li *ngFor="let e of o.errors">{{ e }}</li>
+        </ul>
+        <table>
+          <thead>
+            <tr><th>Linha</th><th>Produto</th><th class="num">Qtd.</th><th class="num">Preço</th><th class="num">Subtotal</th><th></th></tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let i of o.items" [class.bad-row]="i.errors.length">
+              <td>{{ i.row }}</td>
+              <td>
+                {{ i.productName || rowOf(o, i.row)?.product || '—' }}
+                <div *ngFor="let e of i.errors" class="error small">{{ e }}</div>
+              </td>
+              <td class="num">{{ i.quantity ?? rowOf(o, i.row)?.quantity }}</td>
+              <td class="num">{{ i.unitPrice != null ? (i.unitPrice | number : '1.2-2') : '—' }}</td>
+              <td class="num">{{ i.lineTotal != null ? (i.lineTotal | number : '1.2-2') : '—' }}</td>
+              <td class="actions">
+                <button mat-icon-button type="button" (click)="removeRow(i.row)" [disabled]="busy" aria-label="Remover linha" title="Remover linha">
+                  <mat-icon>close</mat-icon>
+                </button>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </article>
+    </section>
+
+    <!-- 3. Resultado -->
+    <section *ngIf="step === 'done' && result" class="result">
+      <h3>{{ result.created.length }} encomendas criadas</h3>
+      <table *ngIf="result.created.length">
+        <thead><tr><th>Ref.</th><th>Encomenda</th><th class="num">Total</th></tr></thead>
+        <tbody>
+          <tr *ngFor="let c of result.created">
+            <td>{{ c.ref }}</td>
+            <td><a [routerLink]="['/sales/orders', c.orderId]">{{ c.orderNumber || '#' + c.orderId }}</a></td>
+            <td class="num">{{ c.total | number : '1.2-2' }} Kz</td>
+          </tr>
+        </tbody>
+      </table>
+      <div *ngIf="result.failed.length" class="failed">
+        <h4>{{ result.failed.length }} não foram criadas</h4>
+        <ul><li *ngFor="let f of result.failed"><strong>{{ f.ref }}</strong>: {{ f.reason }}</li></ul>
+      </div>
+      <button mat-flat-button color="primary" type="button" (click)="reset()">Importar outro ficheiro</button>
+    </section>
+  </mat-card-content>
+</mat-card>
