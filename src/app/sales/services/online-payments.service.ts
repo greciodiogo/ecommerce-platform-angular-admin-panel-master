@@ -72,6 +72,7 @@ export const REASON_LABELS: Record<string, string> = {
 export const PROCESSOR_LABELS: Record<string, string> = {
   'emis-gpo': 'Multicaixa Express',
   gpo: 'Multicaixa Express',
+  'emis-reference': 'Referência Multicaixa',
   ekwanza: 'e-Kwanza',
 };
 
