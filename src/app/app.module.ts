@@ -1,4 +1,4 @@
-import { NgModule } from '@angular/core';
+import { ErrorHandler, NgModule } from '@angular/core';
 import { BrowserModule } from '@angular/platform-browser';
 
 import { AppRoutingModule } from './app-routing.module';
@@ -7,6 +7,7 @@ import { environment } from '../environments/environment';
 import { ApiModule, Configuration, ConfigurationParameters } from './core/api';
 import { HttpClientModule, HTTP_INTERCEPTORS } from '@angular/common/http';
 import { CoreAuthInterceptor } from './core/auth/core/core-auth.interceptor';
+import { ChunkReloadErrorHandler } from './core/chunk-reload-error-handler';
 import { BrowserAnimationsModule } from '@angular/platform-browser/animations';
 import { MatToolbarModule } from '@angular/material/toolbar';
 import { MatBadgeModule } from '@angular/material/badge';
@@ -73,6 +74,7 @@ export const apiConfigFactory = () => {
   ],
   providers: [
     { provide: HTTP_INTERCEPTORS, useClass: CoreAuthInterceptor, multi: true },
+    { provide: ErrorHandler, useClass: ChunkReloadErrorHandler },
   ],
   bootstrap: [AppComponent],
 })
