@@ -83,6 +83,7 @@
       ><br />
     </p>
   </section>
+  <app-order-online-payment *ngIf="order" [orderId]="order.id"></app-order-online-payment>
   <section *ngIf="order">
     <h2>Delivery</h2>
     <p>

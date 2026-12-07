@@ -3,6 +3,8 @@ import { RouterModule, Routes } from '@angular/router';
 import { OrdersComponent } from './pages/orders/orders.component';
 import { ReturnsComponent } from './pages/returns/returns.component';
 import { PaymentMethodsComponent } from './pages/payment-methods/payment-methods.component';
+import { OnlinePaymentsComponent } from './pages/online-payments/online-payments.component';
+import { OrderImportComponent } from './pages/order-import/order-import.component';
 import { DeliveryMethodsComponent } from './pages/delivery-methods/delivery-methods.component';
 import { AuthRoleGuard } from '../core/auth/guards/auth-role.guard';
 import { User } from '../core/api';
@@ -141,6 +143,20 @@ const routes: Routes = [
         component: ReturnsListComponent,
       },
     ],
+  },
+  {
+    title: 'Importar encomendas',
+    path: 'order-import',
+    canActivate: [AuthRoleGuard],
+    data: { roles: [RoleEnum.Admin, RoleEnum.Manager] },
+    component: OrderImportComponent,
+  },
+  {
+    title: 'Pagamentos online',
+    path: 'online-payments',
+    canActivate: [AuthRoleGuard],
+    data: { roles: [RoleEnum.Admin, RoleEnum.Manager] },
+    component: OnlinePaymentsComponent,
   },
   {
     title: 'Payment methods',
