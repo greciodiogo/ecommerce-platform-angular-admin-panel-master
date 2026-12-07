@@ -47,10 +47,10 @@
               type="button"
               color="warn"
               (click)="removeImage()"
-              *ngIf="imagePreview"
+              *ngIf="imageFile"
             >
-              <mat-icon>delete</mat-icon>
-              Remover
+              <mat-icon>undo</mat-icon>
+              Desfazer
             </button>
           </div>
           <div class="image-preview" *ngIf="imagePreview">
