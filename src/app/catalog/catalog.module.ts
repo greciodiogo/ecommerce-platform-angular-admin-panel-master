@@ -84,6 +84,7 @@ import { AddressDetailsComponent } from './components/address-details/address-de
 import { AddressesComponent } from './pages/addresses/addresses.component';
 import { AddressComponent } from './pages/address/address.component';
 import { CategoryPhotoInputComponent } from './components/category-photo-input/category-photo-input.component';
+import { CategoryIconComponent } from './components/category-icon/category-icon.component';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatDatepickerModule } from '@angular/material/datepicker';
 import { MatNativeDateModule } from '@angular/material/core';
@@ -120,6 +121,7 @@ import { EditPromotionFormComponent } from './pages/edit-promotion-form/edit-pro
     CategoryComponent,
     CategoryDetailsComponent,
     CategoryPhotoInputComponent,
+    CategoryIconComponent,
     CategoryProductsComponent,
     ProductCardComponent,
     CategoriesProductsAddFormComponent,

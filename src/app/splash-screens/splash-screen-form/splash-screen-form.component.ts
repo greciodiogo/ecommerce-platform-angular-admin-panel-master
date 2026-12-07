@@ -72,25 +72,12 @@ export class SplashScreenFormComponent implements OnInit {
     }
   }
 
+  /** Desfaz a imagem escolhida (ainda não gravada) e volta à atual; a imagem gravada é obrigatória e troca-se escolhendo outra */
   removeImage(): void {
-    if (this.isEditMode && this.currentSplashScreen?.imageUrl) {
-      if (confirm('Tem certeza que deseja remover a imagem?')) {
-        this.splashScreensService.deleteImage(this.splashScreenId!).subscribe({
-          next: (splashScreen) => {
-            this.currentSplashScreen = splashScreen;
-            this.imagePreview = undefined;
-            this.imageFile = undefined;
-          },
-          error: (error) => {
-            console.error('Erro ao remover imagem:', error);
-            alert('Erro ao remover imagem');
-          },
-        });
-      }
-    } else {
-      this.imagePreview = undefined;
-      this.imageFile = undefined;
-    }
+    this.imageFile = undefined;
+    this.imagePreview = this.currentSplashScreen?.imageUrl
+      ? this.splashScreensService.getImageUrl(this.currentSplashScreen.imageUrl)
+      : undefined;
   }
 
   onSubmit(): void {
