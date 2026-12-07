@@ -60,13 +60,8 @@
     <mat-error>Invalid service fee</mat-error>
   </mat-form-field>
 
-  <!-- Category Photos -->
-  <app-category-photo-input
-    [category]="category"
-    #categoryPhotoInput
-    (dirty)="editForm.markAsDirty()"
-    (pristine)="editForm.markAsPristine()"
-  ></app-category-photo-input>
+  <!-- Imagem usada pelo website e pelas apps (categories.icon_path) -->
+  <app-category-icon *ngIf="category" [categoryId]="category.id" [categoryName]="category.name"></app-category-icon>
 
   <div>
     <button mat-flat-button type="button" (click)="delete()" color="warn">
