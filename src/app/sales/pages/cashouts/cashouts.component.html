@@ -1,0 +1,166 @@
+<mat-card>
+  <mat-card-title>Levantamentos WiPay</mat-card-title>
+  <mat-card-subtitle>Da carteira Pay4All (é-Kwanza) para o IBAN da empresa. Os reembolsos a clientes fazem-se em Pagamentos online.</mat-card-subtitle>
+  <mat-card-content>
+    <p *ngIf="summary && !summary.enabled" class="error">Os levantamentos WiPay não estão ativos neste ambiente.</p>
+
+    <div class="summary" *ngIf="summary">
+      <div><div class="muted">Usado hoje</div><div class="value">{{ summary.usedToday | number : '1.2-2' }} Kz</div></div>
+      <div><div class="muted">Ainda disponível hoje</div><div class="value">{{ summary.remainingToday | number : '1.2-2' }} Kz</div></div>
+      <div><div class="muted">Limite diário WiPay</div><div class="value">{{ summary.dailyLimit | number : '1.0-0' }} Kz</div></div>
+      <div *ngIf="summary.unknownCount"><div class="muted">Sem resposta</div><div class="value error">{{ summary.unknownCount }}</div></div>
+    </div>
+    <p class="muted">O saldo da carteira vê-se no portal WiPay (portal.wipay.ao); a API não o disponibiliza.</p>
+
+    <div class="withdraw" *ngIf="summary?.enabled" [appAuthRole]="['admin']">
+      <h3>Novo levantamento</h3>
+      <p class="muted" *ngIf="summary?.companyIban">
+        Destino: <code>{{ summary?.companyIban }}</code> <span *ngIf="summary?.companyAccountName">· {{ summary?.companyAccountName }}</span>
+      </p>
+      <p class="error" *ngIf="!summary?.companyIban">O IBAN da empresa não está configurado (WIPAY_COMPANY_IBAN).</p>
+      <ng-container *ngIf="summary?.companyIban">
+        <div class="row-fields">
+          <mat-form-field appearance="outline">
+            <mat-label>Valor (Kz)</mat-label>
+            <input matInput [(ngModel)]="amount" (ngModelChange)="confirming = false" inputmode="decimal" placeholder="Ex.: 150000" />
+          </mat-form-field>
+          <mat-form-field appearance="outline">
+            <mat-label>Nota (opcional)</mat-label>
+            <input matInput [(ngModel)]="note" maxlength="500" />
+          </mat-form-field>
+        </div>
+        <div class="confirm" *ngIf="confirming">
+          Confirma o levantamento de <strong>{{ amountValue | number : '1.2-2' }} Kz</strong> para <code>{{ summary?.companyIban }}</code>?
+        </div>
+        <div class="actions">
+          <button *ngIf="!confirming" mat-flat-button color="primary" type="button" (click)="askConfirm()">Levantar</button>
+          <ng-container *ngIf="confirming">
+            <button mat-flat-button color="warn" type="button" [disabled]="sending" (click)="send()">
+              {{ sending ? 'A enviar…' : 'Confirmar levantamento' }}
+            </button>
+            <button mat-stroked-button type="button" [disabled]="sending" (click)="confirming = false">Cancelar</button>
+          </ng-container>
+        </div>
+      </ng-container>
+      <p *ngIf="sendError" class="error">{{ sendError }}</p>
+      <p *ngIf="lastResult" [class.error]="lastResult.status === 'error' || lastResult.status === 'unknown'" [class.result-ok]="lastResult.status === 'requested'">
+        {{ lastResult.referenceId }}: {{ lastResult.statusMessage }}
+        <span *ngIf="lastResult.requestError">({{ lastResult.requestError }})</span>
+      </p>
+    </div>
+
+    <div class="filters">
+      <mat-form-field appearance="outline">
+        <mat-label>Pesquisar</mat-label>
+        <input matInput [(ngModel)]="search" (ngModelChange)="onSearch()" placeholder="Referência, encomenda ou titular" />
+      </mat-form-field>
+      <mat-form-field appearance="outline">
+        <mat-label>Tipo</mat-label>
+        <mat-select [(ngModel)]="kind" (selectionChange)="onFilter()">
+          <mat-option value="">Todos</mat-option>
+          <mat-option *ngFor="let k of kinds" [value]="k[0]">{{ k[1] }}</mat-option>
+        </mat-select>
+      </mat-form-field>
+      <mat-form-field appearance="outline">
+        <mat-label>Estado</mat-label>
+        <mat-select [(ngModel)]="status" (selectionChange)="onFilter()">
+          <mat-option value="">Todos</mat-option>
+          <mat-option *ngFor="let s of statuses" [value]="s[0]">{{ s[1] }}</mat-option>
+        </mat-select>
+      </mat-form-field>
+    </div>
+
+    <mat-progress-bar *ngIf="loading" mode="indeterminate"></mat-progress-bar>
+    <p *ngIf="error" class="error">{{ error }}</p>
+
+    <table mat-table [dataSource]="rows" multiTemplateDataRows class="payments-table" *ngIf="!error">
+      <ng-container matColumnDef="created">
+        <th mat-header-cell *matHeaderCellDef>Data</th>
+        <td mat-cell *matCellDef="let r">{{ r.created | date : 'd MMM yyyy, HH:mm' }}</td>
+      </ng-container>
+      <ng-container matColumnDef="kind">
+        <th mat-header-cell *matHeaderCellDef>Tipo</th>
+        <td mat-cell *matCellDef="let r">
+          {{ kindLabels[r.kind] }}
+          <div *ngIf="r.orderId" class="muted">
+            Encomenda <a [routerLink]="['/sales/orders', r.orderId]" (click)="$event.stopPropagation()">{{ r.orderNumber || '#' + r.orderId }}</a>
+          </div>
+        </td>
+      </ng-container>
+      <ng-container matColumnDef="reference">
+        <th mat-header-cell *matHeaderCellDef>Referência</th>
+        <td mat-cell *matCellDef="let r"><code>{{ r.referenceId }}</code></td>
+      </ng-container>
+      <ng-container matColumnDef="beneficiary">
+        <th mat-header-cell *matHeaderCellDef>Destino</th>
+        <td mat-cell *matCellDef="let r">
+          {{ r.beneficiaryName || '—' }}
+          <div class="muted"><code>{{ r.iban }}</code></div>
+        </td>
+      </ng-container>
+      <ng-container matColumnDef="amount">
+        <th mat-header-cell *matHeaderCellDef class="num">Valor</th>
+        <td mat-cell *matCellDef="let r" class="num">{{ r.amount | number : '1.2-2' }} Kz</td>
+      </ng-container>
+      <ng-container matColumnDef="status">
+        <th mat-header-cell *matHeaderCellDef>Estado</th>
+        <td mat-cell *matCellDef="let r">
+          <span class="chip" [ngClass]="'chip--' + r.status">{{ statusLabels[r.status] || r.status }}</span>
+        </td>
+      </ng-container>
+
+      <ng-container matColumnDef="detail">
+        <td mat-cell *matCellDef="let r" [attr.colspan]="columns.length">
+          <div class="detail" *ngIf="expandedId === r.id">
+            <dl>
+              <dt>Estado</dt><dd>{{ r.statusMessage }}</dd>
+              <dt>Id WiPay</dt><dd><code>{{ r.providerCashoutId || '—' }}</code></dd>
+              <dt *ngIf="r.paymentReference">Pagamento reembolsado</dt><dd *ngIf="r.paymentReference"><code>{{ r.paymentReference }}</code></dd>
+              <dt>Concluído</dt><dd>{{ r.statusAt ? (r.statusAt | date : 'd MMM yyyy, HH:mm:ss') : '—' }}</dd>
+              <dt *ngIf="r.statusReason">Código</dt><dd *ngIf="r.statusReason">{{ r.statusReason }}</dd>
+              <dt *ngIf="r.requestError">Resposta da WiPay</dt><dd *ngIf="r.requestError">{{ r.requestError }}</dd>
+              <dt>Pedido por</dt><dd>{{ r.requestedBy || '—' }}</dd>
+              <dt *ngIf="r.note">Nota</dt><dd *ngIf="r.note" style="white-space: pre-line">{{ r.note }}</dd>
+            </dl>
+
+            <div *ngIf="r.status === 'unknown'" class="resolve" [appAuthRole]="['admin']">
+              <p class="muted">
+                A WiPay não respondeu a este pedido. Procure a referência <code>{{ r.referenceId }}</code> no portal WiPay e registe o resultado.
+              </p>
+              <mat-form-field appearance="outline">
+                <mat-label>Resultado no portal</mat-label>
+                <mat-select [(ngModel)]="resolveStatus">
+                  <mat-option value="accepted">Enviado</mat-option>
+                  <mat-option value="rejected">Rejeitado / não existe</mat-option>
+                  <mat-option value="failed">Falhou</mat-option>
+                </mat-select>
+              </mat-form-field>
+              <mat-form-field appearance="outline" class="note">
+                <mat-label>Nota</mat-label>
+                <textarea matInput rows="2" [(ngModel)]="resolveNote"></textarea>
+              </mat-form-field>
+              <button mat-flat-button color="primary" type="button" [disabled]="resolving" (click)="resolve(r)">
+                {{ resolving ? 'A guardar…' : 'Registar resultado' }}
+              </button>
+              <p *ngIf="resolveError" class="error">{{ resolveError }}</p>
+            </div>
+          </div>
+        </td>
+      </ng-container>
+
+      <tr mat-header-row *matHeaderRowDef="columns"></tr>
+      <tr mat-row *matRowDef="let r; columns: columns" class="row" (click)="toggle(r)"></tr>
+      <tr mat-row *matRowDef="let r; columns: ['detail']" class="detail-row"></tr>
+    </table>
+
+    <p *ngIf="!loading && !error && rows.length === 0" class="muted empty">Ainda não há levantamentos com estes filtros.</p>
+
+    <mat-paginator
+      [length]="total"
+      [pageIndex]="page - 1"
+      [pageSize]="perPage"
+      [pageSizeOptions]="[25, 50, 100]"
+      (page)="onPage($event)"
+    ></mat-paginator>
+  </mat-card-content>
+</mat-card>

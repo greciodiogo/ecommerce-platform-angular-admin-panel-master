@@ -4,6 +4,7 @@ import { OrdersComponent } from './pages/orders/orders.component';
 import { ReturnsComponent } from './pages/returns/returns.component';
 import { PaymentMethodsComponent } from './pages/payment-methods/payment-methods.component';
 import { OnlinePaymentsComponent } from './pages/online-payments/online-payments.component';
+import { CashoutsComponent } from './pages/cashouts/cashouts.component';
 import { OrderImportComponent } from './pages/order-import/order-import.component';
 import { DeliveryMethodsComponent } from './pages/delivery-methods/delivery-methods.component';
 import { AuthRoleGuard } from '../core/auth/guards/auth-role.guard';
@@ -157,6 +158,13 @@ const routes: Routes = [
     canActivate: [AuthRoleGuard],
     data: { roles: [RoleEnum.Admin, RoleEnum.Manager] },
     component: OnlinePaymentsComponent,
+  },
+  {
+    title: 'Levantamentos WiPay',
+    path: 'cashouts',
+    canActivate: [AuthRoleGuard],
+    data: { roles: [RoleEnum.Admin, RoleEnum.Manager] },
+    component: CashoutsComponent,
   },
   {
     title: 'Payment methods',
