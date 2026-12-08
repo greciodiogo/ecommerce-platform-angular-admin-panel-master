@@ -78,9 +78,17 @@
               </ng-container>
             </dl>
 
+            <app-payment-refund
+              *ngIf="r.status === 'accepted'"
+              [paymentTransactionId]="r.id"
+              [orderId]="r.orderId"
+              (refunded)="load()"
+            ></app-payment-refund>
+
             <div *ngIf="r.needsReview" class="resolve">
               <p class="muted">
-                Reembolsos e acertos fazem-se no portal da WiPay (portal.wipay.ao). Depois registe aqui o que foi feito.
+                Reembolse acima com um levantamento WiPay (o alerta fecha sozinho quando o reembolso total é confirmado),
+                ou registe aqui um acerto feito por outra via.
               </p>
               <mat-form-field appearance="outline" class="note">
                 <mat-label>O que foi feito</mat-label>
