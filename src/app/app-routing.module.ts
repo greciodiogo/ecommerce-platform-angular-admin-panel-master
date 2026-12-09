@@ -19,7 +19,7 @@ const routes: Routes = [
           import('./home/home.module').then((m) => m.HomeModule),
       },
       {
-        title: 'Users',
+        title: 'Utilizadores',
         path: 'users',
         canActivate: [AuthRoleGuard],
         data: { roles: [RoleEnum.Admin] },
@@ -27,7 +27,7 @@ const routes: Routes = [
           import('./users/users.module').then((m) => m.UsersModule),
       },
       {
-        title: 'Customers',
+        title: 'Clientes',
         path: 'customers',
         canActivate: [AuthRoleGuard],
         data: { roles: [RoleEnum.Admin] },
@@ -35,7 +35,7 @@ const routes: Routes = [
           import('./customers/customers.module').then((m) => m.CustomersModule),
       },
       {
-        title: 'Settings',
+        title: 'Definições',
         path: 'settings',
         canActivate: [AuthRoleGuard],
         data: { roles: [RoleEnum.Admin] },
@@ -43,7 +43,7 @@ const routes: Routes = [
           import('./settings/settings.module').then((m) => m.SettingsModule),
       },
       {
-        title: 'Pages',
+        title: 'Páginas',
         path: 'pages',
         canActivate: [AuthRoleGuard],
         data: { roles: [RoleEnum.Admin] },
@@ -51,7 +51,7 @@ const routes: Routes = [
           import('./pages/pages.module').then((m) => m.PagesModule),
       },
       {
-        title: 'Catalog',
+        title: 'Catálogo',
         path: 'catalog',
         canActivate: [AuthRoleGuard],
         data: { roles: [RoleEnum.Admin, RoleEnum.Manager, RoleEnum.Sales] },
@@ -59,7 +59,7 @@ const routes: Routes = [
           import('./catalog/catalog.module').then((m) => m.CatalogModule),
       },
       {
-        title: 'Sales',
+        title: 'Vendas',
         path: 'sales',
         canActivate: [AuthRoleGuard],
         data: { roles: [RoleEnum.Admin, RoleEnum.Manager, RoleEnum.Sales] },
@@ -67,7 +67,7 @@ const routes: Routes = [
           import('./sales/sales.module').then((m) => m.SalesModule),
       },
       {
-        title: 'Operations',
+        title: 'Operações',
         path: 'operations',
         canActivate: [AuthRoleGuard],
         data: { roles: [RoleEnum.Admin] },
@@ -109,7 +109,7 @@ const routes: Routes = [
     ],
   },
   {
-    title: 'Login',
+    title: 'Entrar',
     path: 'login',
     loadChildren: () =>
       import('./core/auth/auth.module').then((m) => m.AuthModule),

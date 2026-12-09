@@ -1,50 +1,142 @@
-@use '@angular/material' as mat;
-
-
 :host {
   flex: 1;
   display: flex;
   overflow: hidden;
+  min-height: 0;
 }
 
-mat-sidenav-container {
+.enc-container {
+  flex: 1;
+  background: var(--enc-bg);
+}
+
+.enc-sidebar {
+  width: 260px;
+  background: var(--enc-surface);
+  border-right: 1px solid var(--enc-border) !important;
+  box-shadow: none;
+}
+
+.enc-nav {
   display: flex;
-  flex-direction: row;
-  position: relative;
+  flex-direction: column;
+  height: 100%;
+}
+
+.enc-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 20px 22px 12px;
+  text-decoration: none;
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--enc-text);
+}
+
+.enc-nav-scroll {
   flex: 1;
+  overflow-y: auto;
+  padding-bottom: 16px;
+}
+
+.enc-nav-section {
+  padding: 18px 22px 6px;
+}
+
+.enc-nav-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 1px 12px;
+  padding: 8px 10px;
+  border-radius: var(--enc-radius-sm);
+  font-size: 14px;
+  color: #344054;
+  text-decoration: none;
+
+  .mat-icon {
+    font-size: 20px;
+    width: 20px;
+    height: 20px;
+    color: var(--enc-muted);
+  }
+
+  &:hover {
+    background: var(--enc-hover);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--enc-link);
+    outline-offset: -2px;
+  }
+
+  &.is-active {
+    background: var(--enc-hover);
+    color: var(--enc-text);
+    font-weight: 600;
+
+    .mat-icon {
+      color: var(--enc-text);
+    }
+  }
+}
+
+.enc-nav-user {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 22px;
+  border-top: 1px solid var(--enc-border);
+}
+
+.enc-avatar {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border-radius: 18px;
+  display: grid;
+  place-items: center;
+  background: var(--enc-hover);
+  color: #344054;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.enc-nav-user-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.3;
+}
+
+.enc-nav-user-name {
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
   overflow: hidden;
+  text-overflow: ellipsis;
 }
 
-mat-sidenav {
-  width: 220px;
-  padding-top: 0;
-
-  mat-nav-list {
-    padding-top: 12px;
-    padding-bottom: 12px;
-  }
+.enc-nav-user-role {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--enc-text-2);
 }
 
-mat-sidenav-content {
-  padding: 24px;
-  height: auto;
+.enc-role-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 4px;
+  background: var(--enc-accent);
+}
+
+.enc-content {
+  display: flex;
+  flex-direction: column;
   overflow-x: hidden;
-  overflow-y: scroll;
-  flex: 1;
-  background: map-get(mat.$blue-gray-palette, 50);
-}
-
-mat-divider {
-  margin: 12px 0;
-}
-
-.mat-list-item {
-  mat-icon {
-    color: rgba(0, 0, 0, 0.54);
-    margin-right: 8px;
-  }
-}
-
-a.active {
-  background: map-get(mat.$gray-palette, 100);
+  overflow-y: auto;
 }

@@ -1,32 +1,40 @@
-<mat-toolbar
-  color="primary"
-  [ngClass]="{
-    sales_color: (role$ | async) === 'sales',
-    manager_color: (role$ | async) === 'manager'
-  }"
->
+<header class="enc-topbar">
   <button
-    mat-icon-button
+    type="button"
+    class="enc-icon-btn"
     *ngIf="matchesMedium | async"
     (click)="toggleSidenav()"
+    aria-label="Abrir menu"
   >
-    <mat-icon>menu</mat-icon>
+    <mat-icon fontSet="material-icons-outlined">menu</mat-icon>
   </button>
-  <span>{{ title.getTitle() }}</span>
+
+  <div class="enc-topbar-title">
+    <span class="enc-label">Encontrar Admin</span>
+    <span class="enc-topbar-page">{{ pageTitle$ | async }}</span>
+  </div>
+
   <span class="spacer"></span>
-  
-  <button class="demo-section" mat-icon-button [matMenuTriggerFor]="notificationMenu">
+
+  <span class="enc-env-badge" [class.is-test]="!isProd" [class.is-prod]="isProd">{{ envLabel }}</span>
+
+  <button
+    type="button"
+    class="enc-icon-btn"
+    [matMenuTriggerFor]="notificationMenu"
+    [attr.aria-label]="unreadCount > 0 ? unreadCount + ' notificações por ler' : 'Notificações'"
+  >
     <mat-icon
+      fontSet="material-icons-outlined"
       [matBadge]="unreadCount > 0 ? unreadCount : null"
       matBadgePosition="after"
-      matBadgeColor="accent"
+      matBadgeColor="warn"
       matBadgeSize="small"
+      >notifications</mat-icon
     >
-      notifications
-    </mat-icon>
   </button>
-  
-  <mat-menu #notificationMenu="matMenu" class="notification-menu">
+
+<mat-menu #notificationMenu="matMenu" class="notification-menu">
     <div class="notification-header" (click)="$event.stopPropagation()">
       <span class="notification-title">Notificações</span>
       <button 
@@ -81,11 +89,16 @@
       Ver todas as notificações
     </button>
   </mat-menu>
-  
-  <span>{{
-    (role$ | async) === 'sales' ? 'shopkeeper' : (role$ | async)
-  }}</span>
-  <button mat-icon-button (click)="logout()">
-    <mat-icon>logout</mat-icon>
+
+  <button type="button" class="enc-user-btn" [matMenuTriggerFor]="userMenu" aria-label="Menu do utilizador">
+    <span class="enc-avatar-sm" aria-hidden="true">{{ initials(user$ | async) }}</span>
+    <span class="enc-user-role">{{ roleLabel(role$ | async) }}</span>
+    <mat-icon fontSet="material-icons-outlined">expand_more</mat-icon>
   </button>
-</mat-toolbar>
+  <mat-menu #userMenu="matMenu" xPosition="before">
+    <button mat-menu-item (click)="logout()">
+      <mat-icon fontSet="material-icons-outlined">logout</mat-icon>
+      Terminar sessão
+    </button>
+  </mat-menu>
+</header>

@@ -1,25 +1,106 @@
-@use '@angular/material' as mat;
-
-mat-toolbar {
-  z-index: 1;
+.enc-topbar {
   position: sticky;
-  @include mat.elevation(6);
-  span {
-    padding-left: 0.5rem;
-    padding-right: 0.5rem;
+  top: 0;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 60px;
+  padding: 8px 28px;
+  background: var(--enc-surface);
+  border-bottom: 1px solid var(--enc-border);
+  margin-bottom: 24px;
+
+  @media (max-width: 599px) {
+    padding: 8px 12px;
+    gap: 8px;
   }
+
   .spacer {
     flex: 1 1 auto;
   }
-  .demo-section {
-    display: flex; 
-    align-items: center; 
-    justify-content: center; 
-    margin-right: 20px;
+}
+
+.enc-topbar-title {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.25;
+  min-width: 0;
+}
+
+.enc-topbar-page {
+  font-size: 16px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.enc-icon-btn {
+  all: unset;
+  box-sizing: border-box;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--enc-radius-sm);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  color: var(--enc-text-2);
+
+  &:hover {
+    background: var(--enc-hover);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--enc-link);
   }
 }
 
+.enc-user-btn {
+  all: unset;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 0 6px 0 4px;
+  border-radius: var(--enc-radius-sm);
+  cursor: pointer;
+  color: var(--enc-text);
 
+  &:hover {
+    background: var(--enc-hover);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--enc-link);
+  }
+
+  .mat-icon {
+    color: var(--enc-muted);
+  }
+}
+
+.enc-avatar-sm {
+  width: 32px;
+  height: 32px;
+  border-radius: 16px;
+  display: grid;
+  place-items: center;
+  background: var(--enc-hover);
+  color: #344054;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.enc-user-role {
+  font-size: 13px;
+  font-weight: 600;
+
+  @media (max-width: 599px) {
+    display: none;
+  }
+}
 
 ::ng-deep .notification-menu {
   max-width: 400px !important;
@@ -59,7 +140,7 @@ mat-toolbar {
     white-space: normal !important;
 
     &.unread {
-      background-color: #e3f2fd;
+      background-color: #f5f8ff;
     }
 
     &:hover {
@@ -122,7 +203,7 @@ mat-toolbar {
   .view-all-btn {
     padding: 12px 16px !important;
     font-weight: 500;
-    color: #1976d2;
+    color: var(--enc-link);
 
     mat-icon {
       margin-right: 8px;

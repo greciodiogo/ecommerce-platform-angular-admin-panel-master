@@ -8,7 +8,9 @@ import { Title } from '@angular/platform-browser';
 import { selectUserRole } from '../../core/auth/store';
 import { NotificationsService } from 'src/app/services/notification.service';
 import { NotificationsApiService } from 'src/app/core/api';
-import { Router } from '@angular/router';
+import { Router, TitleStrategy } from '@angular/router';
+import { APP_ENV } from 'src/app/core/env/app-env';
+import { EncTitleStrategy } from 'src/app/core/title/enc-title.strategy';
 
 @Component({
   selector: 'app-toolbar',
@@ -19,6 +21,9 @@ export class ToolbarComponent implements OnInit, OnDestroy {
   matchesMedium: Observable<boolean>;
   role$ = this.store.select(selectUserRole);
   user$ = this.store.select(selectUser);
+  readonly isProd = APP_ENV === 'production';
+  readonly envLabel = APP_ENV === 'production' ? 'PRODUÇÃO' : APP_ENV === 'local' ? 'LOCAL' : 'TESTE';
+  pageTitle$ = (this.titleStrategy as EncTitleStrategy).pageTitle$;
   public notifications: any[] = [];
   public unreadCount = 0;
   private subscriptions: Subscription[] = [];
@@ -32,6 +37,7 @@ export class ToolbarComponent implements OnInit, OnDestroy {
     private notificationsService: NotificationsService,
     private notificationsApi: NotificationsApiService,
     private router: Router,
+    private titleStrategy: TitleStrategy,
   ) {
     this.matchesMedium = breakpointObserver
       .observe([Breakpoints.XSmall, Breakpoints.Small])
@@ -101,6 +107,16 @@ export class ToolbarComponent implements OnInit, OnDestroy {
 
   viewAllNotifications() {
     this.router.navigate(['/notifications']);
+  }
+
+  initials(user: { firstName?: string; lastName?: string; email?: string } | null): string {
+    const f = (user?.firstName || user?.email || '?').trim();
+    const l = (user?.lastName || '').trim();
+    return ((f[0] || '') + (l[0] || '')).toUpperCase();
+  }
+
+  roleLabel(role: string | null): string {
+    return role === 'sales' ? 'Sales' : role === 'manager' ? 'Manager' : role === 'admin' ? 'Admin' : role || '';
   }
 
   toggleSidenav() {

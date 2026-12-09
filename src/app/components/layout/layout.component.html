@@ -1,6 +1,12 @@
-<div class="container">
-  <app-toolbar (sidenavToggle)="sidenav.toggle()"></app-toolbar>
-  <app-sidenav #sidenav>
-    <router-outlet></router-outlet>
+<div class="enc-shell">
+  <div class="enc-env-banner" *ngIf="isTest" role="status">
+    <span class="enc-env-badge is-test">{{ env === 'local' ? 'LOCAL' : 'TESTE' }}</span>
+    <span>Ambiente de {{ env === 'local' ? 'desenvolvimento' : 'teste' }}: os dados não são reais e nenhum pagamento é cobrado.</span>
+  </div>
+  <app-sidenav #sidenav [topGap]="isTest ? 37 : 0">
+    <app-toolbar (sidenavToggle)="sidenav.toggle()"></app-toolbar>
+    <main class="enc-page">
+      <router-outlet></router-outlet>
+    </main>
   </app-sidenav>
 </div>

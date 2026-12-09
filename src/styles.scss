@@ -1,4 +1,5 @@
-/* You can add global styles to this file, and also import other style files */
+/* Estilos globais. Tokens e componentes base do design system em _theme.scss */
+@import 'theme';
 
 html,
 body {
@@ -6,16 +7,12 @@ body {
 }
 body {
   margin: 0;
-  font-family: Roboto, "Helvetica Neue", 'Noto Color Emoji', sans-serif;
 }
 
 * {
   box-sizing: border-box;
 }
 
-.mat-button, .mat-flat-button, .mat-raised-button {
-  text-transform: uppercase;
-}
 
 .admin_color {
   background-color: #3f51b5 !important;

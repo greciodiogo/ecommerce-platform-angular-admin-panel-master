@@ -25,6 +25,8 @@ import { EffectsModule } from '@ngrx/effects';
 import { AuthModule } from './core/auth/auth.module';
 import { SettingsModule } from './settings/settings.module';
 import { MarkdownModule } from 'ngx-markdown';
+import { TitleStrategy } from '@angular/router';
+import { EncTitleStrategy } from './core/title/enc-title.strategy';
 
 import * as fromCatalog from './catalog/store';
 import { NotificationsEffects } from './catalog/store/effects';
@@ -75,6 +77,7 @@ export const apiConfigFactory = () => {
   providers: [
     { provide: HTTP_INTERCEPTORS, useClass: CoreAuthInterceptor, multi: true },
     { provide: ErrorHandler, useClass: ChunkReloadErrorHandler },
+    { provide: TitleStrategy, useExisting: EncTitleStrategy },
   ],
   bootstrap: [AppComponent],
 })

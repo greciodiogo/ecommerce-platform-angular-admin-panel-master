@@ -1,100 +1,49 @@
-import { ChangeDetectorRef, Component, Input, NgZone, OnInit, ViewChild } from '@angular/core';
+import { Component, Input, OnChanges, OnInit } from '@angular/core';
+import { cssToken } from '../bar-chart/bar-chart.component';
 
-import {
-  ChartComponent,
-  ApexAxisChartSeries,
-  ApexChart,
-  ApexFill,
-  ApexYAxis,
-  ApexTooltip,
-  ApexTitleSubtitle,
-  ApexXAxis
-} from "ng-apexcharts";
-
-export type ChartOptions = {
-  series: any;
-  chart: ApexChart;
-  xaxis: ApexXAxis;
-  yaxis: ApexYAxis | ApexYAxis[];
-  title: ApexTitleSubtitle;
-  labels: string[];
-  forecastDataPoints: any;
-  stroke: any; // ApexStroke;
-  dataLabels: any; // ApexDataLabels;
-  fill: ApexFill;
-  tooltip: ApexTooltip;
-};
+/** Paleta fixa para estados, distinguível também em claro/escuro. */
+const PALETTE = ['#206bc4', '#e0a800', '#2fb344', '#d63939', '#7048e8', '#0b7285', '#f76707', '#667085'];
 
 @Component({
   selector: 'grafico-pie-chart',
   templateUrl: './pie-chart.component.html',
-  styleUrls: ['./pie-chart.component.scss']
+  styleUrls: ['./pie-chart.component.scss'],
 })
-export class PieChartComponent implements OnInit{
-  public movimentos: any[] = []
-  @ViewChild("chart") chart: ChartComponent;
-  public chartOptions: Partial<ChartOptions>;
+export class PieChartComponent implements OnInit, OnChanges {
+  @Input() title = 'Estado das encomendas';
+  @Input() series: number[] = [];
+  @Input() labels: string[] = [];
+  @Input() height = 300;
 
-  @Input() title: string = "Order Status Distribution";
-  @Input() series: number[] = [1];
-  @Input() labels: string[] = ["No Data"];
+  chartOptions: any;
 
-  constructor(
-    private ngZone: NgZone,
-    private cdr: ChangeDetectorRef,
-  ) {}
-
-  public ngOnInit(){
+  ngOnInit() {
     this.initChart();
-  }
-
-  public initChart(){
-    this.chartOptions = {
-      series: this.series,
-      chart: {
-        height: 280,
-        type: 'pie',
-      },
-      labels: this.labels,
-      title: {
-        text: this.title,
-        align: 'left',
-        style: {
-          fontSize: "16px",
-          color: '#666'
-        }
-      },
-      fill: {
-        type: 'gradient',
-        gradient: {
-          shade: 'dark',
-          gradientToColors: [ '#1D8A4F'],
-          shadeIntensity: 1,
-          type: 'horizontal',
-          opacityFrom: 1,
-          opacityTo: 1,
-          stops: [0, 100, 100, 100]
-        },
-      },
-      tooltip: {
-        y: {
-          formatter: function(val) {
-            return val.toString();
-          }
-        }
-      },
-      dataLabels: {
-        enabled: true
-      }
-    };
   }
 
   ngOnChanges() {
     this.initChart();
   }
 
-  public areas: any = []
-  public areaTotalAlocado: any = []
-  public areaPercentual: any = []
-
+  initChart() {
+    const font = cssToken('--enc-font', 'Inter, sans-serif');
+    this.chartOptions = {
+      series: this.series,
+      labels: this.labels,
+      chart: { type: 'donut', height: this.height, fontFamily: font, animations: { enabled: false } },
+      colors: PALETTE,
+      stroke: { width: 2, colors: ['#ffffff'] },
+      dataLabels: { enabled: false },
+      legend: { position: 'bottom', fontSize: '13px', labels: { colors: '#344054' }, markers: { width: 8, height: 8, radius: 4 } },
+      plotOptions: {
+        pie: {
+          donut: {
+            size: '68%',
+            labels: { show: true, total: { show: true, label: 'Total', color: '#667085', fontSize: '13px' }, value: { fontSize: '22px', fontWeight: 700, color: '#1d2430' } },
+          },
+        },
+      },
+      tooltip: { y: { formatter: (v: number) => `${v}` } },
+    };
+  }
 }
