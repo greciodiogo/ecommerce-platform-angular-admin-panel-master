@@ -24,70 +24,46 @@
     [matMenuTriggerFor]="notificationMenu"
     [attr.aria-label]="unreadCount > 0 ? unreadCount + ' notificações por ler' : 'Notificações'"
   >
-    <mat-icon
-      fontSet="material-icons-outlined"
-      [matBadge]="unreadCount > 0 ? unreadCount : null"
-      matBadgePosition="after"
-      matBadgeColor="warn"
-      matBadgeSize="small"
-      >notifications</mat-icon
-    >
+    <mat-icon fontSet="material-icons-outlined">notifications</mat-icon>
+    <span class="enc-bell-count" *ngIf="unreadCount > 0" aria-hidden="true">{{ unreadCount > 99 ? '99+' : unreadCount }}</span>
   </button>
 
-<mat-menu #notificationMenu="matMenu" class="notification-menu">
-    <div class="notification-header" (click)="$event.stopPropagation()">
-      <span class="notification-title">Notificações</span>
-      <button 
-        mat-button 
-        color="primary" 
-        *ngIf="unreadCount > 0"
-        (click)="markAllAsRead()"
-        class="mark-all-btn"
-      >
-        Marcar todas como lidas
-      </button>
+<mat-menu #notificationMenu="matMenu" class="enc-notif-menu" xPosition="before">
+    <div class="nm-head" (click)="$event.stopPropagation()">
+      <div>
+        <strong>Notificações</strong>
+        <span>{{ unreadCount ? unreadCount + ' por ler' : 'Tudo lido' }}</span>
+      </div>
+      <button type="button" class="nm-link" *ngIf="unreadCount > 0" (click)="markAllAsRead()">Marcar como lidas</button>
     </div>
-    
-    <mat-divider></mat-divider>
-    
-    <div class="notification-list">
-      <ng-container *ngIf="notifications.length > 0; else noNotifications">
-        <button 
-          mat-menu-item 
-          class="notification-item"
-          *ngFor="let n of notifications"
-          [class.unread]="!n.isRead"
-          (click)="onNotificationClick(n)"
-        >
-          <div class="notification-content">
-            <div class="notification-title-text">
-              <mat-icon class="notification-icon" fontSet="material-icons-outlined">{{ notifType(n.type).icon }}</mat-icon>
-              {{ n.title }}
-            </div>
-            <div class="notification-message">{{ n.message }}</div>
-            <div class="notification-time">{{ notifType(n.type).label }} · {{ n.createdAt | date: 'dd/MM HH:mm' }}</div>
-          </div>
-        </button>
-      </ng-container>
 
-      <ng-template #noNotifications>
-        <div class="no-notifications">
-          <mat-icon>notifications_none</mat-icon>
-          <p>Sem notificações por agora</p>
-        </div>
-      </ng-template>
+    <div class="nm-list">
+      <button
+        mat-menu-item
+        class="nm-item"
+        *ngFor="let n of notifications; trackBy: trackNotif"
+        [class.is-unread]="!n.isRead"
+        (click)="onNotificationClick(n)"
+      >
+        <span class="nm-icon" [ngClass]="notifType(n.type).tone">
+          <mat-icon fontSet="material-icons-outlined" aria-hidden="true">{{ notifType(n.type).icon }}</mat-icon>
+        </span>
+        <span class="nm-body">
+          <span class="nm-title">{{ n.title }}</span>
+          <span class="nm-msg">{{ n.message }}</span>
+          <span class="nm-time">{{ notifType(n.type).label }} · {{ ago(n.createdAt) }}</span>
+        </span>
+        <span class="nm-dot" *ngIf="!n.isRead" aria-label="Por ler"></span>
+      </button>
+
+      <div class="nm-empty" *ngIf="!notifications.length">
+        <mat-icon fontSet="material-icons-outlined" aria-hidden="true">notifications_none</mat-icon>
+        <strong>Sem notificações</strong>
+        <span>As novas encomendas aparecem aqui.</span>
+      </div>
     </div>
-    
-    <mat-divider></mat-divider>
-    
-    <button 
-      mat-menu-item 
-      class="view-all-btn"
-      (click)="viewAllNotifications()"
-    >
-      <mat-icon>list</mat-icon>
-      Ver todas as notificações
-    </button>
+
+    <button mat-menu-item class="nm-all" (click)="viewAllNotifications()">Ver todas as notificações</button>
   </mat-menu>
 
   <button type="button" class="enc-user-btn" [matMenuTriggerFor]="userMenu" aria-label="Menu do utilizador">

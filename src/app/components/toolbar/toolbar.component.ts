@@ -20,6 +20,19 @@ import { EncTitleStrategy } from 'src/app/core/title/enc-title.strategy';
 })
 export class ToolbarComponent implements OnInit, OnDestroy {
   notifType = notifType;
+  trackNotif = (_: number, n: any) => n.id;
+
+  /** "há 5 min", "há 2 h", "ontem", "12/11". */
+  ago(d: string | Date): string {
+    const t = new Date(d);
+    const m = Math.round((Date.now() - t.getTime()) / 60000);
+    if (m < 1) return 'agora';
+    if (m < 60) return `há ${m} min`;
+    const h = Math.round(m / 60);
+    if (h < 24) return `há ${h} h`;
+    if (h < 48) return 'ontem';
+    return t.toLocaleDateString('pt-PT', { day: '2-digit', month: '2-digit' });
+  }
   matchesMedium: Observable<boolean>;
   role$ = this.store.select(selectUserRole);
   user$ = this.store.select(selectUser);
