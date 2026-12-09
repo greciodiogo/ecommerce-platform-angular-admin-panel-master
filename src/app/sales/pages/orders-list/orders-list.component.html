@@ -1,119 +1,208 @@
-<div class="orders-list-container mat-elevation-z8">
-  <div class="orders-list-header">
-    <h2 class="orders-list-title">Orders</h2>
-    <app-filter-helper>
-      <form [formGroup]="filterForm" (ngSubmit)="applyFilters()">
-        <h3>Filter Orders</h3>
-        <mat-form-field appearance="outline">
-          <mat-label>Order Number</mat-label>
-          <input matInput formControlName="orderNumber">
-        </mat-form-field>
-        <mat-form-field appearance="outline">
-          <mat-label>Date</mat-label>
-          <input matInput [matDatepicker]="picker" formControlName="date">
-          <mat-datepicker-toggle matSuffix [for]="picker"></mat-datepicker-toggle>
-          <mat-datepicker #picker></mat-datepicker>
-        </mat-form-field>
-        <mat-form-field appearance="outline">
-          <mat-label>Shop Name</mat-label>
-          <input matInput formControlName="shopName">
-        </mat-form-field>
-        <button mat-raised-button color="primary" type="submit">Apply Filters</button>
-      </form>
-    </app-filter-helper>
+<enc-page-header pretitle="Vendas" title="Encomendas" [subtitle]="(counts[''] || 0) + ' encomendas carregadas'">
+  <button type="button" class="enc-btn" (click)="showFilters = !showFilters" [attr.aria-expanded]="showFilters">
+    <mat-icon fontSet="material-icons-outlined">filter_list</mat-icon>Filtros
+  </button>
+  <a class="enc-btn" routerLink="/sales/order-import">
+    <mat-icon fontSet="material-icons-outlined">upload_file</mat-icon>Importar encomendas
+  </a>
+</enc-page-header>
+
+<section class="enc-card">
+  <!-- Filtros do servidor -->
+  <form *ngIf="showFilters" class="orders-filters" [formGroup]="filterForm" (ngSubmit)="applyFilters()">
+    <label>
+      <span class="enc-label">Nº da encomenda</span>
+      <input class="enc-input" formControlName="orderNumber" placeholder="Ex.: ENC-1042" />
+    </label>
+    <label>
+      <span class="enc-label">Data</span>
+      <span class="orders-date">
+        <input class="enc-input" [matDatepicker]="picker" formControlName="date" placeholder="dd/mm/aaaa" />
+        <mat-datepicker-toggle [for]="picker"></mat-datepicker-toggle>
+        <mat-datepicker #picker></mat-datepicker>
+      </span>
+    </label>
+    <label>
+      <span class="enc-label">Loja</span>
+      <input class="enc-input" formControlName="shopName" placeholder="Nome da loja" />
+    </label>
+    <div class="orders-filters-actions">
+      <button type="button" class="enc-btn" (click)="clearFilters()">Limpar</button>
+      <button type="submit" class="enc-btn enc-btn-primary">Aplicar filtros</button>
+    </div>
+  </form>
+
+  <!-- Separadores de estado + pesquisa -->
+  <div class="enc-list-toolbar">
+    <div class="enc-tabs" role="group" aria-label="Filtrar por estado">
+      <button
+        type="button"
+        *ngFor="let t of statusTabs"
+        [class.is-on]="statusFilter === t.value"
+        [attr.aria-pressed]="statusFilter === t.value"
+        (click)="setStatus(t.value)"
+      >
+        {{ t.label }} <span class="enc-count">{{ counts[t.value] || 0 }}</span>
+      </button>
+    </div>
+    <label class="enc-search">
+      <mat-icon fontSet="material-icons-outlined" aria-hidden="true">search</mat-icon>
+      <input type="search" placeholder="Nº, cliente, telefone ou email" aria-label="Pesquisar encomendas" (input)="onSearch($any($event.target).value)" />
+    </label>
   </div>
 
-  <table mat-table [dataSource]="dataSource" matSort>
-    <!-- Order Number -->
-    <ng-container matColumnDef="order_number">
-      <th mat-header-cell *matHeaderCellDef mat-sort-header>Order #</th>
-      <td mat-cell *matCellDef="let order">{{ order.order_number }}</td>
-    </ng-container>
-    <!-- Contact -->
-    <ng-container matColumnDef="contact">
-      <th mat-header-cell *matHeaderCellDef mat-sort-header>Contact</th>
-      <td mat-cell *matCellDef="let order">{{ order.contactPhone }}</td>
-    </ng-container>
-    <!-- Items -->
-    <ng-container matColumnDef="items">
-      <th mat-header-cell *matHeaderCellDef mat-sort-header>Items</th>
-      <td mat-cell style="text-align: center;" *matCellDef="let order">{{ order.items.length }}</td>
-    </ng-container>
-    <!-- Total -->
-    <ng-container matColumnDef="total">
-      <th mat-header-cell *matHeaderCellDef mat-sort-header  style="text-align: center;">Total</th>
-      <td mat-cell *matCellDef="let order">
-        {{ (getOrderItemsTotal(order) + (order.delivery.price || 0) + (order.payment.method.price || 0)) | formatCurrency }}
-      </td>
-    </ng-container>
-    <!-- Source -->
-    <ng-container matColumnDef="source">
-      <th mat-header-cell *matHeaderCellDef mat-sort-header>Origem</th>
-      <td mat-cell *matCellDef="let order">
-        <mat-chip [style.background-color]="getSourceColor(order.source)" [style.color]="'#000'">
-          <mat-icon [style.font-size]="'16px'" [style.width]="'16px'" [style.height]="'16px'">{{ getSourceIcon(order.source) }}</mat-icon>
-          <span style="margin-left: 4px;">{{ getSourceLabel(order.source) }}</span>
-        </mat-chip>
-      </td>
-    </ng-container>
-    <!-- Status -->
-    <ng-container matColumnDef="status">
-      <th mat-header-cell *matHeaderCellDef mat-sort-header>Status</th>
-      <td mat-cell *matCellDef="let order">
-        <span [ngClass]="getStatusClass(order.status)">
-          {{ order.status }}
-        </span>
-      </td>
-    </ng-container>
-    <!-- Created -->
-    <ng-container matColumnDef="created">
-      <th mat-header-cell *matHeaderCellDef mat-sort-header>Created</th>
-      <td mat-cell *matCellDef="let order">
-        {{ order.created | date : 'd MMM yyyy, HH:mm' }}
-      </td>
-    </ng-container>
-    <!-- Actions -->
-    <ng-container matColumnDef="actions">
-      <th mat-header-cell *matHeaderCellDef class="actions-header">Actions</th>
-      <td mat-cell *matCellDef="let order" class="actions-cell">
-        <div style="display: flex; gap: 8px; justify-content: center;">
-          <ng-container [ngSwitch]="order.status">
-            <ng-container *ngSwitchCase="'pending'">
-              <button mat-flat-button color="warn" (click)="updateOrderStatus(order, 'cancelled')" (click)="$event.stopPropagation()">Cancel</button>
-              <button mat-flat-button color="primary" (click)="updateOrderStatus(order, 'open')" (click)="$event.stopPropagation()">Open</button>
-            </ng-container>
-            <ng-container *ngSwitchCase="'open'">
-              <button mat-flat-button color="warn" (click)="updateOrderStatus(order, 'cancelled')" (click)="$event.stopPropagation()">Cancel</button>
-              <button mat-flat-button color="accent" (click)="updateOrderStatus(order, 'delivered')" (click)="$event.stopPropagation()">Deliver</button>
-            </ng-container>
-            <ng-container *ngSwitchCase="'delivered'">
-              <button mat-flat-button color="primary" (click)="updateOrderStatus(order, 'confirmed')" (click)="$event.stopPropagation()">Confirm</button>
-            </ng-container>
-          </ng-container>
-        </div>
-      </td>
-    </ng-container>
+  <div class="enc-table-wrap">
+    <table mat-table class="enc-table" [dataSource]="dataSource" multiTemplateDataRows matSort matSortActive="created" matSortDirection="desc">
+      <ng-container matColumnDef="expand">
+        <th mat-header-cell *matHeaderCellDef><span class="cdk-visually-hidden">Detalhes</span></th>
+        <td mat-cell *matCellDef="let order" style="width: 44px">
+          <button
+            type="button"
+            class="enc-expand-btn"
+            [class.is-open]="expandedId === order.id"
+            [attr.aria-expanded]="expandedId === order.id"
+            [attr.aria-label]="'Ver detalhes da encomenda ' + (order.order_number || order.id)"
+            (click)="toggle(order, $event)"
+          >
+            <mat-icon fontSet="material-icons-outlined">chevron_right</mat-icon>
+          </button>
+        </td>
+      </ng-container>
 
-    <!-- Header and Row Declarations -->
-    <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
-    <tr mat-row *matRowDef="let row; columns: displayedColumns" class="order-row" (click)="onRowClick(row)"></tr>
-  </table>
+      <ng-container matColumnDef="order_number">
+        <th mat-header-cell *matHeaderCellDef mat-sort-header>Encomenda</th>
+        <td mat-cell *matCellDef="let order" class="enc-cell-strong">{{ order.order_number || '#' + order.id }}</td>
+      </ng-container>
 
-  <div *ngIf="dataSource.data.length === 0" class="empty-placeholder">
-    No orders found.
+      <ng-container matColumnDef="customer">
+        <th mat-header-cell *matHeaderCellDef mat-sort-header>Cliente</th>
+        <td mat-cell *matCellDef="let order">
+          {{ order.fullName || order.user?.email || 'Sem nome' }}
+          <span class="enc-cell-sub">{{ order.contactPhone || '—' }}</span>
+        </td>
+      </ng-container>
+
+      <ng-container matColumnDef="items">
+        <th mat-header-cell *matHeaderCellDef mat-sort-header>Itens</th>
+        <td mat-cell *matCellDef="let order">{{ order.items?.length || 0 }}</td>
+      </ng-container>
+
+      <ng-container matColumnDef="total">
+        <th mat-header-cell *matHeaderCellDef mat-sort-header class="enc-cell-num">Total</th>
+        <td mat-cell *matCellDef="let order" class="enc-cell-num enc-cell-strong">{{ getOrderTotal(order) | formatCurrency }}</td>
+      </ng-container>
+
+      <ng-container matColumnDef="source">
+        <th mat-header-cell *matHeaderCellDef mat-sort-header>Origem</th>
+        <td mat-cell *matCellDef="let order">
+          <span class="orders-source">
+            <mat-icon fontSet="material-icons-outlined" aria-hidden="true" [style.color]="source(order).color">{{ source(order).icon }}</mat-icon
+            ><span [title]="source(order).label">{{ source(order).short }}</span>
+          </span>
+        </td>
+      </ng-container>
+
+      <ng-container matColumnDef="status">
+        <th mat-header-cell *matHeaderCellDef mat-sort-header>Estado</th>
+        <td mat-cell *matCellDef="let order"><enc-status kind="order" [status]="order.status"></enc-status></td>
+      </ng-container>
+
+      <ng-container matColumnDef="created">
+        <th mat-header-cell *matHeaderCellDef mat-sort-header>Data</th>
+        <td mat-cell *matCellDef="let order" style="white-space: nowrap">
+          {{ order.created | date: 'dd/MM/yyyy' }}
+          <span class="enc-cell-sub">{{ order.created | date: 'HH:mm' }}</span>
+        </td>
+      </ng-container>
+
+      <ng-container matColumnDef="actions">
+        <th mat-header-cell *matHeaderCellDef class="enc-cell-num">Ações</th>
+        <td mat-cell *matCellDef="let order" class="enc-cell-num">
+          <ng-container *ngTemplateOutlet="statusActions; context: { $implicit: order, small: true }"></ng-container>
+        </td>
+      </ng-container>
+
+      <!-- Linha expansível -->
+      <ng-container matColumnDef="detail">
+        <td mat-cell *matCellDef="let order" [attr.colspan]="displayedColumns.length">
+          <div class="enc-detail" *ngIf="expandedId === order.id">
+            <div class="enc-detail-inner">
+              <div class="enc-detail-grid">
+                <div>
+                  <span class="enc-label">Contacto</span>
+                  <span>{{ order.fullName || '—' }}</span>
+                  <span>{{ order.contactPhone || '—' }}</span>
+                  <span>{{ order.contactEmail || order.user?.email || '—' }}</span>
+                </div>
+                <div>
+                  <span class="enc-label">Entrega</span>
+                  <span>{{ order.delivery?.method?.name || '—' }} · {{ (order.delivery?.price || 0) | formatCurrency }}</span>
+                  <span>{{ order.delivery?.address || '—' }}<ng-container *ngIf="order.delivery?.city">, {{ order.delivery.city }}</ng-container></span>
+                  <span *ngIf="order.delivery?.delivery_option === 'scheduled'" class="orders-scheduled">
+                    <mat-icon fontSet="material-icons-outlined" aria-hidden="true">event</mat-icon>
+                    Agendada {{ order.delivery.scheduled_date | date: 'dd/MM/yyyy' }} {{ order.delivery.scheduled_time }}
+                  </span>
+                </div>
+                <div>
+                  <span class="enc-label">Pagamento</span>
+                  <span>{{ order.payment?.method?.name || '—' }}</span>
+                  <enc-status [status]="order.payment?.paymentStatus"></enc-status>
+                </div>
+                <div>
+                  <span class="enc-label">Itens</span>
+                  <span *ngFor="let item of order.items | slice: 0:4">{{ $any(item).quantity || 1 }}× {{ $any(item).product?.name || 'Produto' }}</span>
+                  <span *ngIf="order.items?.length > 4" class="enc-cell-sub">e mais {{ order.items.length - 4 }}</span>
+                </div>
+                <div *ngIf="order.message">
+                  <span class="enc-label">Mensagem do cliente</span>
+                  <span>{{ order.message }}</span>
+                </div>
+              </div>
+              <div class="enc-detail-actions">
+                <button type="button" class="enc-btn enc-btn-primary" (click)="openOrder(order, $event)">
+                  Abrir encomenda<mat-icon fontSet="material-icons-outlined">arrow_forward</mat-icon>
+                </button>
+              </div>
+            </div>
+          </div>
+        </td>
+      </ng-container>
+
+      <tr mat-header-row *matHeaderRowDef="displayedColumns; sticky: true"></tr>
+      <tr
+        mat-row
+        *matRowDef="let order; columns: displayedColumns"
+        class="enc-row"
+        [class.is-expanded]="expandedId === order.id"
+        (click)="toggle(order)"
+      ></tr>
+      <tr mat-row *matRowDef="let order; columns: ['detail']" class="enc-detail-row" [class.is-expanded]="expandedId === order.id"></tr>
+    </table>
   </div>
 
-  <mat-paginator
-    [pageSizeOptions]="[10, 25, 50]"
-    showFirstLastButtons
-  ></mat-paginator>
-</div>
+  <enc-empty
+    *ngIf="dataSource.filteredData.length === 0"
+    title="Nenhuma encomenda encontrada"
+    text="Muda o estado, a pesquisa ou os filtros para ver mais resultados."
+  ></enc-empty>
 
-<!-- <a
-  class="add-button"
-  mat-fab
-  color="primary"
-  routerLink="/sales/orders/new"
->
-  <mat-icon>add</mat-icon>
-</a> -->
+  <mat-paginator [pageSizeOptions]="[10, 25, 50]" [pageSize]="25" showFirstLastButtons aria-label="Páginas de encomendas"></mat-paginator>
+</section>
+
+<!-- Ações de estado (lista e detalhe) -->
+<ng-template #statusActions let-order let-small="small">
+  <span class="orders-actions" [ngSwitch]="order.status">
+    <ng-container *ngSwitchCase="'pending'">
+      <button type="button" class="enc-btn enc-btn-sm enc-btn-danger" (click)="updateOrderStatus(order, 'cancelled', $event)">Cancelar</button>
+      <button type="button" class="enc-btn enc-btn-sm enc-btn-primary" (click)="updateOrderStatus(order, 'open', $event)">Abrir</button>
+    </ng-container>
+    <ng-container *ngSwitchCase="'open'">
+      <button type="button" class="enc-btn enc-btn-sm enc-btn-danger" (click)="updateOrderStatus(order, 'cancelled', $event)">Cancelar</button>
+      <button type="button" class="enc-btn enc-btn-sm enc-btn-primary" (click)="updateOrderStatus(order, 'delivered', $event)">Marcar entregue</button>
+    </ng-container>
+    <ng-container *ngSwitchCase="'delivered'">
+      <button type="button" class="enc-btn enc-btn-sm enc-btn-primary" (click)="updateOrderStatus(order, 'confirmed', $event)">Confirmar</button>
+    </ng-container>
+    <span *ngSwitchDefault class="enc-cell-sub">—</span>
+  </span>
+</ng-template>

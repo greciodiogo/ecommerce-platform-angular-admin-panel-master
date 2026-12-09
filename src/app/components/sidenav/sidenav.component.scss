@@ -27,12 +27,14 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 20px 22px 12px;
+  padding: 18px 20px 10px;
   text-decoration: none;
-  font-size: 17px;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  color: var(--enc-text);
+
+  img {
+    display: block;
+    width: 180px;
+    height: auto;
+  }
 }
 
 .enc-nav-scroll {

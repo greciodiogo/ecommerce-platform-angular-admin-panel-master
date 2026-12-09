@@ -18,6 +18,7 @@ import { FormBuilder, FormGroup } from '@angular/forms';
 import { Router } from '@angular/router';
 import { MatDialog, MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
 import { NotificationsService } from 'src/app/services/notification.service';
+import { orderSource, orderStatus } from 'src/app/shared/ui/order-labels';
 
 @Component({
   selector: 'app-orders-list',
@@ -36,16 +37,22 @@ export class OrdersListComponent implements OnInit, AfterViewInit, OnDestroy {
   @ViewChild(MatSort) sort!: MatSort;
   @ViewChild(MatPaginator) paginator!: MatPaginator;
 
-  displayedColumns: string[] = [
-    'order_number',
-    'contact',
-    'items',
-    'total',
-    'source',
-    'status',
-    'created',
-    'actions',
+  displayedColumns: string[] = ['expand', 'order_number', 'customer', 'items', 'total', 'source', 'status', 'created', 'actions'];
+
+  /** Separadores de estado (filtro no cliente, sobre a lista carregada). */
+  readonly statusTabs: { value: string; label: string }[] = [
+    { value: '', label: 'Todas' },
+    { value: 'pending', label: 'Pendentes' },
+    { value: 'open', label: 'Em aberto' },
+    { value: 'delivered', label: 'Entregues' },
+    { value: 'confirmed', label: 'Confirmadas' },
+    { value: 'cancelled', label: 'Canceladas' },
   ];
+  statusFilter = '';
+  search = '';
+  counts: Record<string, number> = {};
+  expandedId: number | null = null;
+  showFilters = false;
 
   constructor(private store: Store, private fb: FormBuilder,
     public router: Router,
@@ -62,8 +69,29 @@ export class OrdersListComponent implements OnInit, AfterViewInit, OnDestroy {
   ngOnInit() {
     this.store.dispatch(OrdersActions.loadOrders({ filters: {} }));
 
+    this.dataSource.filterPredicate = (order, filter) => {
+      const { status, q } = JSON.parse(filter) as { status: string; q: string };
+      if (status && order.status !== status) return false;
+      if (!q) return true;
+      const hay = [order.order_number, order.fullName, order.contactPhone, order.contactEmail, order.user?.email]
+        .filter(Boolean)
+        .join(' ')
+        .toLowerCase();
+      return hay.includes(q);
+    };
+    this.dataSource.sortingDataAccessor = (order, column) => {
+      switch (column) {
+        case 'total': return this.getOrderTotal(order);
+        case 'items': return order.items?.length ?? 0;
+        case 'created': return new Date(order.created).getTime();
+        case 'customer': return (order.fullName || '').toLowerCase();
+        default: return (order as any)[column] ?? '';
+      }
+    };
+
     this.subscription = this.orders$.subscribe((orders) => {
       this.dataSource.data = orders;
+      this.updateCounts();
     });
 
     // Subscribe to real-time order created events
@@ -73,6 +101,7 @@ export class OrdersListComponent implements OnInit, AfterViewInit, OnDestroy {
         // Prepend the new order to the list
         const currentData = this.dataSource.data;
         this.dataSource.data = [order, ...currentData];
+        this.updateCounts();
       }
     });
 
@@ -86,9 +115,56 @@ export class OrdersListComponent implements OnInit, AfterViewInit, OnDestroy {
         if (index !== -1) {
           currentData[index] = order;
           this.dataSource.data = [...currentData];
+          this.updateCounts();
         }
       }
     });
+  }
+
+  setStatus(status: string) {
+    this.statusFilter = status;
+    this.refilter();
+  }
+
+  onSearch(value: string) {
+    this.search = value;
+    this.refilter();
+  }
+
+  private refilter() {
+    this.dataSource.filter = JSON.stringify({ status: this.statusFilter, q: this.search.trim().toLowerCase() });
+    this.expandedId = null;
+    this.paginator?.firstPage();
+  }
+
+  private updateCounts() {
+    const counts: Record<string, number> = { '': this.dataSource.data.length };
+    this.dataSource.data.forEach((o) => (counts[o.status] = (counts[o.status] || 0) + 1));
+    this.counts = counts;
+  }
+
+  toggle(order: Order, event?: Event) {
+    event?.stopPropagation();
+    this.expandedId = this.expandedId === order.id ? null : order.id;
+  }
+
+  isExpanded = (_: number, order: Order) => this.expandedId === order.id;
+
+  clearFilters() {
+    this.filterForm.reset({ orderNumber: '', date: '', shopName: '', status: '' });
+    this.applyFilters();
+  }
+
+  statusLabel(status: string) {
+    return orderStatus(status).label;
+  }
+
+  source(order: Order) {
+    return orderSource(order.source);
+  }
+
+  getOrderTotal(order: Order): number {
+    return this.getOrderItemsTotal(order) + (order.delivery?.price || 0) + (order.payment?.method?.price || 0);
   }
 
   applyFilters() {
@@ -121,16 +197,18 @@ export class OrdersListComponent implements OnInit, AfterViewInit, OnDestroy {
     this.dataSource.paginator = this.paginator;
   }
 
-  onRowClick(order: Order) {
+  openOrder(order: Order, event?: Event) {
+    event?.stopPropagation();
     this.router.navigate(['/sales/orders', order.id]);
   }
 
-  updateOrderStatus(order: Order, newStatus: Order.StatusEnum) {
+  updateOrderStatus(order: Order, newStatus: Order.StatusEnum, event?: Event) {
+    event?.stopPropagation();
     const dialogRef = this.dialog.open(ConfirmDialogComponent, {
       data: {
-        message: `Are you sure you want to change status to '${newStatus}'?`,
-        confirmText: 'Yes',
-        cancelText: 'No',
+        message: `Mudar a encomenda ${order.order_number || '#' + order.id} para "${orderStatus(newStatus).label}"?`,
+        confirmText: 'Sim, mudar',
+        cancelText: 'Cancelar',
       },
     });
     dialogRef.afterClosed().subscribe(result => {
@@ -147,87 +225,19 @@ export class OrdersListComponent implements OnInit, AfterViewInit, OnDestroy {
     });
   }
 
-  getStatusClass(status: Order.StatusEnum): string {
-    switch (status) {
-      case 'pending': return 'status-pending';
-      case 'open': return 'status-open';
-      case 'delivered': return 'status-delivered';
-      case 'confirmed': return 'status-confirmed';
-      case 'cancelled': return 'status-cancelled';
-      case 'failed': return 'status-failed';
-      case 'refunded': return 'status-refunded';
-      default: return '';
-    }
-  }
-
   getOrderItemsTotal(order: Order): number {
     return order.items.reduce((sum, item) => sum + (item.price * (item.quantity || 1)), 0);
-  }
-
-  getSourceIcon(source: string): string {
-    if (!source) return 'help_outline';
-    switch(source.toLowerCase()) {
-      case 'android': return 'android';
-      case 'ios': return 'phone_iphone';
-      case 'web':
-      case 'web-chrome':
-      case 'web-firefox':
-      case 'web-safari':
-      case 'web-edge':
-        return 'language';
-      case 'admin': return 'admin_panel_settings';
-      case 'postman':
-      case 'insomnia':
-        return 'api';
-      default: return 'help_outline';
-    }
-  }
-
-  getSourceLabel(source: string): string {
-    if (!source || source === 'unknown') return 'Desconhecido';
-    switch(source.toLowerCase()) {
-      case 'android': return 'Android';
-      case 'ios': return 'iOS';
-      case 'web': return 'Website';
-      case 'web-chrome': return 'Chrome';
-      case 'web-firefox': return 'Firefox';
-      case 'web-safari': return 'Safari';
-      case 'web-edge': return 'Edge';
-      case 'admin': return 'Admin';
-      case 'postman': return 'Postman';
-      case 'insomnia': return 'Insomnia';
-      default: return source;
-    }
-  }
-
-  getSourceColor(source: string): string {
-    if (!source) return '#9E9E9E';
-    switch(source.toLowerCase()) {
-      case 'android': return '#3DDC84';
-      case 'ios': return '#A2AAAD'; // Cinza claro para melhor contraste
-      case 'web':
-      case 'web-chrome':
-      case 'web-firefox':
-      case 'web-safari':
-      case 'web-edge':
-        return '#4285F4';
-      case 'admin': return '#FF6B6B';
-      case 'postman':
-      case 'insomnia':
-        return '#FF9800';
-      default: return '#9E9E9E';
-    }
   }
 }
 
 @Component({
   selector: 'app-confirm-dialog',
   template: `
-    <h2 mat-dialog-title>Confirm</h2>
+    <h2 mat-dialog-title>Confirmar</h2>
     <mat-dialog-content>{{ data.message }}</mat-dialog-content>
     <mat-dialog-actions align="end">
-      <button mat-button mat-dialog-close>{{ data.cancelText || 'Cancel' }}</button>
-      <button mat-flat-button color="primary" [mat-dialog-close]="true">{{ data.confirmText || 'OK' }}</button>
+      <button class="enc-btn" type="button" mat-dialog-close>{{ data.cancelText || 'Cancelar' }}</button>
+      <button class="enc-btn enc-btn-primary" type="button" [mat-dialog-close]="true">{{ data.confirmText || 'Confirmar' }}</button>
     </mat-dialog-actions>
   `,
 })
