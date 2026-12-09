@@ -3,7 +3,9 @@ import { MatPaginator } from '@angular/material/paginator';
 import { MatSort } from '@angular/material/sort';
 import { MatTableDataSource } from '@angular/material/table';
 import { Store } from '@ngrx/store';
+import { HttpClient } from '@angular/common/http';
 import { Subscription, combineLatest } from 'rxjs';
+import { environment } from '../../../../environments/environment';
 import { selectShopsList, ShopsActions } from '../../../catalog/store';
 import { OperationLogsApiService, User } from '../../../core/api';
 import { UsersActions } from '../../store';
@@ -37,12 +39,15 @@ export class UsersListComponent implements OnInit, AfterViewInit, OnDestroy {
   private lastLogins: Record<number, string> = {};
   private sub?: Subscription;
 
-  constructor(private store: Store, private logsApi: OperationLogsApiService) {}
+  /** Loja e último login vindos de GET /users/team/overview (quando a API já o tem). */
+  private teamInfo: Record<number, { shopName: string | null; lastLogin: string | null }> = {};
+
+  constructor(private store: Store, private logsApi: OperationLogsApiService, private http: HttpClient) {}
 
   ngOnInit() {
     this.store.dispatch(UsersActions.loadUsers());
     this.store.dispatch(ShopsActions.loadShops());
-    this.loadLastLogins();
+    this.loadTeamInfo();
 
     this.dataSource.filterPredicate = (u, f) => {
       const { tab, q } = JSON.parse(f) as { tab: string; q: string };
@@ -64,7 +69,7 @@ export class UsersListComponent implements OnInit, AfterViewInit, OnDestroy {
       const shopByUser = new Map<number, string>();
       (shops || []).forEach((s: any) => s.user?.id && shopByUser.set(s.user.id, s.shopName));
       const team = (users || []).filter((u) => u.role !== 'customer');
-      this.dataSource.data = team.map((u) => ({ ...u, shopName: shopByUser.get(u.id) ?? null, lastLogin: this.lastLogins[u.id] ?? null }));
+      this.dataSource.data = team.map((u) => this.withInfo(u, shopByUser.get(u.id) ?? null));
       const counts: Record<string, number> = { '': team.length };
       team.forEach((u) => (counts[u.role] = (counts[u.role] || 0) + 1));
       this.counts = counts;
@@ -80,6 +85,24 @@ export class UsersListComponent implements OnInit, AfterViewInit, OnDestroy {
     this.sub?.unsubscribe();
   }
 
+  private withInfo(u: User, shopFallback: string | null = null): TeamMember {
+    const info = this.teamInfo[u.id];
+    return { ...u, shopName: info?.shopName ?? shopFallback, lastLogin: info?.lastLogin ?? this.lastLogins[u.id] ?? null };
+  }
+
+  private loadTeamInfo() {
+    this.http.get<any[]>(`${environment.apiUrl}/users/team/overview`, { withCredentials: true }).subscribe({
+      next: (rows) => {
+        const map: Record<number, { shopName: string | null; lastLogin: string | null }> = {};
+        rows.forEach((r) => (map[r.id] = { shopName: r.shopName ?? null, lastLogin: r.lastLogin ?? null }));
+        this.teamInfo = map;
+        this.dataSource.data = this.dataSource.data.map((u) => this.withInfo(u, u.shopName ?? null));
+      },
+      // API antiga (sem o endpoint): usa o registo de sessões para o último acesso
+      error: () => this.loadLastLogins(),
+    });
+  }
+
   /** Último login de cada utilizador, a partir do registo de sessões (só admin tem acesso). */
   private loadLastLogins() {
     this.logsApi.getUserSessions().subscribe({
@@ -91,7 +114,7 @@ export class UsersListComponent implements OnInit, AfterViewInit, OnDestroy {
             if (!last[l.userId] || new Date(l.timestamp) > new Date(last[l.userId])) last[l.userId] = l.timestamp;
           });
         this.lastLogins = last;
-        this.dataSource.data = this.dataSource.data.map((u) => ({ ...u, lastLogin: last[u.id] ?? null }));
+        this.dataSource.data = this.dataSource.data.map((u) => this.withInfo(u, u.shopName ?? null));
       },
       error: () => undefined,
     });
