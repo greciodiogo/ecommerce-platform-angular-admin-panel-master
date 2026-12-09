@@ -48,7 +48,7 @@
 }
 
 .dash-period button:focus-visible {
-  outline: 2px solid var(--enc-link);
+  outline: 2px solid var(--enc-accent-strong);
 }
 
 .dash-grid {
@@ -169,7 +169,7 @@
 }
 
 .dash-stat:focus-visible {
-  outline: 2px solid var(--enc-link);
+  outline: 2px solid var(--enc-accent-strong);
   outline-offset: 2px;
 }
 

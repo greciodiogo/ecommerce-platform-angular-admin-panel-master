@@ -5,7 +5,9 @@ import { MatTableDataSource } from '@angular/material/table';
 import { Router } from '@angular/router';
 import { Store } from '@ngrx/store';
 import { Subscription } from 'rxjs';
-import { Promotion } from 'src/app/core/api';
+import { Promotion, PromotionsApiService } from 'src/app/core/api';
+import { forkJoin, of } from 'rxjs';
+import { catchError, map } from 'rxjs/operators';
 import { PROMO_STATE, promoDaysLeft, promoProgress, promoState, PromoState } from '../../promo/promo-status';
 import * as PromotionsActions from '../../store/actions/promotions.actions';
 import { selectPromotionsList } from '../../store/selectors/promotions.selectors';
@@ -31,9 +33,12 @@ export class PromotionsListComponent implements OnInit, AfterViewInit, OnDestroy
   tab: '' | PromoState = '';
   search = '';
   counts: Record<string, number> = {};
+  /** Nº de produtos por promoção (a lista da API não traz os produtos). */
+  productCounts: Record<number, number> = {};
+  private countedIds = '';
   private sub?: Subscription;
 
-  constructor(private store: Store, private router: Router) {}
+  constructor(private store: Store, private router: Router, private promotionsApi: PromotionsApiService) {}
 
   ngOnInit() {
     this.dataSource.filterPredicate = (p, f) => {
@@ -44,7 +49,7 @@ export class PromotionsListComponent implements OnInit, AfterViewInit, OnDestroy
     this.dataSource.sortingDataAccessor = (p, col) => {
       switch (col) {
         case 'period': return new Date(p.startDate).getTime();
-        case 'products': return p.products?.length ?? 0;
+        case 'products': return this.count(p) ?? 0;
         case 'status': return promoState(p);
         case 'discount': return Number(p.discount);
         default: return ((p as any)[col] ?? '').toString().toLowerCase();
@@ -55,6 +60,7 @@ export class PromotionsListComponent implements OnInit, AfterViewInit, OnDestroy
       const counts: Record<string, number> = { '': this.dataSource.data.length };
       this.dataSource.data.forEach((p) => (counts[promoState(p)] = (counts[promoState(p)] || 0) + 1));
       this.counts = counts;
+      this.loadProductCounts(this.dataSource.data);
     });
     this.store.dispatch(PromotionsActions.loadPromotions());
   }
@@ -66,6 +72,25 @@ export class PromotionsListComponent implements OnInit, AfterViewInit, OnDestroy
 
   ngOnDestroy() {
     this.sub?.unsubscribe();
+  }
+
+  /** Um pedido por promoção (GET /promotions/:id/products), só quando a lista muda. */
+  private loadProductCounts(list: Promotion[]) {
+    const ids = list.map((p) => p.id).join(',');
+    if (!list.length || ids === this.countedIds) return;
+    this.countedIds = ids;
+    forkJoin(
+      list.map((p) =>
+        this.promotionsApi.getPromotionProducts(p.id).pipe(
+          map((r: any) => [p.id, Array.isArray(r) ? r.length : r?.data?.length ?? r?.products?.length ?? 0] as [number, number]),
+          catchError(() => of([p.id, p.products?.length ?? 0] as [number, number])),
+        ),
+      ),
+    ).subscribe((pairs) => (this.productCounts = Object.fromEntries(pairs)));
+  }
+
+  count(p: Promotion): number | null {
+    return this.productCounts[p.id] ?? (p.products ? p.products.length : null);
   }
 
   refilter() {
