@@ -1,0 +1,86 @@
+<form class="pf" [formGroup]="form" (ngSubmit)="submit()">
+  <div class="pf-main">
+    <section class="enc-card">
+      <div class="enc-card-head"><h3>Informação</h3></div>
+      <div class="enc-card-body enc-form-grid">
+        <div class="enc-field is-full" [class.is-invalid]="invalid('name')">
+          <label for="pf-name">Nome<span class="enc-req">*</span></label>
+          <input id="pf-name" type="text" formControlName="name" maxlength="60" placeholder="Ex.: Natal 2026" required />
+          <span class="enc-error" *ngIf="invalid('name')">Indica o nome (até 60 caracteres).</span>
+        </div>
+        <div class="enc-field is-full" [class.is-invalid]="invalid('slug')">
+          <label for="pf-slug">Endereço (slug)<span class="enc-req">*</span></label>
+          <input id="pf-slug" type="text" formControlName="slug" (input)="onSlugInput()" required />
+          <span class="enc-error" *ngIf="invalid('slug')">Só letras minúsculas, números e hífenes (ex.: natal-2026).</span>
+          <span class="enc-hint" *ngIf="!invalid('slug') && promotion">Mudar o endereço parte as ligações que já foram partilhadas.</span>
+          <span class="enc-hint" *ngIf="!invalid('slug') && !promotion">Gerado a partir do nome; podes alterar.</span>
+        </div>
+        <div class="enc-field is-full" [class.is-invalid]="invalid('description')">
+          <label for="pf-desc">Descrição<span class="enc-req">*</span></label>
+          <textarea id="pf-desc" formControlName="description" rows="3" maxlength="300" required></textarea>
+          <span class="enc-error" *ngIf="invalid('description')">Indica uma descrição curta.</span>
+          <span class="enc-hint" *ngIf="!invalid('description')">{{ form.value.description?.length || 0 }}/300</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="enc-card">
+      <div class="enc-card-head"><h3>Período</h3></div>
+      <div class="enc-card-body enc-form-grid">
+        <div class="enc-field" [class.is-invalid]="invalid('startDate')">
+          <label for="pf-start">Início<span class="enc-req">*</span></label>
+          <input id="pf-start" type="datetime-local" formControlName="startDate" required />
+        </div>
+        <div class="enc-field" [class.is-invalid]="invalid('endDate') || periodError">
+          <label for="pf-end">Fim<span class="enc-req">*</span></label>
+          <input id="pf-end" type="datetime-local" formControlName="endDate" required />
+          <span class="enc-error" *ngIf="periodError">O fim tem de ser depois do início.</span>
+        </div>
+        <p class="pf-days is-full" *ngIf="days !== null && !form.hasError('period')">Dura {{ days }} {{ days === 1 ? 'dia' : 'dias' }}. Hora local do computador.</p>
+      </div>
+    </section>
+  </div>
+
+  <div class="pf-side">
+    <section class="enc-card">
+      <div class="enc-card-head"><h3>Desconto</h3></div>
+      <div class="enc-card-body pf-discount">
+        <div class="enc-field" [class.is-invalid]="invalid('discount')">
+          <label for="pf-disc">Percentagem<span class="enc-req">*</span></label>
+          <div class="enc-input-group">
+            <input id="pf-disc" type="number" formControlName="discount" min="1" max="90" step="1" required class="pf-disc-input" />
+            <span class="enc-addon pf-addon-right">%</span>
+          </div>
+          <span class="enc-error" *ngIf="invalid('discount')">Entre 1% e 90%.</span>
+        </div>
+        <div class="pf-preview">
+          <span class="enc-label">Exemplo</span>
+          <span>Produto de {{ examplePrice | formatCurrency }} → <strong>{{ previewPrice | formatCurrency }}</strong></span>
+        </div>
+      </div>
+    </section>
+
+    <section class="enc-card">
+      <div class="enc-card-head"><h3>Estado</h3></div>
+      <div class="enc-card-body">
+        <label class="enc-switch">
+          <input type="checkbox" formControlName="isActive" />
+          <span>
+            {{ form.value.isActive ? 'Ligada' : 'Desligada' }}
+            <small>{{ form.value.isActive ? 'Aplica-se automaticamente durante o período.' : 'Não se aplica, mesmo dentro do período.' }}</small>
+          </span>
+        </label>
+      </div>
+    </section>
+
+    <section class="enc-card pf-save">
+      <div class="enc-card-body">
+        <div class="pf-error" *ngIf="error" role="alert">{{ error }}</div>
+        <div class="enc-form-actions">
+          <button type="button" class="enc-btn" (click)="cancel.emit()">Cancelar</button>
+          <button type="submit" class="enc-btn enc-btn-primary" [disabled]="busy">{{ busy ? 'A guardar…' : submitLabel }}</button>
+        </div>
+      </div>
+    </section>
+  </div>
+</form>

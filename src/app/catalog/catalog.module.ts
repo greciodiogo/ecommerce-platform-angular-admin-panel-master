@@ -1,3 +1,4 @@
+import { PromotionFormComponent } from './components/promotion-form/promotion-form.component';
 import { NgModule } from '@angular/core';
 import { CommonModule } from '@angular/common';
 
@@ -146,6 +147,7 @@ import { EditPromotionFormComponent } from './pages/edit-promotion-form/edit-pro
     ShopsCardsPageComponent,
     ShopDetailTabsComponent,
     PromotionDetailsComponent,
+    PromotionFormComponent,
     PromotionProductsComponent,
     AddProductDialogComponent,
   ],

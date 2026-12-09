@@ -1,85 +1,40 @@
-import { Component, OnInit } from '@angular/core';
-import { Store } from '@ngrx/store';
-import * as PromotionsActions from '../../store/actions/promotions.actions';
-import { FormControl, FormGroup, Validators } from '@angular/forms';
+import { Component } from '@angular/core';
+import { MatSnackBar } from '@angular/material/snack-bar';
 import { Router } from '@angular/router';
+import { Actions, ofType } from '@ngrx/effects';
+import { Store } from '@ngrx/store';
+import { take } from 'rxjs';
+import { PromotionFormValue } from '../../components/promotion-form/promotion-form.component';
+import * as PromotionsActions from '../../store/actions/promotions.actions';
 
 @Component({
   selector: 'app-create-promotion-form',
   templateUrl: './create-promotion-form.component.html',
   styleUrls: ['./create-promotion-form.component.scss'],
 })
-export class CreatePromotionFormComponent implements OnInit {
-  createForm = new FormGroup({
-    name: new FormControl('', {
-      nonNullable: true,
-      validators: [Validators.required],
-    }),
-    slug: new FormControl('', {
-      nonNullable: true,
-      validators: [Validators.required],
-    }),
-    description: new FormControl('', {
-      nonNullable: true,
-      validators: [Validators.required],
-    }),
-    startDate: new FormControl('', {
-      nonNullable: true,
-      validators: [Validators.required],
-    }),
-    endDate: new FormControl('', {
-      nonNullable: true,
-      validators: [Validators.required],
-    }),
-    discount: new FormControl(0, {
-      nonNullable: true,
-      validators: [Validators.required, Validators.min(0), Validators.max(100)],
-    }),
-    isActive: new FormControl(true, {
-      nonNullable: true,
-    }),
-  });
+export class CreatePromotionFormComponent {
+  busy = false;
+  error = '';
 
-  constructor(private store: Store, private router: Router) {}
+  constructor(private store: Store, private router: Router, private actions$: Actions, private snackBar: MatSnackBar) {}
 
-  ngOnInit() {
-    // Auto-generate slug from name
-    this.createForm.controls.name.valueChanges.subscribe(name => {
-      if (name && !this.createForm.controls.slug.dirty) {
-        const slug = name.toLowerCase()
-          .normalize('NFD')
-          .replace(/[\u0300-\u036f]/g, '') // Remove acentos
-          .replace(/[^a-z0-9]+/g, '-')
-          .replace(/^-|-$/g, '');
-        this.createForm.controls.slug.setValue(slug);
+  save(data: PromotionFormValue) {
+    this.busy = true;
+    this.error = '';
+    this.actions$.pipe(ofType(PromotionsActions.createPromotionSuccess, PromotionsActions.createPromotionFailure), take(1)).subscribe((a) => {
+      this.busy = false;
+      if (a.type === PromotionsActions.createPromotionSuccess.type) {
+        this.snackBar.open('Promoção criada. Agora adiciona os produtos.', '', { duration: 3000 });
+        // Vai para a promoção criada, para adicionar os produtos logo a seguir
+        this.router.navigate(['/catalog/promotions', (a as any).promotion.id]);
+      } else {
+        this.error = 'Não foi possível criar a promoção. Confirma se o endereço (slug) já existe.';
       }
     });
+    this.store.dispatch(PromotionsActions.createPromotion({ data: data as any }));
   }
 
-  save() {
-    if (!this.createForm.valid) {
-      return;
-    }
-
-    const formValue = this.createForm.getRawValue();
-    
-    // Cast todo o objeto para contornar a limitação do DTO desatualizado
-    const promotionData = {
-      name: formValue.name,
-      slug: formValue.slug,
-      description: formValue.description,
-      startDate: new Date(formValue.startDate).toISOString(),
-      endDate: new Date(formValue.endDate).toISOString(),
-      discount: formValue.discount,
-      isActive: formValue.isActive,
-    };
-    
-    this.store.dispatch(
-      PromotionsActions.createPromotion({
-        data: promotionData as any,
-      })
-    );
-    
+  cancel() {
     this.router.navigate(['/catalog/promotions']);
   }
 }
