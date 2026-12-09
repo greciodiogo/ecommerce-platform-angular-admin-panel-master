@@ -4,20 +4,18 @@ import { FormsModule } from '@angular/forms';
 import { RouterModule } from '@angular/router';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
-import { NgApexchartsModule } from 'ng-apexcharts';
 import { SharedModule } from '../shared/shared.module';
 import { ReportsComponent } from './reports.component';
-import { RepTrendComponent } from './rep-trend.component';
-import { RepBarsComponent } from './rep-bars.component';
+import { ReportsUiModule } from './reports-ui.module';
 
 @NgModule({
-  declarations: [ReportsComponent, RepTrendComponent, RepBarsComponent],
+  declarations: [ReportsComponent],
   imports: [
     CommonModule,
     FormsModule,
     MatIconModule,
     MatProgressBarModule,
-    NgApexchartsModule,
+    ReportsUiModule,
     SharedModule,
     RouterModule.forChild([{ path: '', component: ReportsComponent, title: 'Relatórios' }]),
   ],
