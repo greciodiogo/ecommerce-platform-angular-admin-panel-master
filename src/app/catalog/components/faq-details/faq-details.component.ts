@@ -1,3 +1,5 @@
+import { FAQ_CATEGORIES } from '../../faq/faq-categories';
+import { MatSnackBar } from '@angular/material/snack-bar';
 import { Component, Input, OnInit, ViewChild } from '@angular/core';
 import { Store } from '@ngrx/store';
 import { FaqsActions } from '../../store';
@@ -48,18 +50,13 @@ export class FaqDetailsComponent implements OnInit {
     }),
   });
 
-  categories = [
-    { value: 'orders', label: 'Orders / Pedidos' },
-    { value: 'payment', label: 'Payment / Pagamento' },
-    { value: 'delivery', label: 'Delivery / Entrega' },
-    { value: 'account', label: 'Account / Conta' },
-    { value: 'general', label: 'General / Geral' },
-  ];
+  readonly categories = FAQ_CATEGORIES;
 
   constructor(
     private store: Store,
     private dialog: MatDialog,
     private router: Router,
+    private snackBar: MatSnackBar,
   ) {}
 
   getCategoryIcon(category: string): string {
@@ -114,14 +111,20 @@ export class FaqDetailsComponent implements OnInit {
       }),
     );
     await this.editForm.markAsPristine();
+    this.snackBar.open('Pergunta guardada', '', { duration: 2500 });
+  }
+
+  invalid(name: string): boolean {
+    const c = this.editForm.get(name)!;
+    return c.invalid && (c.touched || c.dirty);
   }
 
   delete() {
     const dialogRef = this.dialog.open(ConfirmDialogComponent, {
       data: {
-        title: 'Delete faq',
-        message: 'Are you sure you want to delete this faq?',
-        confirmButton: 'Delete',
+        title: 'Eliminar pergunta',
+        message: 'Eliminar esta pergunta? Deixa de aparecer no website e nas apps.',
+        confirmButton: 'Eliminar',
       },
     });
 
