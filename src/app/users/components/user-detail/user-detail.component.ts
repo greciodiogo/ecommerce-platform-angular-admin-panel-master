@@ -71,21 +71,21 @@ export class UserDetailComponent implements OnInit {
         },
       }),
     );
-    this.snackBar.open('User updated', '', { duration: 2000 });
+    this.snackBar.open('Utilizador guardado', '', { duration: 2000 });
   }
 
   delete() {
     const dialogRef = this.dialog.open(ConfirmDialogComponent, {
       data: {
-        title: 'Delete user',
-        message: 'Are you sure you want to delete this user?',
-        confirmButton: 'Delete',
+        title: 'Eliminar conta',
+        message: `Eliminar a conta de ${this.user.email}? É apagada de vez. Para só tirar o acesso, usa o perfil "Conta desativada".`,
+        confirmButton: 'Eliminar',
       },
     });
     dialogRef.afterClosed().subscribe((result) => {
       if (result) {
         this.store.dispatch(UsersActions.deleteUser({ id: this.user.id }));
-        this.snackBar.open('User deleted', '', { duration: 2000 });
+        this.snackBar.open('Conta eliminada', '', { duration: 2000 });
       }
     });
   }

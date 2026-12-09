@@ -6,5 +6,6 @@ import { Component } from '@angular/core';
   styleUrls: ['./operations.component.scss'],
 })
 export class OperationsComponent {
+  tab: 'ops' | 'sessions' = 'ops';
   constructor() {}
 } 

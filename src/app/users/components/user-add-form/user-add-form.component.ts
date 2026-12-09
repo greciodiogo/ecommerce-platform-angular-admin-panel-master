@@ -1,3 +1,7 @@
+import { EventEmitter, Output } from '@angular/core';
+import { Actions, ofType } from '@ngrx/effects';
+import { MatSnackBar } from '@angular/material/snack-bar';
+import { take } from 'rxjs';
 import { Component } from '@angular/core';
 import { FormControl, FormGroup, Validators } from '@angular/forms';
 import { Store } from '@ngrx/store';
@@ -12,6 +16,9 @@ import { UserUpdateDto } from './../../../core/api/model/user-update-dto';
   styleUrls: ['./user-add-form.component.scss'],
 })
 export class UserAddFormComponent {
+  /** Emitido quando a conta foi criada. */
+  @Output() done = new EventEmitter<void>();
+  showPassword = false;
   addForm = new FormGroup({
     email: new FormControl('', {
       nonNullable: true,
@@ -29,7 +36,7 @@ export class UserAddFormComponent {
       nonNullable: false,
       validators: [],
     }),
-    role: new FormControl<RoleEnum>('disabled', {
+    role: new FormControl<RoleEnum>('manager', {
       nonNullable: true,
       validators: [Validators.required],
     }),
@@ -40,9 +47,23 @@ export class UserAddFormComponent {
     this.addForm.controls.email.setErrors({ conflict: true });
   });
 
-  constructor(private store: Store) {}
+  constructor(private store: Store, private actions$: Actions, private snackBar: MatSnackBar) {}
+
+  invalid(name: string): boolean {
+    const c = this.addForm.get(name)!;
+    return c.invalid && (c.touched || c.dirty);
+  }
 
   async add() {
+    if (this.addForm.invalid) {
+      this.addForm.markAllAsTouched();
+      return;
+    }
+    this.actions$.pipe(ofType(UsersActions.addUserSuccess), take(1)).subscribe(() => {
+      this.snackBar.open('Utilizador criado', '', { duration: 2500 });
+      this.addForm.reset({ email: '', password: '', firstName: '', lastName: '', role: 'manager' });
+      this.done.emit();
+    });
     this.store.dispatch(
       UsersActions.addUser({
         data: this.addForm.getRawValue() as RegisterDto,

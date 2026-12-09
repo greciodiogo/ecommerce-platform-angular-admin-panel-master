@@ -862,3 +862,30 @@ table.enc-table {
 
 .enc-mat-tabs .mat-mdc-tab.mdc-tab--active .mdc-tab__text-label { color: var(--enc-text); font-weight: 600; }
 .enc-mat-tabs .mdc-tab-indicator__content--underline { border-color: var(--enc-text) !important; }
+
+/* Badge de perfil (cor do tema do perfil no ponto) */
+.enc-role {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--enc-hover);
+  color: #344054;
+  white-space: nowrap;
+
+  &::before {
+    content: '';
+    width: 8px;
+    height: 8px;
+    border-radius: 4px;
+    background: #98a2b3;
+  }
+
+  &.is-admin::before { background: #ffb81c; }
+  &.is-manager::before { background: #1d2430; }
+  &.is-sales::before { background: #0b7285; }
+  &.is-disabled { color: var(--enc-muted); }
+}
