@@ -29,6 +29,7 @@ export class NotificationsService {
     this.socket = io(environment.apiUrl, {
       path: '/socket.io/', // Path explícito
       query: { userId: userId.toString() },
+      withCredentials: true, // envia o cookie de sessão: o servidor identifica o utilizador por ele
       transports: ['polling'], // Apenas polling para Railway
       reconnection: true,
       reconnectionDelay: 1000,
