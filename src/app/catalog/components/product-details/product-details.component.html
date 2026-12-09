@@ -62,14 +62,13 @@
           </div>
           <span class="enc-error" *ngIf="invalid('purchasePrice')">Mínimo 100 Kz.</span>
         </div>
-        <div class="enc-field" *ngIf="role === 'admin' || role === 'manager'" [class.is-invalid]="invalid('price')">
-          <label for="pd-price">Preço de venda<span class="enc-req">*</span></label>
+        <div class="enc-field" *ngIf="role === 'admin' || role === 'manager'">
+          <label for="pd-price">Preço de venda</label>
           <div class="enc-input-group">
             <span class="enc-addon">Kz</span>
-            <input id="pd-price" type="number" formControlName="price" min="100" required />
+            <input id="pd-price" type="text" [value]="salePreview | number: '1.0-0'" readonly class="pd-readonly" />
           </div>
-          <span class="enc-error" *ngIf="invalid('price')">Mínimo 100 Kz.</span>
-          <span class="enc-hint" *ngIf="margin() !== null">Margem: {{ margin() | number: '1.0-1' }}%</span>
+          <span class="enc-hint">Calculado pela API: preço de compra + 10%. O valor escrito aqui não era usado, por isso deixou de ser editável.</span>
         </div>
         <div class="enc-field" [class.is-invalid]="invalid('stock')">
           <label for="pd-stock">Stock<span class="enc-req">*</span></label>

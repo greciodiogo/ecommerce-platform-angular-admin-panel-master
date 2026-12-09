@@ -41,3 +41,8 @@
     color: var(--enc-text-2);
   }
 }
+
+.pd-readonly {
+  background: var(--enc-surface-2) !important;
+  color: var(--enc-text-2) !important;
+}

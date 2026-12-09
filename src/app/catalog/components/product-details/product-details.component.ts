@@ -121,6 +121,11 @@ export class ProductDetailsComponent implements OnInit {
     this.editForm.controls.visible.markAsDirty();
   }
 
+  /** Preço de venda que a API grava: compra + 10% (products.service, Nest). */
+  get salePreview(): number {
+    return Math.round(Number(this.editForm.value.purchasePrice || 0) * 1.1);
+  }
+
   /** Margem sobre o preço de venda, em %. */
   margin(): number | null {
     const buy = Number(this.editForm.value.purchasePrice);
