@@ -109,8 +109,8 @@ mat-cell, mat-header-cell {
 }
 
 .category-general {
-  background-color: #e3f2fd;
-  color: #1976d2;
+  background-color: var(--enc-accent-soft);
+  color: var(--enc-accent-strong);
 }
 
 .category-account {

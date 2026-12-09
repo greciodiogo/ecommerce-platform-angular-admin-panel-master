@@ -39,7 +39,7 @@ mat-card-content {
     
     .language-icon,
     .settings-icon {
-      color: #1976d2;
+      color: var(--enc-accent-strong);
       font-size: 24px;
       width: 24px;
       height: 24px;
@@ -155,7 +155,7 @@ mat-divider {
 
 // Role-based colors
 .admin_color {
-  background-color: #1976d2 !important;
+  background-color: var(--enc-accent-strong) !important;
 }
 
 .sales_color {

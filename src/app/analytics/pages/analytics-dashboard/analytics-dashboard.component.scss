@@ -68,7 +68,7 @@
 
   .info-card {
     margin-bottom: 24px;
-    background-color: #e3f2fd;
+    background-color: var(--enc-accent-soft);
 
     mat-card-content {
       display: flex;
@@ -76,7 +76,7 @@
       gap: 12px;
 
       mat-icon {
-        color: #1976d2;
+        color: var(--enc-accent-strong);
       }
     }
   }

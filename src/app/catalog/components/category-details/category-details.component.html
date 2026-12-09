@@ -37,13 +37,15 @@
       <div class="enc-card-body cd-fields">
         <div class="enc-field" [class.is-invalid]="editForm.controls.slug.invalid && editForm.controls.slug.touched">
           <label for="cd-slug">Slug do endereço</label>
-          <input id="cd-slug" type="text" formControlName="slug" />
-          <span class="enc-hint">Mudar parte as ligações já partilhadas.</span>
+          <input id="cd-slug" type="text" formControlName="slug" (input)="sanitizeSlug('slug', $any($event.target))" />
+          <span class="enc-error" *ngIf="editForm.controls.slug.invalid">Sem espaços nem acentos: só letras, números, hífen e _.</span>
+          <span class="enc-hint" *ngIf="!editForm.controls.slug.invalid">Sem espaços (ex.: bebidas-e-comida). Mudar parte as ligações já partilhadas.</span>
         </div>
         <div class="enc-field">
           <label for="cd-seo">SEO slug</label>
-          <input id="cd-seo" type="text" formControlName="seo_slug" placeholder="ex.: moda-vestuario" />
-          <span class="enc-hint">Endereço amigável para o Google.</span>
+          <input id="cd-seo" type="text" formControlName="seo_slug" placeholder="ex.: moda-vestuario" (input)="sanitizeSlug('seo_slug', $any($event.target))" />
+          <span class="enc-error" *ngIf="editForm.controls.seo_slug.invalid">Sem espaços nem acentos: só letras, números, hífen e _.</span>
+          <span class="enc-hint" *ngIf="!editForm.controls.seo_slug.invalid">Endereço amigável para o Google. Os espaços passam a hífenes.</span>
         </div>
       </div>
     </section>

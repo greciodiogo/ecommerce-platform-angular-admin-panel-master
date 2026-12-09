@@ -38,9 +38,11 @@ export class CategoryDetailsComponent implements OnInit {
       nonNullable: false,
     }),
     slug: new FormControl('', {
+      validators: [Validators.pattern(/^[A-Za-z0-9_-]*$/)],
       nonNullable: true,
     }),
     seo_slug: new FormControl('', {
+      validators: [Validators.pattern(/^[A-Za-z0-9_-]*$/)],
       nonNullable: false,
     }),
     groups: new FormControl<string[]>([], {
@@ -98,6 +100,22 @@ export class CategoryDetailsComponent implements OnInit {
       groups: this.category.groups?.map((g) => g.name) ?? [],
       service_fee: Number(this.category.service_fee ?? 0),
     });
+  }
+
+  /** Slugs sem espaços nem acentos: "Moda Vestuário" → "Moda-Vestuario" (enquanto se escreve). */
+  sanitizeSlug(name: 'slug' | 'seo_slug', input: HTMLInputElement) {
+    // Mantém maiúsculas e "_" (há slugs antigos assim); tira espaços, acentos e símbolos
+    const clean = input.value
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/\s+/g, '-')
+      .replace(/[^A-Za-z0-9_-]+/g, '')
+      .replace(/-{2,}/g, '-')
+      .replace(/^-/, '');
+    if (clean !== input.value) {
+      input.value = clean;
+      this.editForm.controls[name].setValue(clean);
+    }
   }
 
   /** Grupo escrito no campo (Enter) ou escolhido nas sugestões. */
@@ -165,8 +183,8 @@ export class CategoryDetailsComponent implements OnInit {
           name_en: this.editForm.value.name_en,
           description: this.editForm.value.description,
           description_en: this.editForm.value.description_en,
-          slug: this.editForm.value.slug,
-          seo_slug: this.editForm.value.seo_slug || undefined,
+          slug: (this.editForm.value.slug || '').replace(/-+$/, ''),
+          seo_slug: (this.editForm.value.seo_slug || '').replace(/-+$/, '') || undefined,
           groups: this.editForm.getRawValue().groups.map((g) => ({ name: g })),
           // A taxa de serviço aparecia no formulário mas nunca era enviada
           service_fee: Number(this.editForm.value.service_fee ?? 0),

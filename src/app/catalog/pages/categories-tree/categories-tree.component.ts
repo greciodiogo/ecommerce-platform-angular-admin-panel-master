@@ -37,10 +37,20 @@ export class CategoriesTreeComponent {
     return roots;
   }
 
+  /** SEO slug sem espaços nem acentos ("Moda Vestuário" → "moda-vestuario"). */
+  static slug(v: string): string {
+    return (v || '')
+      .toLowerCase()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/(^-|-$)/g, '');
+  }
+
   add(e: EncTreeAdd) {
     this.store.dispatch(
       CategoriesActions.addCategory({
-        data: { name: e.name, description: '', seo_slug: e.extra || undefined, parentCategoryId: e.parentId ?? undefined },
+        data: { name: e.name, description: '', seo_slug: CategoriesTreeComponent.slug(e.extra) || undefined, parentCategoryId: e.parentId ?? undefined },
       }),
     );
   }

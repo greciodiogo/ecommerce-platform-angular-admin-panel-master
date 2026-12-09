@@ -76,8 +76,8 @@
   }
 
   &.unread {
-    background-color: #e3f2fd;
-    border-left-color: #2196f3;
+    background-color: var(--enc-accent-soft);
+    border-left-color: var(--enc-accent-strong);
   }
 
   .notification-content {
@@ -97,7 +97,7 @@
     justify-content: center;
     background-color: #f5f5f5;
 
-    &.primary { background-color: #e3f2fd; color: #2196f3; }
+    &.primary { background-color: var(--enc-accent-soft); color: var(--enc-accent-strong); }
     &.accent { background-color: #fce4ec; color: #e91e63; }
     &.warn { background-color: #fff3e0; color: #ff9800; }
     &.success { background-color: #e8f5e9; color: #4caf50; }
@@ -150,7 +150,7 @@
         height: 24px;
         padding: 0 8px;
 
-        &.chip-order { background-color: #e3f2fd; color: #2196f3; }
+        &.chip-order { background-color: var(--enc-accent-soft); color: var(--enc-accent-strong); }
         &.chip-product { background-color: #fce4ec; color: #e91e63; }
         &.chip-system { background-color: #fff3e0; color: #ff9800; }
         &.chip-promotion { background-color: #e8f5e9; color: #4caf50; }
@@ -159,7 +159,7 @@
 
       .unread-badge {
         font-size: 11px;
-        color: #2196f3;
+        color: var(--enc-accent-strong);
         font-weight: 500;
       }
     }
