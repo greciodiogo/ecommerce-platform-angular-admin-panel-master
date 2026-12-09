@@ -46,6 +46,9 @@ export class SettingsComponent implements OnInit, OnDestroy {
   draft: Record<number, any> = {};
   original: Record<number, any> = {};
   saving = false;
+  /** Calculado só quando a lista muda: um getter criava arrays novos a cada ciclo e o *ngFor
+   *  recriava tudo (incl. o seletor com ~250 países) sem parar, o que travava o navegador. */
+  groups: { name: string; items: any[] }[] = [];
   private sub?: Subscription;
 
   constructor(private store: Store, private dialog: MatDialog, private snackBar: MatSnackBar) {}
@@ -58,6 +61,7 @@ export class SettingsComponent implements OnInit, OnDestroy {
         if (!(s.id in this.draft) || this.same(this.draft[s.id], this.original[s.id])) this.draft[s.id] = v;
         this.original[s.id] = v;
       });
+      this.groups = this.buildGroups();
     });
     this.store.dispatch(SettingsActions.loadSettings());
   }
@@ -70,7 +74,7 @@ export class SettingsComponent implements OnInit, OnDestroy {
     return META[s.name] ?? { label: s.name, hint: s.description || '', group: s.builtin ? 'Outras' : 'Personalizadas' };
   }
 
-  get groups() {
+  private buildGroups() {
     const by = new Map<string, any[]>();
     this.settings.forEach((s) => {
       const g = this.meta(s).group;
@@ -78,6 +82,9 @@ export class SettingsComponent implements OnInit, OnDestroy {
     });
     return GROUP_ORDER.filter((g) => by.has(g)).map((g) => ({ name: g, items: by.get(g)! }));
   }
+
+  trackGroup = (_: number, g: { name: string }) => g.name;
+  trackSetting = (_: number, s: any) => s.id;
 
   private same(a: any, b: any): boolean {
     return JSON.stringify(a) === JSON.stringify(b);

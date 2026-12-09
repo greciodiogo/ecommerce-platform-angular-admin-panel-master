@@ -4,13 +4,13 @@
 </enc-page-header>
 
 <div class="st-grid">
-  <section class="enc-card" *ngFor="let g of groups">
+  <section class="enc-card" *ngFor="let g of groups; trackBy: trackGroup">
     <div class="enc-card-head">
       <h3>{{ g.name }}</h3>
       <a class="enc-link-btn" *ngIf="g.name === 'Splash da app'" routerLink="/splash-screens">Gerir splash screens</a>
     </div>
     <div class="st-list">
-      <div class="st-row" *ngFor="let s of g.items" [class.is-changed]="changed(s)">
+      <div class="st-row" *ngFor="let s of g.items; trackBy: trackSetting" [class.is-changed]="changed(s)">
         <div class="st-label">
           <label [for]="'st-' + s.id">{{ meta(s).label }}</label>
           <span class="enc-cell-sub">{{ meta(s).hint }}</span>
