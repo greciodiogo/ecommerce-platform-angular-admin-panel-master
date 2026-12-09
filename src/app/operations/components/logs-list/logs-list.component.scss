@@ -26,7 +26,42 @@
 }
 
 .lg-desc {
-  color: var(--enc-text-2);
+  color: var(--enc-text);
+
+  &.is-system {
+    color: var(--enc-muted);
+  }
+}
+
+.lg-system {
+  font-size: 13px;
+  margin-left: auto;
+}
+
+.lg-sentence {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 500;
+}
+
+.lg-changes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.lg-chip {
+  font-size: 13px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #fff;
+  border: 1px solid var(--enc-border);
+
+  strong {
+    font-weight: 600;
+    margin-right: 4px;
+  }
 }
 
 .lg-val {

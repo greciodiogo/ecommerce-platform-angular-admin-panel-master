@@ -20,6 +20,10 @@
   <label class="lg-date"><span class="enc-label">De</span><input class="enc-input" type="date" [(ngModel)]="filters.from" (change)="applyFilters()" /></label>
   <label class="lg-date"><span class="enc-label">Até</span><input class="enc-input" type="date" [(ngModel)]="filters.to" (change)="applyFilters()" /></label>
   <button type="button" class="enc-btn" (click)="clear()">Limpar</button>
+  <label class="enc-switch lg-system">
+    <input type="checkbox" [(ngModel)]="filters.hideSystem" (change)="applyFilters()" />
+    <span>Esconder ações automáticas <small>{{ systemCount }} registos (ativar notificações, marcar como lida…)</small></span>
+  </label>
 </div>
 
 <mat-progress-bar *ngIf="loading" mode="indeterminate"></mat-progress-bar>
@@ -51,17 +55,21 @@
       <td mat-cell *matCellDef="let l">{{ entity(l.entity) }}<span class="enc-cell-sub" *ngIf="l.entityId">#{{ l.entityId }}</span></td>
     </ng-container>
     <ng-container matColumnDef="description">
-      <th mat-header-cell *matHeaderCellDef>Descrição</th>
-      <td mat-cell *matCellDef="let l"><span class="lg-desc">{{ l.description || '—' }}</span></td>
+      <th mat-header-cell *matHeaderCellDef>O que fez</th>
+      <td mat-cell *matCellDef="let l"><span class="lg-desc" [class.is-system]="desc(l).system">{{ desc(l).text }}</span></td>
     </ng-container>
     <ng-container matColumnDef="detail">
       <td mat-cell *matCellDef="let l" [attr.colspan]="columns.length">
         <div class="enc-detail" *ngIf="expandedId === l.id">
           <div class="enc-detail-inner">
-            <div class="enc-detail-grid" *ngIf="fields(l).length; else noFields">
-              <div *ngFor="let f of fields(l)"><span class="enc-label">{{ f.k }}</span><span class="lg-val">{{ f.v }}</span></div>
+            <p class="lg-sentence">{{ desc(l).text }}</p>
+            <div *ngIf="desc(l).changes.length; else noFields">
+              <span class="enc-label">Valores enviados</span>
+              <div class="lg-changes">
+                <span class="lg-chip" *ngFor="let c of desc(l).changes"><strong>{{ c.label }}</strong> {{ c.value }}</span>
+              </div>
             </div>
-            <ng-template #noFields><span class="enc-cell-sub">Sem dados enviados neste pedido.</span></ng-template>
+            <ng-template #noFields><span class="enc-cell-sub">Sem campos alterados neste pedido.</span></ng-template>
             <details class="lg-raw">
               <summary>Ver dados técnicos completos</summary>
               <pre>{{ l.details | json }}</pre>

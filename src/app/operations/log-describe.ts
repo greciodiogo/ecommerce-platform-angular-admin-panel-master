@@ -1,0 +1,125 @@
+import { orderStatus } from '../shared/ui/order-labels';
+
+/** Nome dos campos em português (para "o que mudou"). */
+export const FIELD_LABELS: Record<string, string> = {
+  name: 'nome', name_en: 'nome (EN)', description: 'descrição', description_en: 'descrição (EN)',
+  price: 'preço', purchasePrice: 'preço de compra', stock: 'stock', visible: 'visibilidade', unit: 'unidade',
+  minimumOrderQuantity: 'quantidade mínima', photosOrder: 'ordem das fotos', comission: 'comissão',
+  status: 'estado', email: 'email', firstName: 'primeiro nome', lastName: 'último nome', role: 'perfil',
+  value: 'valor', discount: 'desconto', startDate: 'início', endDate: 'fim', isActive: 'ativa', slug: 'endereço (slug)',
+  question: 'pergunta', answer: 'resposta', message: 'mensagem', shopName: 'nome da loja', nif: 'NIF', alvara: 'alvará',
+  contactPhone: 'telefone', contactEmail: 'email de contacto', address: 'morada', city: 'cidade', parentAddressId: 'zona-mãe',
+  seo_slug: 'SEO', groups: 'grupos', ids: 'ordem', valueType: 'tipo de valor', productId: 'produto',
+};
+
+const ROLE_PT: Record<string, string> = { admin: 'Admin', manager: 'Manager', sales: 'Sales', customer: 'Cliente', disabled: 'Desativada' };
+
+export interface LogDescription {
+  /** Frase legível para a equipa. */
+  text: string;
+  /** Ação automática do sistema (ex.: registar o browser para notificações). */
+  system: boolean;
+  /** Campos alterados, já traduzidos. */
+  changes: { label: string; value: string }[];
+}
+
+function fmt(k: string, v: unknown): string {
+  if (v === null || v === undefined || v === '') return '—';
+  if (typeof v === 'boolean') return v ? 'sim' : 'não';
+  if (k === 'role') return ROLE_PT[String(v)] ?? String(v);
+  if (k === 'status') return orderStatus(String(v)).label;
+  if (k === 'visible') return v ? 'visível' : 'oculto';
+  if ((k === 'price' || k === 'purchasePrice') && !isNaN(Number(v))) return `${Number(v).toLocaleString('pt-PT')} Kz`;
+  if ((k === 'startDate' || k === 'endDate') && typeof v === 'string') return v.slice(0, 10).split('-').reverse().join('/');
+  if (k === 'photosOrder') return 'reordenada';
+  if (typeof v === 'object') return Array.isArray(v) ? `${v.length} itens` : 'alterado';
+  const s = String(v);
+  return s.length > 60 ? s.slice(0, 57) + '…' : s;
+}
+
+function changesOf(body: any): { label: string; value: string }[] {
+  if (!body || typeof body !== 'object') return [];
+  return Object.entries(body)
+    .filter(([k, v]) => v !== '***' && k !== 'password' && !(typeof v === 'object' && v !== null && !Array.isArray(v)))
+    .map(([k, v]) => ({ label: FIELD_LABELS[k] ?? k, value: fmt(k, v) }));
+}
+
+const q = (s: unknown) => (s ? `«${String(s).trim()}»` : '');
+
+/** Transforma um registo técnico numa frase compreensível. */
+export function describeLog(l: { action: string; entity: string; entityId?: string; details?: any; description?: string | null }): LogDescription {
+  const a = (l.action || '').toLowerCase();
+  const e = (l.entity || '').toLowerCase();
+  const body = l.details?.body ?? {};
+  const r = l.details?.result ?? {};
+  const id = l.entityId ? `#${l.entityId}` : '';
+  const changes = changesOf(body);
+  const verb = a === 'create' ? 'Criou' : a === 'update' ? 'Alterou' : a === 'delete' ? 'Apagou' : a;
+  const list = changes.map((c) => `${c.label} → ${c.value}`).join(', ');
+  const withChanges = (base: string) => (a === 'update' && list ? `${base}: ${list}` : base);
+
+  switch (e) {
+    case 'notifications':
+      if (a === 'create' && (body.deviceType || body.token)) {
+        return { text: `Ativou as notificações neste dispositivo (${body.deviceName || body.deviceType || 'browser'})`, system: true, changes: [] };
+      }
+      if (a === 'update') {
+        return { text: `Marcou como lida a notificação ${q(r.title) || id}`, system: true, changes: [] };
+      }
+      return { text: `${verb} uma notificação ${q(r.title)}`.trim(), system: false, changes };
+    case 'orders': {
+      const num = r.order_number || id;
+      if (a === 'create') return { text: `Criou a encomenda ${num}${r.fullName ? ' para ' + r.fullName : ''}`, system: false, changes: [] };
+      if (a === 'update' && body.status && Object.keys(body).length === 1) {
+        return { text: `Mudou a encomenda ${num} para «${orderStatus(body.status).label}»`, system: false, changes };
+      }
+      return { text: withChanges(`${verb} a encomenda ${num}`), system: false, changes };
+    }
+    case 'products': {
+      const n = q(r.name) || id;
+      if (a === 'update' && body.photosOrder && Object.keys(body).length === 1) return { text: `Reordenou as fotos do produto ${n}`, system: false, changes: [] };
+      if (a === 'update' && !Object.keys(body).length) return { text: `Atualizou o produto ${n}`, system: false, changes: [] };
+      return { text: withChanges(`${verb} o produto ${n}`), system: false, changes };
+    }
+    case 'categories':
+      if (a === 'create' && body.productId) return { text: `Adicionou o produto ${q(r.name) || '#' + body.productId} à categoria ${id}`.trim(), system: false, changes: [] };
+      return { text: withChanges(`${verb} a categoria ${q(r.name) || q(body.name) || id}`), system: false, changes };
+    case 'users': {
+      const who = r.email || body.email || id;
+      if (a === 'update' && body.role && Object.keys(body).every((k) => ['role', 'email', 'firstName', 'lastName'].includes(k))) {
+        return { text: `Alterou o utilizador ${who}: perfil → ${ROLE_PT[body.role] ?? body.role}`, system: false, changes };
+      }
+      return { text: withChanges(`${verb} o utilizador ${who}`), system: false, changes };
+    }
+    case 'promotions': {
+      const n = q(r.name || body.name) || id;
+      if (a === 'create') return { text: `Criou a promoção ${n}${body.discount ? ` (${Number(body.discount)}%)` : ''}`, system: false, changes };
+      if (a === 'update' && body.isActive !== undefined && list) return { text: `Alterou a promoção ${n}: ${list}`, system: false, changes };
+      return { text: withChanges(`${verb} a promoção ${n}`), system: false, changes };
+    }
+    case 'address':
+      return { text: withChanges(`${verb} a zona/morada ${q(r.name || body.name) || id}${a === 'create' && body.price ? ` (entrega ${fmt('price', body.price)})` : ''}`), system: false, changes };
+    case 'shops':
+      return { text: withChanges(`${verb} a loja ${q(r.shopName || body.shopName) || id}`), system: false, changes };
+    case 'settings':
+      return { text: `Alterou a definição ${q(r.name || r.key) || id}${body.value !== undefined ? ` para ${fmt('value', body.value)}` : ''}`, system: false, changes };
+    case 'faqs':
+      return { text: withChanges(`${verb} a FAQ ${q(r.question || body.question) || id}`), system: false, changes };
+    case 'returns':
+      return { text: body.status ? `Mudou a devolução ${id} para ${fmt('status', body.status)}` : `${verb} uma devolução ${id}`.trim(), system: false, changes };
+    case 'splash-screens':
+      return { text: a === 'update' && body.ids ? 'Reordenou os splash screens' : `${verb} um splash screen ${id}`.trim(), system: false, changes: [] };
+    case 'banners':
+      return { text: withChanges(`${verb} o banner ${q(r.title || r.name) || id}`), system: false, changes };
+    case 'attribute-types':
+      return { text: `${verb} o tipo de atributo ${q(r.name || body.name)}`, system: false, changes };
+    case 'payments':
+      return { text: `Iniciou um pagamento online da encomenda #${body.orderId ?? ''}`.trim(), system: false, changes: [] };
+    case 'chat':
+      return { text: 'Enviou uma mensagem no chat', system: true, changes: [] };
+    case 'feedback':
+      return { text: `Enviou feedback ${q(body.subject)}`.trim(), system: false, changes: [] };
+    default:
+      return { text: withChanges(`${verb} ${l.entity || ''} ${id}`.trim()), system: false, changes };
+  }
+}

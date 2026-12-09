@@ -6,10 +6,11 @@ import { Store } from '@ngrx/store';
 import { Subscription } from 'rxjs';
 import { OperationLog } from '../../model/operation-log.model';
 import { actionInfo, entityLabel } from '../../shared-labels';
+import { describeLog, LogDescription } from '../../log-describe';
 import { OperationsActions } from '../../store/actions';
 import { selectLogsList } from '../../store/selectors/logs.selectors';
 
-type Log = OperationLog & { userName?: string };
+type Log = OperationLog & { userName?: string; _d?: LogDescription };
 
 @Component({
   selector: 'app-logs-list',
@@ -24,10 +25,11 @@ export class LogsListComponent implements OnInit, AfterViewInit, OnDestroy {
   readonly columns = ['expand', 'timestamp', 'user', 'action', 'entity', 'description'];
   expandedId: number | null = null;
   loading = true;
+  systemCount = 0;
 
   users: string[] = [];
   entities: string[] = [];
-  filters = { user: '', action: '', entity: '', from: '', to: '', q: '' };
+  filters = { user: '', action: '', entity: '', from: '', to: '', q: '', hideSystem: true };
 
   private sub?: Subscription;
 
@@ -36,6 +38,7 @@ export class LogsListComponent implements OnInit, AfterViewInit, OnDestroy {
   ngOnInit() {
     this.dataSource.filterPredicate = (l, f) => {
       const p = JSON.parse(f) as typeof this.filters;
+      if (p.hideSystem && this.desc(l).system) return false;
       if (p.user && this.userOf(l) !== p.user) return false;
       if (p.action && l.action !== p.action) return false;
       if (p.entity && l.entity !== p.entity) return false;
@@ -43,7 +46,7 @@ export class LogsListComponent implements OnInit, AfterViewInit, OnDestroy {
       if (p.from && t < new Date(p.from + 'T00:00:00').getTime()) return false;
       if (p.to && t > new Date(p.to + 'T23:59:59').getTime()) return false;
       if (!p.q) return true;
-      return [l.description, l.entityId, this.userOf(l), l.entity].filter(Boolean).join(' ').toLowerCase().includes(p.q.toLowerCase());
+      return [this.desc(l).text, l.entityId, this.userOf(l), l.entity].filter(Boolean).join(' ').toLowerCase().includes(p.q.toLowerCase());
     };
     this.dataSource.sortingDataAccessor = (l, col) => {
       switch (col) {
@@ -54,7 +57,10 @@ export class LogsListComponent implements OnInit, AfterViewInit, OnDestroy {
     };
     this.sub = this.store.select(selectLogsList).subscribe((logs) => {
       const list = (logs || []) as Log[];
+      list.forEach((l) => (l._d = describeLog(l)));
       this.dataSource.data = list;
+      this.applyFilters();
+      this.systemCount = list.filter((l) => l._d!.system).length;
       this.users = [...new Set(list.map((l) => this.userOf(l)))].sort();
       this.entities = [...new Set(list.map((l) => l.entity).filter(Boolean))].sort();
       if (list.length) this.loading = false;
@@ -79,7 +85,7 @@ export class LogsListComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   clear() {
-    this.filters = { user: '', action: '', entity: '', from: '', to: '', q: '' };
+    this.filters = { user: '', action: '', entity: '', from: '', to: '', q: '', hideSystem: true };
     this.applyFilters();
   }
 
@@ -98,6 +104,10 @@ export class LogsListComponent implements OnInit, AfterViewInit, OnDestroy {
 
   entity(e: string) {
     return entityLabel(e);
+  }
+
+  desc(l: Log): LogDescription {
+    return (l._d ??= describeLog(l));
   }
 
   /** Campos alterados (body do pedido), sem os segredos já tapados pela API. */
