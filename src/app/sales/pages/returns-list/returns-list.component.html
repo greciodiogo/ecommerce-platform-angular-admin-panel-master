@@ -1,160 +1,62 @@
-<mat-card>
-  <mat-card-title>Returns</mat-card-title>
-  <mat-card-content>
-    <mat-table
-      [dataSource]="dataSource"
-      multiTemplateDataRows
-      matSort
-      matSortActive="id"
-      matSortDirection="asc"
-      (matSortChange)="expandedReturn = null"
-    >
+<enc-page-header pretitle="Vendas" title="Devoluções" subtitle="Pedidos de devolução ligados a encomendas.">
+  <button type="button" class="enc-btn enc-btn-primary" (click)="addReturn()">
+    <mat-icon fontSet="material-icons-outlined">add</mat-icon>Nova devolução
+  </button>
+</enc-page-header>
+
+<section class="enc-card">
+  <div class="enc-table-wrap">
+    <table mat-table class="enc-table" [dataSource]="dataSource" multiTemplateDataRows matSort matSortActive="created" matSortDirection="desc" (matSortChange)="expandedReturn = null">
+      <ng-container matColumnDef="expand">
+        <th mat-header-cell *matHeaderCellDef><span class="cdk-visually-hidden">Detalhes</span></th>
+        <td mat-cell *matCellDef="let r" style="width: 44px">
+          <button type="button" class="enc-expand-btn" [class.is-open]="expandedReturn === r" [attr.aria-expanded]="expandedReturn === r" aria-label="Ver devolução" (click)="expandedReturn = expandedReturn === r ? null : r; $event.stopPropagation()">
+            <mat-icon fontSet="material-icons-outlined">chevron_right</mat-icon>
+          </button>
+        </td>
+      </ng-container>
       <ng-container matColumnDef="id">
-        <mat-header-cell *matHeaderCellDef mat-sort-header="id"
-          >ID</mat-header-cell
-        >
-        <mat-cell *matCellDef="let element">{{ element.id }}</mat-cell>
+        <th mat-header-cell *matHeaderCellDef mat-sort-header>Devolução</th>
+        <td mat-cell *matCellDef="let r" class="enc-cell-strong">#{{ r.id }}</td>
       </ng-container>
       <ng-container matColumnDef="created">
-        <mat-header-cell *matHeaderCellDef mat-sort-header="created">
-          Created
-        </mat-header-cell>
-        <mat-cell *matCellDef="let element">{{
-          element.created | date : 'd MMM yyyy, HH:mm'
-        }}</mat-cell>
+        <th mat-header-cell *matHeaderCellDef mat-sort-header>Data</th>
+        <td mat-cell *matCellDef="let r" style="white-space: nowrap">{{ r.created | date: 'dd/MM/yyyy' }}<span class="enc-cell-sub">{{ r.created | date: 'HH:mm' }}</span></td>
       </ng-container>
-      <ng-container matColumnDef="status">
-        <mat-header-cell *matHeaderCellDef mat-sort-header="status">
-          Status
-        </mat-header-cell>
-        <mat-cell *matCellDef="let element">{{ element.status }}</mat-cell>
-      </ng-container>
-      <ng-container matColumnDef="order_id">
-        <mat-header-cell *matHeaderCellDef mat-sort-header="order_id">
-          Order ID
-        </mat-header-cell>
-        <mat-cell *matCellDef="let element">{{ element.order.id }}</mat-cell>
-      </ng-container>
-      <ng-container matColumnDef="order_created">
-        <mat-header-cell *matHeaderCellDef mat-sort-header="order_created">
-          Order Created
-        </mat-header-cell>
-        <mat-cell *matCellDef="let element">{{
-          element.order.created | date : 'd MMM yyyy, HH:mm'
-        }}</mat-cell>
+      <ng-container matColumnDef="order">
+        <th mat-header-cell *matHeaderCellDef>Encomenda</th>
+        <td mat-cell *matCellDef="let r">
+          <a [routerLink]="['/sales/orders', r.order?.id]" (click)="$event.stopPropagation()">{{ r.order?.order_number || '#' + r.order?.id }}</a>
+          <span class="enc-cell-sub">de {{ r.order?.created | date: 'dd/MM/yyyy' }}</span>
+        </td>
       </ng-container>
       <ng-container matColumnDef="itemsCount">
-        <mat-header-cell
-          *matHeaderCellDef
-          mat-sort-header="itemsCount"
-          arrowPosition="before"
-        >
-          Quantity
-        </mat-header-cell>
-        <mat-cell *matCellDef="let element">{{ element.itemsCount }}</mat-cell>
+        <th mat-header-cell *matHeaderCellDef mat-sort-header class="enc-cell-num">Artigos</th>
+        <td mat-cell *matCellDef="let r" class="enc-cell-num">{{ r.itemsCount }}</td>
       </ng-container>
       <ng-container matColumnDef="itemsTotal">
-        <mat-header-cell
-          *matHeaderCellDef
-          mat-sort-header="itemsTotal"
-          arrowPosition="before"
-        >
-          Total
-        </mat-header-cell>
-        <mat-cell *matCellDef="let element">{{
-          element.itemsTotal | formatCurrency
-        }}</mat-cell>
+        <th mat-header-cell *matHeaderCellDef mat-sort-header class="enc-cell-num">Total</th>
+        <td mat-cell *matCellDef="let r" class="enc-cell-num enc-cell-strong">{{ r.itemsTotal | formatCurrency }}</td>
       </ng-container>
-      <ng-container matColumnDef="expand">
-        <mat-header-cell *matHeaderCellDef aria-label="row actions">
-          &nbsp;
-        </mat-header-cell>
-        <mat-cell *matCellDef="let element">
-          <button
-            mat-icon-button
-            aria-label="expand row"
-            (click)="
-              expandedReturn = expandedReturn === element ? null : element;
-              $event.stopPropagation()
-            "
-          >
-            <mat-icon *ngIf="expandedReturn !== element">
-              keyboard_arrow_down
-            </mat-icon>
-            <mat-icon *ngIf="expandedReturn === element"
-              >keyboard_arrow_up</mat-icon
-            >
-          </button>
-        </mat-cell>
+      <ng-container matColumnDef="status">
+        <th mat-header-cell *matHeaderCellDef mat-sort-header>Estado</th>
+        <td mat-cell *matCellDef="let r">
+          <span class="enc-status is-{{ statusInfo[r.status]?.tone || 'neutral' }}">{{ statusInfo[r.status]?.label || r.status }}</span>
+        </td>
       </ng-container>
-
-      <ng-container matColumnDef="expandedDetail">
-        <mat-cell *matCellDef="let element" [attr.colspan]="7">
-          <div
-            *ngIf="expandedReturn === element"
-            class="element-detail"
-            [@detailExpand]="
-              element && element === expandedReturn ? 'expanded' : 'collapsed'
-            "
-          >
-            <app-return-detail
-              [return]="element"
-              (cancel)="expandedReturn = null"
-            ></app-return-detail>
+      <ng-container matColumnDef="detail">
+        <td mat-cell *matCellDef="let r" [attr.colspan]="columns.length">
+          <div class="enc-detail" *ngIf="expandedReturn === r">
+            <app-return-detail [return]="r" (cancel)="expandedReturn = null"></app-return-detail>
           </div>
-        </mat-cell>
+        </td>
       </ng-container>
 
-      <mat-header-row
-        *matHeaderRowDef="[
-          'id',
-          'created',
-          'status',
-          'order_id',
-          'order_created',
-          'itemsCount',
-          'itemsTotal',
-          'expand'
-        ]"
-      ></mat-header-row>
-      <mat-row
-        *matRowDef="
-          let element;
-          columns: [
-            'id',
-            'created',
-            'status',
-            'order_id',
-            'order_created',
-            'itemsCount',
-            'itemsTotal',
-            'expand'
-          ]
-        "
-        class="return-row"
-        [class.return-expanded-row]="expandedReturn === element"
-        (click)="expandedReturn = expandedReturn === element ? null : element"
-      ></mat-row>
-      <mat-row
-        *matRowDef="let row; columns: ['expandedDetail']"
-        class="return-detail-row"
-      ></mat-row>
-    </mat-table>
-    <span *ngIf="(returns$ | async)?.length === 0" class="empty-placeholder">
-      No returns found
-    </span>
-    <mat-paginator
-      showFirstLastButtons
-      hidePageSize="true"
-      pageSize="30"
-      (page)="expandedReturn = null"
-    ></mat-paginator>
-  </mat-card-content>
-  <button class="add-button" mat-fab color="primary" (click)="addReturn()" [ngClass]="{
-    'admin_color': (role$ | async) === 'admin',
-    'sales_color': (role$ | async) === 'sales',
-    'manager_color': (role$ | async) === 'manager',
-}"> 
-    <mat-icon>add</mat-icon>
-  </button>
-</mat-card>
+      <tr mat-header-row *matHeaderRowDef="columns; sticky: true"></tr>
+      <tr mat-row *matRowDef="let r; columns: columns" class="enc-row" [class.is-expanded]="expandedReturn === r" (click)="expandedReturn = expandedReturn === r ? null : r"></tr>
+      <tr mat-row *matRowDef="let r; columns: ['detail']" class="enc-detail-row" [class.is-expanded]="expandedReturn === r"></tr>
+    </table>
+  </div>
+  <enc-empty *ngIf="dataSource.data.length === 0" title="Ainda não há devoluções" text="Os pedidos de devolução aparecem aqui."></enc-empty>
+  <mat-paginator showFirstLastButtons [hidePageSize]="true" [pageSize]="25" (page)="expandedReturn = null" aria-label="Páginas de devoluções"></mat-paginator>
+</section>

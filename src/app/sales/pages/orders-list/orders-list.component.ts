@@ -7,7 +7,7 @@ import {
   Inject,
 } from '@angular/core';
 import { Store } from '@ngrx/store';
-import { OrdersActions, selectOrdersListWithItems } from '../../store';
+import { OrdersActions, selectOrdersListWithItems, selectOrdersLoaded } from '../../store';
 import { MatTableDataSource } from '@angular/material/table';
 import { Order } from '../../../core/api';
 import { firstValueFrom, Subscription } from 'rxjs';
@@ -27,6 +27,7 @@ import { orderSource, orderStatus } from 'src/app/shared/ui/order-labels';
 })
 export class OrdersListComponent implements OnInit, AfterViewInit, OnDestroy {
   orders$ = this.store.select(selectOrdersListWithItems);
+  loaded$ = this.store.select(selectOrdersLoaded);
   dataSource = new MatTableDataSource<Order>();
   private subscription!: Subscription;
   private orderCreatedSubscription!: Subscription;

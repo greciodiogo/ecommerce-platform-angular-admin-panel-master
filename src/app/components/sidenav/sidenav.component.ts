@@ -14,6 +14,8 @@ interface NavItem {
   link: string;
   roles: Role[];
   exact?: boolean;
+  /** Visível mas sem acesso (funcionalidade ainda não ativa). */
+  disabled?: boolean;
 }
 
 interface NavSection {
@@ -41,8 +43,8 @@ const MENU: NavSection[] = [
       { label: 'Encomendas', icon: 'receipt_long', link: '/sales/orders', roles: AM },
       { label: 'Importar encomendas', icon: 'upload_file', link: '/sales/order-import', roles: AM },
       { label: 'Pagamentos online', icon: 'payments', link: '/sales/online-payments', roles: AM },
-      { label: 'Devoluções', icon: 'assignment_return', link: '/sales/returns', roles: AM },
-      { label: 'Reclamações', icon: 'report_problem', link: '/sales/complaints', roles: AM },
+      { label: 'Devoluções', icon: 'assignment_return', link: '/sales/returns', roles: AM, disabled: true },
+      { label: 'Reclamações', icon: 'report_problem', link: '/sales/complaints', roles: AM, disabled: true },
     ],
   },
   {

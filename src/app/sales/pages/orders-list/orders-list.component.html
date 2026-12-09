@@ -1,4 +1,4 @@
-<enc-page-header pretitle="Vendas" title="Encomendas" [subtitle]="(counts[''] || 0) + ' encomendas carregadas'">
+<enc-page-header pretitle="Vendas" title="Encomendas" [subtitle]="(loaded$ | async) ? (counts[''] || 0) + ' encomendas carregadas' : 'A carregar…'">
   <button type="button" class="enc-btn" (click)="showFilters = !showFilters" [attr.aria-expanded]="showFilters">
     <mat-icon fontSet="material-icons-outlined">filter_list</mat-icon>Filtros
   </button>
@@ -51,7 +51,8 @@
     </label>
   </div>
 
-  <div class="enc-table-wrap">
+  <mat-progress-bar *ngIf="(loaded$ | async) === false" mode="indeterminate"></mat-progress-bar>
+  <div class="enc-table-wrap" [hidden]="(loaded$ | async) === false">
     <table mat-table class="enc-table" [dataSource]="dataSource" multiTemplateDataRows matSort matSortActive="created" matSortDirection="desc">
       <ng-container matColumnDef="expand">
         <th mat-header-cell *matHeaderCellDef><span class="cdk-visually-hidden">Detalhes</span></th>
@@ -180,8 +181,9 @@
     </table>
   </div>
 
+  <enc-empty *ngIf="(loaded$ | async) === false" title="A carregar as encomendas…"></enc-empty>
   <enc-empty
-    *ngIf="dataSource.filteredData.length === 0"
+    *ngIf="(loaded$ | async) && dataSource.filteredData.length === 0"
     title="Nenhuma encomenda encontrada"
     text="Muda o estado, a pesquisa ou os filtros para ver mais resultados."
   ></enc-empty>

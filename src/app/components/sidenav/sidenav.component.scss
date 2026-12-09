@@ -85,6 +85,26 @@
   }
 }
 
+.enc-nav-item.is-disabled {
+  color: #98a2b3;
+  cursor: not-allowed;
+
+  .mat-icon { color: #c0c6d0; }
+  &:hover { background: transparent; }
+}
+
+.enc-soon {
+  margin-left: auto;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #667085;
+  background: #f2f4f7;
+  border-radius: 999px;
+  padding: 2px 7px;
+}
+
 .enc-nav-user {
   display: flex;
   align-items: center;

@@ -14,17 +14,24 @@
       <div class="enc-nav-scroll">
         <ng-container *ngFor="let section of sections$ | async; trackBy: trackByLabel">
           <div class="enc-label enc-nav-section">{{ section.label }}</div>
-          <a
-            *ngFor="let item of section.items; trackBy: trackByLabel"
-            class="enc-nav-item"
-            [routerLink]="item.link"
-            routerLinkActive="is-active"
-            [routerLinkActiveOptions]="{ exact: !!item.exact }"
-            (click)="closeOnMobile()"
-          >
-            <mat-icon fontSet="material-icons-outlined" aria-hidden="true">{{ item.icon }}</mat-icon>
-            <span>{{ item.label }}</span>
-          </a>
+          <ng-container *ngFor="let item of section.items; trackBy: trackByLabel">
+            <span *ngIf="item.disabled" class="enc-nav-item is-disabled" aria-disabled="true" title="Disponível em breve">
+              <mat-icon fontSet="material-icons-outlined" aria-hidden="true">{{ item.icon }}</mat-icon>
+              <span>{{ item.label }}</span>
+              <span class="enc-soon">Em breve</span>
+            </span>
+            <a
+              *ngIf="!item.disabled"
+              class="enc-nav-item"
+              [routerLink]="item.link"
+              routerLinkActive="is-active"
+              [routerLinkActiveOptions]="{ exact: !!item.exact }"
+              (click)="closeOnMobile()"
+            >
+              <mat-icon fontSet="material-icons-outlined" aria-hidden="true">{{ item.icon }}</mat-icon>
+              <span>{{ item.label }}</span>
+            </a>
+          </ng-container>
         </ng-container>
       </div>
 

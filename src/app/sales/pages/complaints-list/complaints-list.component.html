@@ -1,110 +1,38 @@
-<mat-card>
-  <mat-card-title>Complaints</mat-card-title>
-  <mat-card-content>
-    <mat-table
-      [dataSource]="dataSource"
-      multiTemplateDataRows
-      matSort
-      matSortActive="id"
-      matSortDirection="asc"
-    >
-      <ng-container matColumnDef="id">
-        <mat-header-cell *matHeaderCellDef mat-sort-header="id"
-          >ID</mat-header-cell
-        >
-        <mat-cell *matCellDef="let order"
-          >{{ order.id }}<a [routerLink]="['/sales/complaints', order.id]"></a
-        ></mat-cell>
-      </ng-container>
-      <ng-container matColumnDef="created">
-        <mat-header-cell *matHeaderCellDef mat-sort-header="created">
-          Created
-        </mat-header-cell>
-        <mat-cell *matCellDef="let order">
-          {{ order.created | date : 'd MMM yyyy, HH:mm' }}
-        </mat-cell>
-      </ng-container>
-      <ng-container matColumnDef="status">
-        <mat-header-cell *matHeaderCellDef mat-sort-header="status">
-          Status
-        </mat-header-cell>
-        <mat-cell *matCellDef="let order">{{ order.status }}</mat-cell>
-      </ng-container>
-      <ng-container matColumnDef="fullName">
-        <mat-header-cell *matHeaderCellDef mat-sort-header="fullName">
-          Full name
-        </mat-header-cell>
-        <mat-cell *matCellDef="let order">{{ order.fullName }}</mat-cell>
-      </ng-container>
-      <ng-container matColumnDef="delivery">
-        <mat-header-cell *matHeaderCellDef mat-sort-header="delivery">
-          Description
-        </mat-header-cell>
-        <mat-cell *matCellDef="let order">
-          {{ order.delivery.method.name }}
-        </mat-cell>
-      </ng-container>
+<enc-page-header pretitle="Vendas" title="Reclamações" subtitle="Reclamações dos clientes sobre encomendas e produtos.">
+  <button type="button" class="enc-btn enc-btn-primary" disabled title="Disponível em breve">
+    <mat-icon fontSet="material-icons-outlined">add</mat-icon>Nova reclamação
+  </button>
+</enc-page-header>
 
-      <mat-header-row
-        *matHeaderRowDef="[
-          'id',
-          'created',
-          'status',
-          'fullName',
-          'delivery',
-        ]"
-      ></mat-header-row>
-      <mat-row
-        *matRowDef="
-          let order;
-          columns: [
-            'id',
-            'created',
-            'status',
-            'fullName',
-            'delivery',
-          ]
-        "
-        class="order-row"
-      ></mat-row>
-    </mat-table>
-    <span *ngIf="(orders$ | async)?.length === 0" class="empty-placeholder">
-      No complaints found
-    </span>
-    <mat-paginator
-      hidePageSize
-      pageSize="30"
-      showFirstLastButtons
-    ></mat-paginator>
-  </mat-card-content>
-  <a
-    class="add-button"
-    mat-fab
-    color="primary"
-    routerLink="/sales/complaints/new"
-    [ngClass]="{
-    'admin_color': (role$ | async) === 'admin',
-    'sales_color': (role$ | async) === 'sales',
-    'manager_color': (role$ | async) === 'manager',
-}"
-  >
-    <mat-icon>add</mat-icon>
-  </a>
-</mat-card>
+<section class="enc-card">
+  <div class="enc-list-toolbar">
+    <div class="enc-tabs" role="group" aria-label="Filtrar por estado">
+      <button type="button" class="is-on" disabled>Todas <span class="enc-count">0</span></button>
+      <button type="button" disabled>Abertas <span class="enc-count">0</span></button>
+      <button type="button" disabled>Em análise <span class="enc-count">0</span></button>
+      <button type="button" disabled>Resolvidas <span class="enc-count">0</span></button>
+    </div>
+    <label class="enc-search">
+      <mat-icon fontSet="material-icons-outlined" aria-hidden="true">search</mat-icon>
+      <input type="search" placeholder="Cliente, encomenda ou assunto" aria-label="Pesquisar reclamações" disabled />
+    </label>
+  </div>
 
-<app-filter-helper>
-  <h2>Filter</h2>
-  <mat-form-field appearance="outline" class="faq-visible">
-    <mat-label>Status</mat-label>
-    <mat-select>
-      <mat-option value="pending">Pending</mat-option>
-      <mat-option value="failed">Failed</mat-option>
-      <mat-option value="confirmed">Confirmed</mat-option>
-      <mat-option value="open">Open</mat-option>
-      <mat-option value="cancelled">Cancelled</mat-option>
-      <mat-option value="delivered">Delivered</mat-option>
-      <mat-option value="refunded">Refunded</mat-option>
-    </mat-select>
-  </mat-form-field>
+  <div class="enc-table-wrap">
+    <table class="enc-table cl-table">
+      <thead>
+        <tr>
+          <th class="mat-mdc-header-cell" style="width: 44px"><span class="cdk-visually-hidden">Detalhes</span></th>
+          <th class="mat-mdc-header-cell">Reclamação</th>
+          <th class="mat-mdc-header-cell">Data</th>
+          <th class="mat-mdc-header-cell">Cliente</th>
+          <th class="mat-mdc-header-cell">Encomenda</th>
+          <th class="mat-mdc-header-cell">Assunto</th>
+          <th class="mat-mdc-header-cell">Estado</th>
+        </tr>
+      </thead>
+    </table>
+  </div>
 
-</app-filter-helper>
+  <enc-empty title="Reclamações disponíveis em breve" text="Esta área ainda não está ligada ao sistema. Por agora as reclamações chegam por email (feedback)."></enc-empty>
+</section>

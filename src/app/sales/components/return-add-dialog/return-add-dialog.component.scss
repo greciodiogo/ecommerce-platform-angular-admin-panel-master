@@ -1,7 +1,6 @@
-.mat-dialog-actions {
-  justify-content: flex-end;
-}
-
-mat-form-field {
-  width: 100%;
+.ra {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 300px;
 }
