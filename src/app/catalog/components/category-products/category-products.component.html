@@ -1,16 +1,33 @@
-<div class="products-list">
-  <app-product-card
-    *ngFor="let product of category?.products ?? []"
-    [product]="product"
-    (delete)="deleteProduct($event)"
-  ></app-product-card>
-  <span *ngIf="category?.products?.length === 0" class="mat-headline">
-    No products in this category
-  </span>
-</div>
+<section class="enc-card cp-add">
+  <div class="enc-card-head">
+    <h3>Adicionar produtos</h3>
+  </div>
+  <app-categories-products-add-form [category]="category"></app-categories-products-add-form>
+</section>
 
-<mat-divider></mat-divider>
-
-<app-categories-products-add-form
-  [category]="category"
-></app-categories-products-add-form>
+<section class="enc-card">
+  <div class="enc-list-toolbar">
+    <h3 class="cp-title">Produtos <span class="enc-count">{{ category?.products?.length || 0 }}</span></h3>
+    <label class="enc-search">
+      <mat-icon fontSet="material-icons-outlined" aria-hidden="true">search</mat-icon>
+      <input type="search" placeholder="Procurar nesta lista" aria-label="Procurar produtos" [(ngModel)]="search" />
+    </label>
+  </div>
+  <div class="cp-grid" *ngIf="products.length; else empty">
+    <div class="cp-tile" *ngFor="let p of products">
+      <a class="cp-photo" [routerLink]="['/catalog/products', p.id]" [attr.aria-label]="'Abrir ' + p.name">
+        <app-product-photo [product]="p"></app-product-photo>
+      </a>
+      <div class="cp-info">
+        <a class="cp-name" [routerLink]="['/catalog/products', p.id]">{{ p.name }}</a>
+        <span class="enc-cell-sub">{{ p.price | formatCurrency }}<ng-container *ngIf="p.visible === false"> · oculto</ng-container></span>
+      </div>
+      <button type="button" class="enc-photo-remove" (click)="deleteProduct(p)" [attr.aria-label]="'Tirar ' + p.name + ' da lista'">
+        <mat-icon fontSet="material-icons-outlined">close</mat-icon>
+      </button>
+    </div>
+  </div>
+  <ng-template #empty>
+    <enc-empty [title]="search ? 'Nenhum produto com essa pesquisa' : 'Ainda não há produtos nesta lista'" [text]="search ? '' : 'Adiciona produtos no card acima.'"></enc-empty>
+  </ng-template>
+</section>

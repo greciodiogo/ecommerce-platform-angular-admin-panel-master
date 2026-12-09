@@ -1,31 +1,39 @@
-<form (submit)="add(); $event.preventDefault()">
-  <h2>Add products:</h2>
-  <mat-form-field appearance="outline">
-    <mat-label>Products</mat-label>
-    <mat-select
-      multiple="true"
-      [formControl]="selectedProducts"
-      (openedChange)="productsFilter.setValue('')"
-    >
-      <mat-option>
-        <ngx-mat-select-search
-          [formControl]="productsFilter"
-          placeholderLabel="Search"
-          noEntriesFoundLabel="No products found"
-        ></ngx-mat-select-search>
-      </mat-option>
-      <mat-option
-        *ngFor="let product of filteredProducts$ | async"
-        [value]="product.id"
-      >
-        {{ product.name }}
-      </mat-option>
-    </mat-select>
-  </mat-form-field>
-  <button mat-flat-button color="primary" type="submit" 
-  [ngClass]="{
-    'admin_color': (role$ | async) === 'admin',
-    'sales_color': (role$ | async) === 'sales',
-    'manager_color': (role$ | async) === 'manager',
-}">Add</button>
-</form>
+<div class="enc-card-body pa">
+  <div class="pa-search">
+    <label class="enc-search">
+      <mat-icon fontSet="material-icons-outlined" aria-hidden="true">search</mat-icon>
+      <input type="search" placeholder="Escreve o nome do produto, ID ou loja (mín. 2 letras)" aria-label="Procurar produto para adicionar" [(ngModel)]="query" />
+    </label>
+    <ul class="pa-results" *ngIf="matches.length" role="listbox" aria-label="Produtos encontrados">
+      <li *ngFor="let p of matches">
+        <button type="button" class="pa-option" (click)="pick(p)">
+          <app-product-photo class="pa-thumb" [product]="p"></app-product-photo>
+          <span class="pa-text">
+            <strong>{{ p.name }}</strong>
+            <span class="enc-cell-sub">#{{ p.id }} · {{ p.shop?.shopName || 'sem loja' }} · {{ p.price | formatCurrency }}</span>
+          </span>
+          <mat-icon fontSet="material-icons-outlined" aria-hidden="true">add_circle</mat-icon>
+        </button>
+      </li>
+    </ul>
+    <p class="enc-cell-sub pa-none" *ngIf="query.trim().length >= 2 && !matches.length">Nenhum produto encontrado (ou já estão todos na lista).</p>
+  </div>
+
+  <div class="pa-selected" *ngIf="selected.length">
+    <span class="enc-label">Escolhidos ({{ selected.length }})</span>
+    <div class="pa-chips">
+      <span class="pa-chip" *ngFor="let p of selected">
+        {{ p.name }}
+        <button type="button" (click)="unpick(p)" [attr.aria-label]="'Remover ' + p.name">
+          <mat-icon fontSet="material-icons-outlined">close</mat-icon>
+        </button>
+      </span>
+    </div>
+    <div class="enc-form-actions">
+      <button type="button" class="enc-btn" (click)="selected = []">Limpar</button>
+      <button type="button" class="enc-btn enc-btn-primary" (click)="add()">
+        <mat-icon fontSet="material-icons-outlined">add</mat-icon>Adicionar {{ selected.length }} {{ selected.length === 1 ? 'produto' : 'produtos' }}
+      </button>
+    </div>
+  </div>
+</div>
