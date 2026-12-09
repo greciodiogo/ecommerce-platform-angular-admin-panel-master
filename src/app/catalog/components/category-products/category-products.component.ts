@@ -1,4 +1,7 @@
-import { Component, Input, OnInit } from '@angular/core';
+import { Component, Input, OnChanges, OnDestroy, SimpleChanges } from '@angular/core';
+import { Actions, ofType } from '@ngrx/effects';
+import { Subscription } from 'rxjs';
+import { CategoriesApiService } from 'src/app/core/api';
 import { MatDialog } from '@angular/material/dialog';
 import { Store } from '@ngrx/store';
 import { Category, Product } from 'src/app/core/api';
@@ -11,20 +14,57 @@ import { CategoriesActions } from '../../store';
   templateUrl: './category-products.component.html',
   styleUrls: ['./category-products.component.scss'],
 })
-export class CategoryProductsComponent implements OnInit {
+export class CategoryProductsComponent implements OnChanges, OnDestroy {
   @Input() category: Category | null = null;
   search = '';
+  /**
+   * Lista própria, carregada direto da API. Antes dependia do store das categorias,
+   * que a apagava quando a lista de categorias era recarregada (aparecia 0 ao acaso).
+   */
+  items: Product[] = [];
+  loading = true;
+  private loadedId: number | null = null;
+  private sub: Subscription;
 
-  constructor(private store: Store, private dialog: MatDialog) {}
+  constructor(private store: Store, private dialog: MatDialog, private api: CategoriesApiService, actions$: Actions) {
+    // Mantém a lista em dia quando se adiciona ou tira um produto
+    this.sub = actions$
+      .pipe(ofType(CategoriesActions.addCategoryProductSuccess, CategoriesActions.deleteCategoryProductSuccess))
+      .subscribe((a: any) => {
+        if (a.categoryId !== this.loadedId) return;
+        if (a.type === CategoriesActions.addCategoryProductSuccess.type) {
+          if (!this.items.some((p) => p.id === a.product.id)) this.items = [...this.items, a.product];
+        } else {
+          this.items = this.items.filter((p) => p.id !== a.productId);
+        }
+      });
+  }
 
-  ngOnInit(): void {
-    if (this.category) {
-      this.store.dispatch(CategoriesActions.getCategoryProducts({ id: this.category.id }));
+  ngOnChanges(changes: SimpleChanges): void {
+    const id = this.category?.id ?? null;
+    if (changes['category'] && id && id !== this.loadedId) {
+      this.loadedId = id;
+      this.loading = true;
+      this.api.getCategoryProducts(id).subscribe({
+        next: (products) => {
+          this.items = products || [];
+          this.loading = false;
+        },
+        error: () => (this.loading = false),
+      });
     }
   }
 
+  ngOnDestroy(): void {
+    this.sub.unsubscribe();
+  }
+
+  get itemIds(): number[] {
+    return this.items.map((p) => p.id);
+  }
+
   get products(): Product[] {
-    const list = this.category?.products ?? [];
+    const list = this.items;
     const q = this.search.trim().toLowerCase();
     return q ? list.filter((p) => (p.name || '').toLowerCase().includes(q)) : list;
   }

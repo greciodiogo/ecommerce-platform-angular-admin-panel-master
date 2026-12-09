@@ -99,7 +99,7 @@ const routes: Routes = [
           import('./notifications/notifications.module').then((m) => m.NotificationsModule),
       },
       {
-        title: 'Analytics',
+        title: 'App Analytics',
         path: 'analytics',
         canActivate: [AuthRoleGuard],
         data: { roles: [RoleEnum.Admin, RoleEnum.Manager] },

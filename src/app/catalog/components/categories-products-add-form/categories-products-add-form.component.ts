@@ -13,6 +13,8 @@ import { CategoriesActions, ProductsActions, selectProductsList } from '../../st
 })
 export class CategoriesProductsAddFormComponent implements OnInit, OnDestroy {
   @Input() category: Category | null = null;
+  /** IDs já na categoria (para não sugerir repetidos). */
+  @Input() existingIds: number[] = [];
 
   all: Product[] = [];
   query = '';
@@ -34,7 +36,7 @@ export class CategoriesProductsAddFormComponent implements OnInit, OnDestroy {
   get matches(): Product[] {
     const q = this.query.trim().toLowerCase();
     if (q.length < 2) return [];
-    const inCat = new Set((this.category?.products ?? []).map((p) => p.id));
+    const inCat = new Set([...(this.category?.products ?? []).map((p) => p.id), ...this.existingIds]);
     const chosen = new Set(this.selected.map((p) => p.id));
     return this.all
       .filter((p) => !inCat.has(p.id) && !chosen.has(p.id))
