@@ -504,11 +504,98 @@ table.enc-table {
   gap: 8px;
 }
 
-/* Paginador do Material com o visual do design system */
-.enc-card .mat-mdc-paginator {
-  background: transparent;
-  font-family: var(--enc-font);
-  color: var(--enc-text-2);
+/* Paginador do Material com o visual do design system (todas as páginas) */
+.mat-mdc-paginator {
+  background: transparent !important;
+  font-family: var(--enc-font) !important;
+  color: var(--enc-text-2) !important;
+  font-size: 13px !important;
+  border-top: 1px solid var(--enc-border);
+
+  .mat-mdc-paginator-container {
+    min-height: 56px;
+    padding: 6px 16px;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  /* "A mostrar 1–25 de 230" à esquerda, controlos à direita */
+  .mat-mdc-paginator-range-actions {
+    flex: 1;
+    justify-content: flex-end;
+    gap: 6px;
+  }
+
+  .mat-mdc-paginator-range-label {
+    margin: 0 auto 0 0;
+    color: var(--enc-text-2);
+  }
+
+  .mat-mdc-paginator-page-size {
+    align-items: center;
+    margin: 0;
+  }
+
+  .mat-mdc-paginator-page-size-label {
+    margin: 0 8px 0 0;
+  }
+
+  .mat-mdc-paginator-page-size-select {
+    width: 72px;
+    margin: 0;
+  }
+
+  .mat-mdc-text-field-wrapper {
+    height: 34px;
+    padding: 0 10px;
+    background: var(--enc-surface);
+  }
+
+  .mat-mdc-form-field-infix {
+    min-height: 34px !important;
+    padding: 6px 0 !important;
+  }
+
+  .mdc-notched-outline__leading,
+  .mdc-notched-outline__notch,
+  .mdc-notched-outline__trailing {
+    border-color: var(--enc-border-strong) !important;
+  }
+
+  /* Botões de navegação como botões do design system */
+  .mat-mdc-icon-button {
+    width: 34px !important;
+    height: 34px !important;
+    padding: 5px !important;
+    border-radius: var(--enc-radius-sm) !important;
+    border: 1px solid var(--enc-border-strong);
+    background: var(--enc-surface);
+    color: var(--enc-text);
+    display: inline-grid;
+    place-items: center;
+
+    .mat-mdc-button-persistent-ripple,
+    .mat-mdc-focus-indicator,
+    .mat-ripple {
+      border-radius: var(--enc-radius-sm) !important;
+    }
+
+    &:hover:not([disabled]) {
+      background: var(--enc-hover);
+    }
+
+    &[disabled] {
+      opacity: 0.45;
+      background: var(--enc-surface-2);
+    }
+
+    svg {
+      width: 18px;
+      height: 18px;
+      fill: currentColor;
+    }
+  }
 }
 
 /* Lista de definição (rótulo/valor) em cards de detalhe */

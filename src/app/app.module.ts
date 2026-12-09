@@ -27,6 +27,8 @@ import { SettingsModule } from './settings/settings.module';
 import { MarkdownModule } from 'ngx-markdown';
 import { TitleStrategy } from '@angular/router';
 import { EncTitleStrategy } from './core/title/enc-title.strategy';
+import { MatPaginatorIntl } from '@angular/material/paginator';
+import { PtPaginatorIntl } from './core/i18n/pt-paginator-intl';
 
 import * as fromCatalog from './catalog/store';
 import { NotificationsEffects } from './catalog/store/effects';
@@ -78,6 +80,7 @@ export const apiConfigFactory = () => {
     { provide: HTTP_INTERCEPTORS, useClass: CoreAuthInterceptor, multi: true },
     { provide: ErrorHandler, useClass: ChunkReloadErrorHandler },
     { provide: TitleStrategy, useExisting: EncTitleStrategy },
+    { provide: MatPaginatorIntl, useClass: PtPaginatorIntl },
   ],
   bootstrap: [AppComponent],
 })
