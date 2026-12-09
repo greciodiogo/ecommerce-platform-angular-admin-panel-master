@@ -54,7 +54,7 @@ const MENU: NavSection[] = [
       { label: 'Categorias', icon: 'category', link: '/catalog/categories', roles: AM, exact: true },
       { label: 'Tendências', icon: 'trending_up', link: '/catalog/categories/2/trending', roles: AM },
       { label: 'Promoções', icon: 'local_offer', link: '/catalog/promotions', roles: AM },
-      { label: 'Lojas', icon: 'storefront', link: '/catalog/shops', roles: AM },
+      { label: 'Lojas', icon: 'storefront', link: '/catalog/shops', roles: A },
       { label: 'Tags de pesquisa', icon: 'label', link: '/settings/search-tags', roles: AM },
     ],
   },

@@ -1,25 +1,35 @@
-mat-card-content {
-  margin-top: 18px;
+.cs {
   display: flex;
-  flex-direction: row;
-  column-gap: 12px;
-  flex-wrap: wrap;
-  margin-bottom: 0;
-  mat-form-field {
-    flex: 1;
-    min-width: 180px;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.cs-intro {
+  margin: 0 0 4px;
+  font-size: 13px;
+  color: var(--enc-text-2);
+}
+
+.cs-section {
+  margin-top: 8px;
+}
+
+.cs-pass {
+  input {
+    border-radius: var(--enc-radius-sm) 0 0 var(--enc-radius-sm) !important;
+  }
+
+  .enc-btn {
+    border-radius: 0 var(--enc-radius-sm) var(--enc-radius-sm) 0;
+    border-left: 0;
+    padding: 0 10px;
   }
 }
 
-mat-card-actions {
-  margin-bottom: 0;
-  margin-right: 0;
-  margin-left: 0;
-  padding-bottom: 0;
-  padding-top: 0;
-}
-
-mat-card-content {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
+.cs-error {
+  padding: 10px 12px;
+  border-radius: var(--enc-radius-sm);
+  background: #fdecec;
+  color: #a52222;
+  font-size: 13px;
 }

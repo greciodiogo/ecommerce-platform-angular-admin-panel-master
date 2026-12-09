@@ -1,4 +1,8 @@
-import { Component } from '@angular/core';
+import { Component, Optional } from '@angular/core';
+import { MatDialogRef } from '@angular/material/dialog';
+import { MatSnackBar } from '@angular/material/snack-bar';
+import { Actions, ofType } from '@ngrx/effects';
+import { take } from 'rxjs';
 import { FormControl, FormGroup, Validators } from '@angular/forms';
 import { Store } from '@ngrx/store';
 // import { UsersActions } from '../../store';
@@ -47,9 +51,42 @@ export class CreateShopFormComponent {
     }),
   });
 
-  constructor(private store: Store) {}
+  showPassword = false;
+  busy = false;
+  error = '';
+
+  constructor(
+    private store: Store,
+    private actions$: Actions,
+    private snackBar: MatSnackBar,
+    @Optional() private dialogRef?: MatDialogRef<CreateShopFormComponent>,
+  ) {}
+
+  invalid(name: string): boolean {
+    const c = this.addForm.get(name)!;
+    return c.invalid && (c.touched || c.dirty);
+  }
+
+  close() {
+    this.dialogRef?.close();
+  }
 
   async add() {
+    if (this.addForm.invalid) {
+      this.addForm.markAllAsTouched();
+      return;
+    }
+    this.busy = true;
+    this.error = '';
+    this.actions$.pipe(ofType(ShopsActions.addShopSuccess, ShopsActions.addShopFailure), take(1)).subscribe((a) => {
+      this.busy = false;
+      if (a.type === ShopsActions.addShopSuccess.type) {
+        this.snackBar.open('Loja criada', '', { duration: 2500 });
+        this.dialogRef?.close(true);
+      } else {
+        this.error = 'Não foi possível criar a loja. Confirma se o email já está a ser usado.';
+      }
+    });
     this.store.dispatch(
       ShopsActions.addShop({
         data: this.addForm.getRawValue() as ShopCreateDto,

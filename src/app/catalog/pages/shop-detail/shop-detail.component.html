@@ -1,50 +1,34 @@
-<form (submit)="save()" [formGroup]="editForm">
-  <div class="user-form">
-    <mat-form-field appearance="outline">
-      <mat-label>NIF</mat-label>
-      <input matInput type="text" formControlName="nif" required />
-      <mat-error *ngIf="editForm.controls.nif.invalid">
-        Invalid nif
-      </mat-error>
-    </mat-form-field>
-    <mat-form-field appearance="outline">
-      <mat-label>Shop Name</mat-label>
-      <input matInput type="text" formControlName="shopName" />
-      <mat-error *ngIf="editForm.controls.shopName.invalid">
-        Invalid Shop name
-      </mat-error>
-    </mat-form-field>
-    <ng-template
-      [appAuthRole]="['sales']"
-    >
-      <mat-form-field appearance="outline"
-      >
-        <mat-label>Shop Alvara</mat-label>
-        <input matInput type="text" formControlName="alvara" />
-        <mat-error *ngIf="editForm.controls.alvara.invalid">
-          Invalid Shop Alvara
-        </mat-error>
-      </mat-form-field>
-    </ng-template>
-    
+<form class="enc-card-body" (submit)="save()" [formGroup]="editForm">
+  <div class="enc-form-grid">
+    <div class="enc-field is-full" [class.is-invalid]="invalid('shopName')">
+      <label for="sd-name">Nome da loja<span class="enc-req">*</span></label>
+      <input id="sd-name" type="text" formControlName="shopName" required />
+      <span class="enc-error" *ngIf="invalid('shopName')">Mínimo 4 caracteres.</span>
+    </div>
+    <div class="enc-field" [class.is-invalid]="invalid('nif')">
+      <label for="sd-nif">NIF<span class="enc-req">*</span></label>
+      <input id="sd-nif" type="text" formControlName="nif" required />
+      <span class="enc-error" *ngIf="invalid('nif')">Indica o NIF.</span>
+    </div>
+    <div class="enc-field">
+      <label for="sd-alvara">Alvará</label>
+      <input id="sd-alvara" type="text" formControlName="alvara" />
+    </div>
+    <div class="enc-field">
+      <label for="sd-phone">Telefone</label>
+      <input id="sd-phone" type="tel" formControlName="contactPhone" />
+    </div>
+    <div class="enc-field">
+      <label for="sd-address">Morada</label>
+      <input id="sd-address" type="text" formControlName="address" />
+    </div>
   </div>
-  <div class="user-actions">
-    <button mat-flat-button color="warn" (click)="delete()" type="button">
-      Delete
+  <div class="sd-actions">
+    <button type="button" class="enc-btn enc-btn-danger" (click)="delete()">
+      <mat-icon fontSet="material-icons-outlined">delete</mat-icon>Eliminar loja
     </button>
-    <div class="user-actions-spacer"></div>
-    <button
-      mat-button
-      color="primary"
-      (click)="cancel.emit(); resetValues()"
-      type="button"
-    >
-      Cancel
-    </button>
-    <button mat-flat-button color="primary" type="submit" [ngClass]="{
-      'admin_color': (role$ | async) === 'admin',
-      'sales_color': (role$ | async) === 'sales',
-      'manager_color': (role$ | async) === 'manager',
-  }">Save</button>
+    <span class="sd-spacer"></span>
+    <button type="button" class="enc-btn" (click)="resetValues(); cancel.emit()" [disabled]="!editForm.dirty">Descartar</button>
+    <button type="submit" class="enc-btn enc-btn-primary" [disabled]="!editForm.dirty">Guardar</button>
   </div>
 </form>

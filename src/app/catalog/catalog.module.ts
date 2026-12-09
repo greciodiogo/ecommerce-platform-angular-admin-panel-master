@@ -31,7 +31,7 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { MaterialFileInputModule } from 'ngx-custom-material-file-input';
-import { ReactiveFormsModule } from '@angular/forms';
+import { FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { ProductPhotosInputComponent } from './components/product-photos-input/product-photos-input.component';
@@ -175,6 +175,7 @@ import { EditPromotionFormComponent } from './pages/edit-promotion-form/edit-pro
     MatSelectModule,
     MaterialFileInputModule,
     ReactiveFormsModule,
+    FormsModule,
     MatButtonModule,
     MatTooltipModule,
     MatTabsModule,
