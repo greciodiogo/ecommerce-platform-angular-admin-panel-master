@@ -555,3 +555,223 @@ table.enc-table {
   padding: 0 12px;
   font-size: 13px;
 }
+
+/* ---- Formulários do design system ---- */
+.enc-form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+
+  .is-full { grid-column: 1 / -1; }
+
+  @media (max-width: 599px) { grid-template-columns: minmax(0, 1fr); }
+}
+
+.enc-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+
+  > label, .enc-field-label {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--enc-text);
+  }
+
+  .enc-req { color: var(--enc-danger-text); margin-left: 2px; }
+
+  input, textarea, select {
+    font: inherit;
+    font-size: 14px;
+    width: 100%;
+    box-sizing: border-box;
+    border: 1px solid var(--enc-border-strong);
+    border-radius: var(--enc-radius-sm);
+    padding: 8px 12px;
+    min-height: 38px;
+    background: var(--enc-surface);
+    color: var(--enc-text);
+
+    &:focus { outline: 0; border-color: var(--enc-link); box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.12); }
+    &:disabled { background: var(--enc-hover); color: var(--enc-muted); }
+  }
+
+  textarea { min-height: 110px; resize: vertical; line-height: 1.5; }
+
+  .enc-input-group {
+    display: flex;
+    align-items: stretch;
+
+    .enc-addon {
+      display: flex;
+      align-items: center;
+      padding: 0 12px;
+      border: 1px solid var(--enc-border-strong);
+      border-right: 0;
+      border-radius: var(--enc-radius-sm) 0 0 var(--enc-radius-sm);
+      background: var(--enc-surface-2);
+      color: var(--enc-text-2);
+      font-size: 13px;
+      white-space: nowrap;
+    }
+
+    input { border-radius: 0 var(--enc-radius-sm) var(--enc-radius-sm) 0; }
+  }
+
+  .enc-hint { font-size: 12px; color: var(--enc-muted); }
+  .enc-error { font-size: 12px; color: var(--enc-danger-text); }
+
+  &.is-invalid input, &.is-invalid textarea, &.is-invalid select { border-color: var(--enc-danger); }
+}
+
+/* Interruptor (checkbox estilizado) */
+.enc-switch {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  cursor: pointer;
+  font-size: 14px;
+
+  input {
+    appearance: none;
+    width: 40px;
+    height: 22px;
+    border-radius: 11px;
+    background: #d0d5dd;
+    position: relative;
+    cursor: pointer;
+    flex: none;
+    margin: 0;
+    transition: background 0.15s;
+
+    &::after {
+      content: '';
+      position: absolute;
+      top: 3px;
+      left: 3px;
+      width: 16px;
+      height: 16px;
+      border-radius: 8px;
+      background: #fff;
+      transition: transform 0.15s;
+      box-shadow: 0 1px 2px rgba(16, 24, 40, 0.2);
+    }
+
+    &:checked { background: var(--enc-success); }
+    &:checked::after { transform: translateX(18px); }
+    &:focus-visible { outline: 2px solid var(--enc-link); outline-offset: 2px; }
+  }
+
+  small { display: block; color: var(--enc-text-2); font-size: 12px; }
+}
+
+/* Dropzone */
+.enc-dropzone {
+  border: 1.5px dashed #c4cad4;
+  border-radius: var(--enc-radius);
+  background: var(--enc-surface-2);
+  padding: 24px 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  text-align: center;
+  font-size: 13px;
+  color: var(--enc-text-2);
+  transition: border-color 0.15s, background 0.15s;
+
+  .mat-icon { font-size: 30px; width: 30px; height: 30px; color: var(--enc-muted); }
+  strong { font-size: 14px; color: var(--enc-text); }
+
+  &.is-over { border-color: var(--enc-link); background: #f5f8ff; }
+}
+
+.enc-dropzone-error { color: var(--enc-danger-text); font-size: 12px; }
+
+.enc-link-btn {
+  all: unset;
+  color: var(--enc-link);
+  font-weight: 500;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+
+  &:focus-visible { outline: 2px solid var(--enc-link); }
+}
+
+/* Grelha de imagens */
+.enc-photo-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.enc-photo {
+  position: relative;
+  aspect-ratio: 1 / 1;
+  border: 1px solid var(--enc-border);
+  border-radius: var(--enc-radius);
+  overflow: hidden;
+  background: var(--enc-surface-2);
+  cursor: grab;
+
+  img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+  .enc-photo-remove {
+    all: unset;
+    position: absolute;
+    top: 6px;
+    right: 6px;
+    width: 28px;
+    height: 28px;
+    border-radius: 14px;
+    display: grid;
+    place-items: center;
+    background: rgba(255, 255, 255, 0.92);
+    color: var(--enc-danger-text);
+    cursor: pointer;
+    box-shadow: 0 1px 2px rgba(16, 24, 40, 0.15);
+
+    .mat-icon { font-size: 18px; width: 18px; height: 18px; }
+    &:focus-visible { outline: 2px solid var(--enc-link); }
+  }
+
+  .enc-photo-tag {
+    position: absolute;
+    left: 6px;
+    bottom: 6px;
+    font-size: 11px;
+    font-weight: 600;
+    padding: 2px 6px;
+    border-radius: 4px;
+    background: rgba(255, 255, 255, 0.92);
+    color: #344054;
+  }
+
+  &.is-new { border-style: dashed; cursor: default; }
+}
+
+/* Barra de ações fixa no fundo de formulários */
+.enc-form-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+/* Separadores do Material (mat-tab-group) com o visual do design system */
+.enc-mat-tabs .mat-mdc-tab-header {
+  border-bottom: 1px solid var(--enc-border);
+  margin-bottom: 20px;
+}
+
+.enc-mat-tabs .mat-mdc-tab .mdc-tab__text-label {
+  font-family: var(--enc-font);
+  font-weight: 500;
+  color: var(--enc-text-2);
+}
+
+.enc-mat-tabs .mat-mdc-tab.mdc-tab--active .mdc-tab__text-label { color: var(--enc-text); font-weight: 600; }
+.enc-mat-tabs .mdc-tab-indicator__content--underline { border-color: var(--enc-text) !important; }

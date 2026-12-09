@@ -1,113 +1,71 @@
-<mat-table
-  [dataSource]="dataSource"
-  multiTemplateDataRows
-  matSort
-  matSortActive="id"
-  matSortDirection="asc"
-  (matSortChange)="expandedRating = null"
->
-  <ng-container matColumnDef="id">
-    <mat-header-cell *matHeaderCellDef mat-sort-header="id">ID</mat-header-cell>
-    <mat-cell *matCellDef="let rating">{{ rating.id }}</mat-cell>
-  </ng-container>
-  <ng-container matColumnDef="created">
-    <mat-header-cell *matHeaderCellDef mat-sort-header="created"
-      >Created</mat-header-cell
-    >
-    <mat-cell *matCellDef="let rating">
-      {{ rating.created | date : 'd MMM yyyy, HH:mm' }}
-    </mat-cell>
-  </ng-container>
-
-  <ng-container matColumnDef="user">
-    <mat-header-cell *matHeaderCellDef mat-sort-header="user"
-      >User</mat-header-cell
-    >
-    <mat-cell *matCellDef="let rating">
-      {{ rating.user.email }}
-    </mat-cell>
-  </ng-container>
-  <ng-container matColumnDef="rating">
-    <mat-header-cell *matHeaderCellDef mat-sort-header="rating">
-      Rating
-    </mat-header-cell>
-    <mat-cell *matCellDef="let rating">
-      <app-rating-stars [rating]="rating.rating"></app-rating-stars>
-    </mat-cell>
-  </ng-container>
-
-  <ng-container matColumnDef="comment">
-    <mat-header-cell *matHeaderCellDef mat-sort-header="comment"
-      >Comment</mat-header-cell
-    >
-    <mat-cell *matCellDef="let rating">
-      {{ rating.comment }}
-    </mat-cell>
-  </ng-container>
-
-  <ng-container matColumnDef="expand">
-    <mat-header-cell *matHeaderCellDef aria-label="row actions">
-      &nbsp;
-    </mat-header-cell>
-    <mat-cell *matCellDef="let rating">
-      <button
-        mat-icon-button
-        aria-label="expand row"
-        (click)="
-          expandedRating = expandedRating === rating ? null : rating;
-          $event.stopPropagation()
-        "
-      >
-        <mat-icon *ngIf="expandedRating !== rating">
-          keyboard_arrow_down
-        </mat-icon>
-        <mat-icon *ngIf="expandedRating === rating">keyboard_arrow_up</mat-icon>
-      </button>
-    </mat-cell>
-  </ng-container>
-
-  <ng-container matColumnDef="expandedDetail">
-    <mat-cell *matCellDef="let rating" [attr.colspan]="6">
-      <div
-        *ngIf="expandedRating === rating"
-        class="rating-detail"
-        [@detailExpand]="
-          rating && rating === expandedRating ? 'expanded' : 'collapsed'
-        "
-      >
-        <app-product-rating-details
-          *ngIf="rating && product"
-          [rating]="rating"
-          [productId]="product.id"
-          (cancel)="expandedRating = null"
-        ></app-product-rating-details>
+<div class="rt">
+  <section class="enc-card rt-summary">
+    <div class="enc-card-body">
+      <span class="enc-label">Média</span>
+      <div class="rt-avg">
+        <strong>{{ total ? (average | number: '1.1-1') : '—' }}</strong>
+        <app-rating-stars [rating]="average"></app-rating-stars>
       </div>
-    </mat-cell>
-  </ng-container>
+      <span class="enc-cell-sub">{{ total }} {{ total === 1 ? 'avaliação' : 'avaliações' }}</span>
+      <div class="rt-bars">
+        <div class="rt-bar" *ngFor="let b of distribution">
+          <span>{{ b.stars }}★</span>
+          <span class="rt-track"><span class="rt-fill" [style.width.%]="b.pct"></span></span>
+          <span class="rt-n">{{ b.count }}</span>
+        </div>
+      </div>
+    </div>
+  </section>
 
-  <mat-header-row
-    *matHeaderRowDef="['id', 'created', 'user', 'rating', 'comment', 'expand']"
-  ></mat-header-row>
-  <mat-row
-    *matRowDef="
-      let rating;
-      columns: ['id', 'created', 'user', 'rating', 'comment', 'expand']
-    "
-    class="rating-row"
-    [class.rating-expanded-row]="expandedRating === rating"
-    (click)="expandedRating = expandedRating === rating ? null : rating"
-  ></mat-row>
-  <mat-row
-    *matRowDef="let row; columns: ['expandedDetail']"
-    class="rating-detail-row"
-  ></mat-row>
-</mat-table>
-<span *ngIf="(ratings$ | async)?.length === 0" class="empty-placeholder">
-  No ratings found
-</span>
+  <section class="enc-card rt-list">
+    <div class="enc-card-head"><h3>Avaliações dos clientes</h3></div>
+    <div class="enc-table-wrap">
+      <table mat-table class="enc-table" [dataSource]="dataSource" multiTemplateDataRows matSort matSortActive="created" matSortDirection="desc" (matSortChange)="expandedRating = null">
+        <ng-container matColumnDef="expand">
+          <th mat-header-cell *matHeaderCellDef><span class="cdk-visually-hidden">Detalhes</span></th>
+          <td mat-cell *matCellDef="let r" style="width: 44px">
+            <button
+              type="button"
+              class="enc-expand-btn"
+              [class.is-open]="expandedRating === r"
+              [attr.aria-expanded]="expandedRating === r"
+              aria-label="Ver avaliação completa"
+              (click)="expandedRating = expandedRating === r ? null : r; $event.stopPropagation()"
+            >
+              <mat-icon fontSet="material-icons-outlined">chevron_right</mat-icon>
+            </button>
+          </td>
+        </ng-container>
+        <ng-container matColumnDef="created">
+          <th mat-header-cell *matHeaderCellDef mat-sort-header>Data</th>
+          <td mat-cell *matCellDef="let r" style="white-space: nowrap">{{ r.created | date: 'dd/MM/yyyy' }}</td>
+        </ng-container>
+        <ng-container matColumnDef="user">
+          <th mat-header-cell *matHeaderCellDef>Cliente</th>
+          <td mat-cell *matCellDef="let r">{{ r.user?.email || '—' }}</td>
+        </ng-container>
+        <ng-container matColumnDef="rating">
+          <th mat-header-cell *matHeaderCellDef mat-sort-header>Nota</th>
+          <td mat-cell *matCellDef="let r" class="rt-stars"><app-rating-stars [rating]="r.rating"></app-rating-stars></td>
+        </ng-container>
+        <ng-container matColumnDef="comment">
+          <th mat-header-cell *matHeaderCellDef>Comentário</th>
+          <td mat-cell *matCellDef="let r"><span class="rt-comment">{{ r.comment || '—' }}</span></td>
+        </ng-container>
+        <ng-container matColumnDef="detail">
+          <td mat-cell *matCellDef="let r" [attr.colspan]="columns.length">
+            <div class="enc-detail" *ngIf="expandedRating === r">
+              <app-product-rating-details *ngIf="product" [rating]="r" [productId]="product.id" (cancel)="expandedRating = null"></app-product-rating-details>
+            </div>
+          </td>
+        </ng-container>
 
-<mat-paginator
-  showFirstLastButtons
-  hidePageSize="true"
-  pageSize="30"
-></mat-paginator>
+        <tr mat-header-row *matHeaderRowDef="columns"></tr>
+        <tr mat-row *matRowDef="let r; columns: columns" class="enc-row" [class.is-expanded]="expandedRating === r" (click)="expandedRating = expandedRating === r ? null : r"></tr>
+        <tr mat-row *matRowDef="let r; columns: ['detail']" class="enc-detail-row" [class.is-expanded]="expandedRating === r"></tr>
+      </table>
+    </div>
+    <enc-empty *ngIf="total === 0" title="Ainda não há avaliações" text="Quando os clientes avaliarem este produto, aparecem aqui."></enc-empty>
+    <mat-paginator [hidden]="total <= 20" showFirstLastButtons [hidePageSize]="true" [pageSize]="20" aria-label="Páginas de avaliações"></mat-paginator>
+  </section>
+</div>

@@ -111,6 +111,24 @@ export class ProductDetailsComponent implements OnInit {
     });
   }
 
+  invalid(name: string): boolean {
+    const c = this.editForm.get(name)!;
+    return c.invalid && (c.touched || c.dirty);
+  }
+
+  setVisible(visible: boolean) {
+    this.editForm.controls.visible.setValue(visible ? 'true' : 'false');
+    this.editForm.controls.visible.markAsDirty();
+  }
+
+  /** Margem sobre o preço de venda, em %. */
+  margin(): number | null {
+    const buy = Number(this.editForm.value.purchasePrice);
+    const sell = Number(this.editForm.value.price);
+    if (!buy || !sell) return null;
+    return ((sell - buy) / sell) * 100;
+  }
+
   async save() {
     if (!this.product) {
       return;
@@ -135,25 +153,24 @@ export class ProductDetailsComponent implements OnInit {
     );
     await this.photosInput.save();
     await this.editForm.markAsPristine();
-    this.snackBar.open('Product Updated', '', { duration: 2000 });
+    this.snackBar.open('Produto guardado', '', { duration: 2000 });
   }
 
   delete() {
     const dialogRef = this.dialog.open(ConfirmDialogComponent, {
       data: {
-        title: 'Delete product',
-        message: 'Are you sure you want to delete this product?',
-        confirmButton: 'Delete',
+        title: 'Eliminar produto',
+        message: `Eliminar "${this.product?.name}"? Esta ação não se pode desfazer.`,
+        confirmButton: 'Eliminar',
       },
     });
-
-    this.snackBar.open('Product Deleted', '', { duration: 2000 });
 
     dialogRef.afterClosed().subscribe(async (result) => {
       if (result && this.product) {
         this.store.dispatch(
           ProductsActions.deleteProduct({ id: this.product.id }),
         );
+        this.snackBar.open('Produto eliminado', '', { duration: 2000 });
         await this.router.navigate(['/catalog/products']);
       }
     });

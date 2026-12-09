@@ -1,38 +1,21 @@
-<mat-list-item role="listitem" class="attribute-item" *ngIf="attribute">
-  <span class="mat-body-strong"
-    >{{ attribute.type.name }} ({{ attribute.type.valueType }}):</span
-  >
-  <mat-form-field appearance="outline">
-    <mat-label> Value </mat-label>
-    <input
-      matInput
-      type="text"
-      [formControl]="value"
-      *ngIf="valueType === 'string'"
-      (change)="onChange()"
-    />
-    <input
-      matInput
-      type="number"
-      [formControl]="value"
-      *ngIf="valueType === 'number'"
-      (change)="onChange()"
-    />
-    <input
-      matInput
-      type="color"
-      [formControl]="value"
-      *ngIf="valueType === 'color'"
-      (change)="onChange()"
-    />
-    <mat-select
-      [formControl]="value"
-      *ngIf="valueType === 'boolean'"
-      (selectionChange)="onChange()"
-    >
-      <mat-option value="true">True</mat-option>
-      <mat-option value="false">False</mat-option>
-    </mat-select>
-  </mat-form-field>
-  <button mat-button color="warn" (click)="onDelete()">Delete</button>
-</mat-list-item>
+<div class="attr-row" *ngIf="attribute">
+  <label class="attr-name" [for]="'attr-' + attribute.id">
+    {{ attribute.type.name }}
+    <span class="enc-cell-sub">{{ typeLabel(valueType) }}</span>
+  </label>
+  <div class="enc-field attr-value">
+    <input [id]="'attr-' + attribute.id" type="text" [formControl]="value" *ngIf="valueType === 'string'" (change)="onChange()" />
+    <input [id]="'attr-' + attribute.id" type="number" [formControl]="value" *ngIf="valueType === 'number'" (change)="onChange()" />
+    <span class="attr-color" *ngIf="valueType === 'color'">
+      <input [id]="'attr-' + attribute.id" type="color" [formControl]="value" (change)="onChange()" />
+      <code>{{ value.value }}</code>
+    </span>
+    <select [id]="'attr-' + attribute.id" [formControl]="value" *ngIf="valueType === 'boolean'" (change)="onChange()">
+      <option value="true">Sim</option>
+      <option value="false">Não</option>
+    </select>
+  </div>
+  <button type="button" class="enc-btn enc-btn-sm enc-btn-danger" (click)="onDelete()" [attr.aria-label]="'Remover atributo ' + attribute.type.name">
+    <mat-icon fontSet="material-icons-outlined">delete</mat-icon>
+  </button>
+</div>

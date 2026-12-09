@@ -23,6 +23,10 @@ const GENERIC_STATUS: Record<string, { label: string; tone: StatusTone }> = {
   failed: { label: 'Falhou', tone: 'cancelled' },
   cancelled: { label: 'Cancelado', tone: 'cancelled' },
   refunded: { label: 'Reembolsado', tone: 'refunded' },
+  visible: { label: 'Visível', tone: 'paid' },
+  hidden: { label: 'Oculto', tone: 'neutral' },
+  active: { label: 'Ativo', tone: 'paid' },
+  inactive: { label: 'Inativo', tone: 'neutral' },
 };
 
 export function orderStatus(status: string | null | undefined) {

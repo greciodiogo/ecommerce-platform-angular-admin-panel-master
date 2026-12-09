@@ -71,9 +71,26 @@ export class ProductAttributesAddFormComponent implements OnInit {
     }
   }
 
+  typeLabel(t: string): string {
+    return { string: 'Texto', number: 'Número', color: 'Cor', boolean: 'Sim/Não' }[t] || t;
+  }
+
+  /** Select nativo: -1 abre o diálogo para criar um tipo novo. */
+  async onTypeSelect(select: HTMLSelectElement) {
+    const id = Number(select.value);
+    if (id === -1) {
+      select.value = String(this.type.value || 0);
+      this.createType();
+      return;
+    }
+    this.type.setValue(id);
+    await this.newTypeChange();
+  }
+
   save() {
     const typeId = this.type.value;
     const value = this.value.value.toString();
     this.add.emit({ typeId, value, id: -1 });
+    this.value.reset('');
   }
 }

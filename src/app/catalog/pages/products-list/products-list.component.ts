@@ -39,15 +39,20 @@ export class ProductsListComponent implements OnInit, AfterViewInit, OnDestroy {
   private subscription!: Subscription;
 
   filterForm: FormGroup;
-  displayedColumns: string[] = [
-    'id',
-    'photo',
-    'name',
-    'purchasePrice',
-    'price',
-    'stock',
-    'visible',
+  displayedColumns: string[] = ['expand', 'name', 'purchasePrice', 'stock', 'visible', 'actions'];
+
+  readonly tabs: { value: string; label: string }[] = [
+    { value: '', label: 'Todos' },
+    { value: 'visible', label: 'Visíveis' },
+    { value: 'hidden', label: 'Ocultos' },
+    { value: 'nostock', label: 'Sem stock' },
   ];
+  tab = '';
+  search = '';
+  counts: Record<string, number> = {};
+  expandedId: number | null = null;
+  showFilters = false;
+  role: string | null = null;
 
   constructor(
     public configService: FnService,
@@ -71,32 +76,39 @@ export class ProductsListComponent implements OnInit, AfterViewInit, OnDestroy {
       this.store.dispatch(ProductsActions.loadProducts({ filters: {} }));
     }
 
+    this.dataSource.filterPredicate = (p, filter) => {
+      const { tab, q } = JSON.parse(filter) as { tab: string; q: string };
+      if (tab === 'visible' && !p.visible) return false;
+      if (tab === 'hidden' && p.visible) return false;
+      if (tab === 'nostock' && (p.stock ?? 0) > 0) return false;
+      if (!q) return true;
+      return [String(p.id), p.name, p.name_en, p.shop?.shopName].filter(Boolean).join(' ').toLowerCase().includes(q);
+    };
+    this.dataSource.sortingDataAccessor = (p, col) => {
+      switch (col) {
+        case 'name': return (p.name || '').toLowerCase();
+        case 'shop': return (p.shop?.shopName || '').toLowerCase();
+        case 'visible': return p.visible ? 1 : 0;
+        default: return (p as any)[col] ?? '';
+      }
+    };
+
     this.subscription = this.products$.subscribe((products) => {
       this.dataSource.data = products;
+      const counts: Record<string, number> = { '': products.length, visible: 0, hidden: 0, nostock: 0 };
+      products.forEach((p) => {
+        counts[p.visible ? 'visible' : 'hidden']++;
+        if ((p.stock ?? 0) <= 0) counts['nostock']++;
+      });
+      this.counts = counts;
     });
 
     this.role$.subscribe((role) => {
-      if (role === 'admin' || role === 'manager') {
-        this.displayedColumns = [
-          'id',
-          'photo',
-          'shop',
-          'name',
-          'purchasePrice',
-          'price',
-          'stock',
-          'visible',
-        ];
-      } else {
-        this.displayedColumns = [
-          'id',
-          'photo',
-          'name',
-          'purchasePrice',
-          'stock',
-          'visible',
-        ];
-      }
+      this.role = role;
+      this.displayedColumns =
+        role === 'admin' || role === 'manager'
+          ? ['expand', 'name', 'shop', 'purchasePrice', 'price', 'stock', 'visible', 'actions']
+          : ['expand', 'name', 'purchasePrice', 'stock', 'visible', 'actions'];
     });
   }
 
@@ -119,7 +131,44 @@ export class ProductsListComponent implements OnInit, AfterViewInit, OnDestroy {
     this.store.dispatch(ProductsActions.loadProducts({ filters: cleanFilters }));
   }
 
-  onRowClick(product: Product) {
+  setTab(tab: string) {
+    this.tab = tab;
+    this.refilter();
+  }
+
+  onSearch(q: string) {
+    this.search = q;
+    this.refilter();
+  }
+
+  private refilter() {
+    this.dataSource.filter = JSON.stringify({ tab: this.tab, q: this.search.trim().toLowerCase() });
+    this.expandedId = null;
+    this.paginator?.firstPage();
+  }
+
+  toggle(product: Product, event?: Event) {
+    event?.stopPropagation();
+    this.expandedId = this.expandedId === product.id ? null : product.id;
+  }
+
+  clearFilters() {
+    this.filterForm.reset({ id: '', name: '', shopName: this.shopName || '', withVisible: null });
+    this.applyFilters();
+  }
+
+  margin(p: Product): number | null {
+    if (!p.price || !p.purchasePrice) return null;
+    return ((p.price - p.purchasePrice) / p.price) * 100;
+  }
+
+  unitLabel(unit: string): string {
+    const map: Record<string, string> = { unidade: 'Unidade', kg: 'kg', g: 'g', mg: 'mg', litro: 'Litro', ml: 'ml', pacote: 'Pacote', caixa: 'Caixa', duzia: 'Dúzia', metro: 'Metro', cm: 'cm' };
+    return map[unit] || unit || 'Unidade';
+  }
+
+  onRowClick(product: Product, event?: Event) {
+    event?.stopPropagation();
     this.router.navigate(['/catalog/products', product.id]);
   }
 }

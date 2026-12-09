@@ -78,6 +78,16 @@ export class CreateProductFormComponent {
   constructor(private store: Store, private router: Router, private snackBar: MatSnackBar,
   ) {}
 
+  invalid(name: string): boolean {
+    const c = this.addForm.get(name)!;
+    return c.invalid && (c.touched || c.dirty);
+  }
+
+  setVisible(visible: boolean) {
+    this.addForm.controls.visible.setValue(visible ? 'true' : 'false');
+    this.addForm.controls.visible.markAsDirty();
+  }
+
   async save() {
     this.store.dispatch(
       ProductsActions.addProduct({
@@ -96,7 +106,7 @@ export class CreateProductFormComponent {
           await this.savePhotos(value);
         }
       });
-      this.snackBar.open('Product Created', '', { duration: 2000 });
+      this.snackBar.open('Produto criado', '', { duration: 2000 });
       this.addForm.reset()
   }
 

@@ -28,6 +28,7 @@ import { RouterModule } from '@angular/router';
 import { EncStatusComponent } from './ui/enc-status.component';
 import { EncPageHeaderComponent } from './ui/enc-page-header.component';
 import { EncEmptyComponent } from './ui/enc-empty.component';
+import { EncDropzoneComponent } from './ui/enc-dropzone.component';
 
 @NgModule({
   declarations: [
@@ -48,6 +49,7 @@ import { EncEmptyComponent } from './ui/enc-empty.component';
     EncStatusComponent,
     EncPageHeaderComponent,
     EncEmptyComponent,
+    EncDropzoneComponent,
   ],
   imports: [
     RouterModule,
@@ -80,6 +82,7 @@ import { EncEmptyComponent } from './ui/enc-empty.component';
     EncStatusComponent,
     EncPageHeaderComponent,
     EncEmptyComponent,
+    EncDropzoneComponent,
     MatChipsModule,
     MatAutocompleteModule,
     MatInputModule,

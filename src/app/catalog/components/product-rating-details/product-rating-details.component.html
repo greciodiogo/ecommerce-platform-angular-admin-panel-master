@@ -1,30 +1,26 @@
-<div>
-  <div class="rating-data">
+<div class="enc-detail-inner">
+  <div class="enc-detail-grid">
     <div>
-      <span>Rating: </span>
-      <app-rating-stars [rating]="rating.rating"></app-rating-stars>
-      <p>({{ rating.rating }} / 5)</p>
+      <span class="enc-label">Nota</span>
+      <span>{{ rating.rating }} de 5</span>
     </div>
     <div>
-      <span>By: </span>
-      <p>{{ rating.user.email }} (#{{ rating.user.id }})</p>
+      <span class="enc-label">Cliente</span>
+      <span>{{ rating.user?.email }} <span class="enc-cell-sub">#{{ rating.user?.id }}</span></span>
     </div>
     <div>
-      <span>Created: </span>
-      <p>{{ rating.created | date : 'd MMM yyyy, HH:mm:ss' }}</p>
+      <span class="enc-label">Data</span>
+      <span>{{ rating.created | date: 'dd/MM/yyyy, HH:mm' }}</span>
     </div>
-    <div>
-      <span>Comment: </span>
-      <p>{{ rating.comment }}</p>
+    <div class="rd-comment">
+      <span class="enc-label">Comentário</span>
+      <span>{{ rating.comment || 'Sem comentário.' }}</span>
     </div>
   </div>
-  <div class="rating-actions">
-    <button mat-button color="primary" (click)="cancel.emit()" type="button">
-      Cancel
-    </button>
-    <div class="rating-actions-spacer"></div>
-    <button mat-flat-button color="warn" (click)="delete()" type="button">
-      Delete
+  <div class="enc-detail-actions">
+    <button type="button" class="enc-btn" (click)="cancel.emit()">Fechar</button>
+    <button type="button" class="enc-btn enc-btn-danger" (click)="delete()">
+      <mat-icon fontSet="material-icons-outlined">delete</mat-icon>Eliminar avaliação
     </button>
   </div>
 </div>
