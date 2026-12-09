@@ -10,7 +10,7 @@ import { describeLog, LogDescription } from '../../log-describe';
 import { OperationsActions } from '../../store/actions';
 import { selectLogsList } from '../../store/selectors/logs.selectors';
 
-type Log = OperationLog & { userName?: string; _d?: LogDescription };
+type Log = OperationLog & { userName?: string };
 
 @Component({
   selector: 'app-logs-list',
@@ -57,10 +57,9 @@ export class LogsListComponent implements OnInit, AfterViewInit, OnDestroy {
     };
     this.sub = this.store.select(selectLogsList).subscribe((logs) => {
       const list = (logs || []) as Log[];
-      list.forEach((l) => (l._d = describeLog(l)));
       this.dataSource.data = list;
       this.applyFilters();
-      this.systemCount = list.filter((l) => l._d!.system).length;
+      this.systemCount = list.filter((l) => this.desc(l).system).length;
       this.users = [...new Set(list.map((l) => this.userOf(l)))].sort();
       this.entities = [...new Set(list.map((l) => l.entity).filter(Boolean))].sort();
       if (list.length) this.loading = false;
@@ -106,8 +105,16 @@ export class LogsListComponent implements OnInit, AfterViewInit, OnDestroy {
     return entityLabel(e);
   }
 
+  /** Cache das frases (os objetos do store são imutáveis: não se pode escrever neles). */
+  private descCache = new WeakMap<Log, LogDescription>();
+
   desc(l: Log): LogDescription {
-    return (l._d ??= describeLog(l));
+    let d = this.descCache.get(l);
+    if (!d) {
+      d = describeLog(l);
+      this.descCache.set(l, d);
+    }
+    return d;
   }
 
   /** Campos alterados (body do pedido), sem os segredos já tapados pela API. */
