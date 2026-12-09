@@ -32,13 +32,16 @@
   --enc-accent: #ffb81c;
   --enc-on-accent: #3d2b00;
   --enc-accent-soft: #fff4dc;
+  /* Versão mais escura do destaque para ícones/texto sobre branco (contraste) */
+  --enc-accent-strong: #b37d00;
   --enc-chart: #ffb81c;
 }
 
 body[data-role='manager'] {
   --enc-accent: #1d2430;
   --enc-on-accent: #ffffff;
-  --enc-accent-soft: #f2f4f7;
+  --enc-accent-soft: #eaecf0;
+  --enc-accent-strong: #1d2430;
   --enc-chart: #206bc4;
 }
 
@@ -46,6 +49,7 @@ body[data-role='sales'] {
   --enc-accent: #0b7285;
   --enc-on-accent: #ffffff;
   --enc-accent-soft: #e3f6f8;
+  --enc-accent-strong: #0b7285;
   --enc-chart: #0b7285;
 }
 
@@ -888,4 +892,18 @@ table.enc-table {
   &.is-manager::before { background: #1d2430; }
   &.is-sales::before { background: #0b7285; }
   &.is-disabled { color: var(--enc-muted); }
+}
+
+/* Barra de progresso do Material na cor do tema do perfil */
+.mat-mdc-progress-bar {
+  --mdc-linear-progress-active-indicator-color: var(--enc-accent);
+  --mdc-linear-progress-track-color: var(--enc-accent-soft);
+
+  .mdc-linear-progress__bar-inner {
+    border-color: var(--enc-accent) !important;
+  }
+
+  .mdc-linear-progress__buffer-bar {
+    background-color: var(--enc-accent-soft) !important;
+  }
 }

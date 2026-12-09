@@ -17,9 +17,9 @@
         </div>
         <div class="enc-field is-full" [class.is-invalid]="invalid('description')">
           <label for="pf-desc">Descrição<span class="enc-req">*</span></label>
-          <textarea id="pf-desc" formControlName="description" rows="3" maxlength="300" required></textarea>
+          <textarea id="pf-desc" formControlName="description" rows="4" maxlength="450" required></textarea>
           <span class="enc-error" *ngIf="invalid('description')">Indica uma descrição curta.</span>
-          <span class="enc-hint" *ngIf="!invalid('description')">{{ form.value.description?.length || 0 }}/300</span>
+          <span class="enc-hint" *ngIf="!invalid('description')">{{ form.value.description?.length || 0 }}/450</span>
         </div>
       </div>
     </section>

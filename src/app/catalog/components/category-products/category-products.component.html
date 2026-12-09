@@ -18,11 +18,13 @@
       <a class="cp-photo" [routerLink]="['/catalog/products', p.id]" [attr.aria-label]="'Abrir ' + p.name">
         <app-product-photo [product]="p"></app-product-photo>
       </a>
+      <span class="enc-status is-neutral cp-hidden" *ngIf="p.visible === false">Oculto</span>
       <div class="cp-info">
-        <a class="cp-name" [routerLink]="['/catalog/products', p.id]">{{ p.name }}</a>
-        <span class="enc-cell-sub">{{ p.price | formatCurrency }}<ng-container *ngIf="p.visible === false"> · oculto</ng-container></span>
+        <a class="cp-name" [routerLink]="['/catalog/products', p.id]" [title]="p.name">{{ p.name }}</a>
+        <span class="cp-shop" *ngIf="p.shop?.shopName">{{ p.shop?.shopName }}</span>
+        <span class="cp-price">{{ p.price | formatCurrency }}</span>
       </div>
-      <button type="button" class="enc-photo-remove" (click)="deleteProduct(p)" [attr.aria-label]="'Tirar ' + p.name + ' da lista'">
+      <button type="button" class="cp-remove" (click)="deleteProduct(p)" [attr.aria-label]="'Tirar ' + p.name + ' da lista'" title="Tirar da lista">
         <mat-icon fontSet="material-icons-outlined">close</mat-icon>
       </button>
     </div>

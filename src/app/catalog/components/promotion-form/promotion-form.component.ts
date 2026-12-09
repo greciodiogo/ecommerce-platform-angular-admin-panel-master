@@ -50,7 +50,7 @@ export class PromotionFormComponent implements OnInit, OnChanges {
     {
       name: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.maxLength(60)] }),
       slug: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.pattern(/^[a-z0-9]+(-[a-z0-9]+)*$/)] }),
-      description: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.maxLength(300)] }),
+      description: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.maxLength(450)] }),
       discount: new FormControl<number>(10, { nonNullable: true, validators: [Validators.required, Validators.min(1), Validators.max(90)] }),
       startDate: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
       endDate: new FormControl('', { nonNullable: true, validators: [Validators.required] }),

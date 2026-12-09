@@ -6,15 +6,17 @@ import { Store } from '@ngrx/store';
   name: 'formatCurrency',
 })
 export class FormatCurrencyPipe implements PipeTransform {
-  formatter = new Intl.NumberFormat('en-US', {
+  /** Formato angolano: "1 480,00 Kz" (antes "AOA 1,480.00"). */
+  formatter = new Intl.NumberFormat('pt-AO', {
     style: 'currency',
-    currency: 'USD',
+    currency: 'AOA',
   });
 
   constructor(private store: Store) {
     // eslint-disable-next-line @ngrx/no-store-subscription
     this.store.select(selectSettingByName('Currency')).subscribe((currency) => {
-      this.formatter = new Intl.NumberFormat('en-US', {
+      if (!currency) return;
+      this.formatter = new Intl.NumberFormat('pt-AO', {
         style: 'currency',
         currency,
       });
