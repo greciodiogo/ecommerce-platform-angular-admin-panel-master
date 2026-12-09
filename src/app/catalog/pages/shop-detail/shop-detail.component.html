@@ -2,25 +2,31 @@
   <div class="enc-form-grid">
     <div class="enc-field is-full" [class.is-invalid]="invalid('shopName')">
       <label for="sd-name">Nome da loja<span class="enc-req">*</span></label>
-      <input id="sd-name" type="text" formControlName="shopName" required />
-      <span class="enc-error" *ngIf="invalid('shopName')">Mínimo 4 caracteres.</span>
+      <input id="sd-name" type="text" formControlName="shopName" maxlength="60" required />
+      <span class="enc-error" *ngIf="invalid('shopName')">Entre 4 e 60 caracteres.</span>
     </div>
     <div class="enc-field" [class.is-invalid]="invalid('nif')">
       <label for="sd-nif">NIF<span class="enc-req">*</span></label>
-      <input id="sd-nif" type="text" formControlName="nif" required />
-      <span class="enc-error" *ngIf="invalid('nif')">Indica o NIF.</span>
+      <input id="sd-nif" type="text" formControlName="nif" maxlength="13" required />
+      <span class="enc-error" *ngIf="invalid('nif')">Até 13 caracteres, só letras e números.</span>
     </div>
-    <div class="enc-field">
-      <label for="sd-alvara">Alvará</label>
-      <input id="sd-alvara" type="text" formControlName="alvara" />
+    <div class="enc-field" [class.is-invalid]="invalid('alvara')">
+      <label for="sd-alvara">Alvará<span class="enc-req">*</span></label>
+      <input id="sd-alvara" type="text" formControlName="alvara" maxlength="30" required />
+      <span class="enc-error" *ngIf="invalid('alvara')">Indica o número do alvará.</span>
     </div>
-    <div class="enc-field">
-      <label for="sd-phone">Telefone</label>
-      <input id="sd-phone" type="tel" formControlName="contactPhone" />
+    <div class="enc-field" [class.is-invalid]="invalid('contactPhone')">
+      <label for="sd-phone">Telefone<span class="enc-req">*</span></label>
+      <div class="enc-input-group">
+        <span class="enc-addon">+244</span>
+        <input id="sd-phone" type="tel" inputmode="numeric" formControlName="contactPhone" maxlength="12" (input)="onPhoneInput($any($event.target))" required />
+      </div>
+      <span class="enc-error" *ngIf="invalid('contactPhone')">9 dígitos, a começar por 9 (móvel) ou 2 (fixo).</span>
     </div>
-    <div class="enc-field">
+    <div class="enc-field" [class.is-invalid]="invalid('address')">
       <label for="sd-address">Morada</label>
-      <input id="sd-address" type="text" formControlName="address" />
+      <input id="sd-address" type="text" formControlName="address" maxlength="25" />
+      <span class="enc-hint">{{ editForm.value.address?.length || 0 }}/25</span>
     </div>
   </div>
   <div class="sd-actions">

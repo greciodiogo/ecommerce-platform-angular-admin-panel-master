@@ -30,6 +30,8 @@ export class ProductsListComponent implements OnInit, AfterViewInit, OnDestroy {
   @ViewChild(MatPaginator) paginator!: MatPaginator;
 
   @Input() shopName?: string;
+  /** Quando embutida numa loja: mostra só os produtos desta loja (evita ver os da loja anterior enquanto carrega). */
+  @Input() shopId?: number | null;
   @Input() isHide?: boolean = false;
 
   products$ = this.store.select(selectProductsList);
@@ -93,7 +95,8 @@ export class ProductsListComponent implements OnInit, AfterViewInit, OnDestroy {
       }
     };
 
-    this.subscription = this.products$.subscribe((products) => {
+    this.subscription = this.products$.subscribe((all) => {
+      const products = this.shopId ? all.filter((p: any) => (p.shop?.id ?? p.shopId) === this.shopId) : all;
       this.dataSource.data = products;
       const counts: Record<string, number> = { '': products.length, visible: 0, hidden: 0, nostock: 0 };
       products.forEach((p) => {

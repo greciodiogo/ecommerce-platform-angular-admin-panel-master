@@ -7,24 +7,32 @@
     <div class="enc-form-grid">
       <div class="enc-field is-full" [class.is-invalid]="invalid('shopName')">
         <label for="cs-name">Nome da loja<span class="enc-req">*</span></label>
-        <input id="cs-name" type="text" formControlName="shopName" required />
-        <span class="enc-error" *ngIf="invalid('shopName')">Mínimo 4 caracteres.</span>
+        <input id="cs-name" type="text" formControlName="shopName" maxlength="60" required />
+        <span class="enc-error" *ngIf="invalid('shopName')">Entre 4 e 60 caracteres.</span>
       </div>
-      <div class="enc-field">
-        <label for="cs-nif">NIF</label>
-        <input id="cs-nif" type="text" formControlName="nif" />
+      <div class="enc-field" [class.is-invalid]="invalid('nif')">
+        <label for="cs-nif">NIF<span class="enc-req">*</span></label>
+        <input id="cs-nif" type="text" formControlName="nif" maxlength="13" required />
+        <span class="enc-error" *ngIf="invalid('nif')">Até 13 caracteres, só letras e números.</span>
+        <span class="enc-hint" *ngIf="!invalid('nif')">{{ addForm.value.nif?.length || 0 }}/13</span>
       </div>
-      <div class="enc-field">
-        <label for="cs-alvara">Alvará</label>
-        <input id="cs-alvara" type="text" formControlName="alvara" />
+      <div class="enc-field" [class.is-invalid]="invalid('alvara')">
+        <label for="cs-alvara">Alvará<span class="enc-req">*</span></label>
+        <input id="cs-alvara" type="text" formControlName="alvara" maxlength="30" required />
+        <span class="enc-error" *ngIf="invalid('alvara')">Indica o número do alvará.</span>
       </div>
-      <div class="enc-field">
-        <label for="cs-phone">Telefone</label>
-        <input id="cs-phone" type="tel" formControlName="contactPhone" placeholder="+244 9XX XXX XXX" />
+      <div class="enc-field" [class.is-invalid]="invalid('contactPhone')">
+        <label for="cs-phone">Telefone<span class="enc-req">*</span></label>
+        <div class="enc-input-group">
+          <span class="enc-addon">+244</span>
+          <input id="cs-phone" type="tel" inputmode="numeric" formControlName="contactPhone" maxlength="12" placeholder="923456789" (input)="onPhoneInput($any($event.target))" required />
+        </div>
+        <span class="enc-error" *ngIf="invalid('contactPhone')">9 dígitos, a começar por 9 (móvel) ou 2 (fixo).</span>
       </div>
-      <div class="enc-field">
+      <div class="enc-field" [class.is-invalid]="invalid('address')">
         <label for="cs-address">Morada</label>
-        <input id="cs-address" type="text" formControlName="address" />
+        <input id="cs-address" type="text" formControlName="address" maxlength="25" />
+        <span class="enc-hint">{{ addForm.value.address?.length || 0 }}/25</span>
       </div>
     </div>
 

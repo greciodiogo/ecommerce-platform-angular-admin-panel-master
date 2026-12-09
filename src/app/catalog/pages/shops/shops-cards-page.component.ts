@@ -2,9 +2,9 @@ import { Component, OnDestroy, OnInit } from '@angular/core';
 import { MatDialog } from '@angular/material/dialog';
 import { Router } from '@angular/router';
 import { Store } from '@ngrx/store';
-import { Subscription } from 'rxjs';
+import { combineLatest, Subscription } from 'rxjs';
 import { Shop } from 'src/app/core/api';
-import { selectShopsList, ShopsActions } from '../../store';
+import { ProductsActions, selectProductsList, selectShopsList, ShopsActions } from '../../store';
 import { CreateShopFormComponent } from '../create-shop-form/create-shop-form.component';
 
 @Component({
@@ -17,17 +17,26 @@ export class ShopsCardsPageComponent implements OnInit, OnDestroy {
   filtered: Shop[] = [];
   search = '';
   loaded = false;
+  /** Nº de produtos por loja (products.shopId); shop.products são outra coisa (shop_items). */
+  private counts = new Map<number, number>();
   private sub?: Subscription;
 
   constructor(private dialog: MatDialog, private store: Store, private router: Router) {}
 
   ngOnInit(): void {
-    this.sub = this.store.select(selectShopsList).subscribe((shops) => {
+    this.sub = combineLatest([this.store.select(selectShopsList), this.store.select(selectProductsList)]).subscribe(([shops, products]) => {
+      const counts = new Map<number, number>();
+      (products || []).forEach((p: any) => {
+        const id = p.shop?.id ?? p.shopId;
+        if (id) counts.set(id, (counts.get(id) || 0) + 1);
+      });
+      this.counts = counts;
       this.shops = [...(shops || [])].sort((a, b) => (a.shopName || '').localeCompare(b.shopName || ''));
       this.applySearch();
       if (shops?.length) this.loaded = true;
     });
     this.store.dispatch(ShopsActions.loadShops());
+    this.store.dispatch(ProductsActions.loadProducts({ filters: {} }));
     setTimeout(() => (this.loaded = true), 6000);
   }
 
@@ -43,7 +52,7 @@ export class ShopsCardsPageComponent implements OnInit, OnDestroy {
   }
 
   productsCount(s: Shop): number {
-    return (s.products || []).length;
+    return this.counts.get(s.id) ?? 0;
   }
 
   initials(s: Shop): string {
