@@ -37,11 +37,28 @@ function fmt(k: string, v: unknown): string {
   return s.length > 60 ? s.slice(0, 57) + '…' : s;
 }
 
-function changesOf(body: any): { label: string; value: string }[] {
+/** Igualdade "de negócio" (ex.: 5 e "5.00", datas com e sem hora). */
+function same(k: string, a: unknown, b: unknown): boolean {
+  if (a === b) return true;
+  if (a === null || a === undefined || b === null || b === undefined) return false;
+  if (!isNaN(Number(a)) && !isNaN(Number(b)) && typeof a !== 'boolean' && typeof b !== 'boolean') return Number(a) === Number(b);
+  if (k.endsWith('Date')) return String(a).slice(0, 10) === String(b).slice(0, 10);
+  return JSON.stringify(a) === JSON.stringify(b);
+}
+
+/**
+ * Campos enviados. Com details.before (API nova) mostra "antes → depois" e
+ * esconde os campos que não mudaram de facto.
+ */
+function changesOf(body: any, before?: any): { label: string; value: string }[] {
   if (!body || typeof body !== 'object') return [];
   return Object.entries(body)
     .filter(([k, v]) => v !== '***' && k !== 'password' && !(typeof v === 'object' && v !== null && !Array.isArray(v)))
-    .map(([k, v]) => ({ label: FIELD_LABELS[k] ?? k, value: fmt(k, v) }));
+    .filter(([k, v]) => !(before && k in before && same(k, before[k], v)))
+    .map(([k, v]) => ({
+      label: FIELD_LABELS[k] ?? k,
+      value: before && k in before ? `${fmt(k, before[k])} → ${fmt(k, v)}` : fmt(k, v),
+    }));
 }
 
 const q = (s: unknown) => (s ? `«${String(s).trim()}»` : '');
@@ -51,9 +68,11 @@ export function describeLog(l: { action: string; entity: string; entityId?: stri
   const a = (l.action || '').toLowerCase();
   const e = (l.entity || '').toLowerCase();
   const body = l.details?.body ?? {};
-  const r = l.details?.result ?? {};
+  const before = l.details?.before;
+  // Na eliminação o resultado não traz o nome: usa o resumo guardado antes de apagar.
+  const r = { ...(before ?? {}), ...(typeof l.details?.result === 'object' && l.details?.result ? l.details.result : {}) };
   const id = l.entityId ? `#${l.entityId}` : '';
-  const changes = changesOf(body);
+  const changes = changesOf(body, before);
   const verb = a === 'create' ? 'Criou' : a === 'update' ? 'Alterou' : a === 'delete' ? 'Apagou' : a;
   const list = changes.map((c) => `${c.label} → ${c.value}`).join(', ');
   const withChanges = (base: string) => (a === 'update' && list ? `${base}: ${list}` : base);
@@ -71,7 +90,8 @@ export function describeLog(l: { action: string; entity: string; entityId?: stri
       const num = r.order_number || id;
       if (a === 'create') return { text: `Criou a encomenda ${num}${r.fullName ? ' para ' + r.fullName : ''}`, system: false, changes: [] };
       if (a === 'update' && body.status && Object.keys(body).length === 1) {
-        return { text: `Mudou a encomenda ${num} para «${orderStatus(body.status).label}»`, system: false, changes };
+        const from = before?.status && before.status !== body.status ? ` de «${orderStatus(before.status).label}»` : '';
+        return { text: `Mudou a encomenda ${num}${from} para «${orderStatus(body.status).label}»`, system: false, changes };
       }
       return { text: withChanges(`${verb} a encomenda ${num}`), system: false, changes };
     }
@@ -87,7 +107,8 @@ export function describeLog(l: { action: string; entity: string; entityId?: stri
     case 'users': {
       const who = r.email || body.email || id;
       if (a === 'update' && body.role && Object.keys(body).every((k) => ['role', 'email', 'firstName', 'lastName'].includes(k))) {
-        return { text: `Alterou o utilizador ${who}: perfil → ${ROLE_PT[body.role] ?? body.role}`, system: false, changes };
+        const roleChange = before?.role && before.role !== body.role ? `${ROLE_PT[before.role] ?? before.role} → ` : '';
+        return { text: `Alterou o utilizador ${who}: perfil ${roleChange}${ROLE_PT[body.role] ?? body.role}`, system: false, changes };
       }
       return { text: withChanges(`${verb} o utilizador ${who}`), system: false, changes };
     }
