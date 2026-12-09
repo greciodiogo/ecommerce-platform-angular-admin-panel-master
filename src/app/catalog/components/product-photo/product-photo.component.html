@@ -1,3 +1,3 @@
-<img [src]="photoUrl | safeUrl" alt="product photo" *ngIf="photoUrl" />
-<mat-icon *ngIf="!photoUrl">hide_image</mat-icon>
+<img *ngIf="photoUrl" [src]="photoUrl" [alt]="product?.name || 'Foto do produto'" loading="lazy" decoding="async" />
+<mat-icon *ngIf="!photoUrl" fontSet="material-icons-outlined" aria-hidden="true">hide_image</mat-icon>
 <ng-content></ng-content>

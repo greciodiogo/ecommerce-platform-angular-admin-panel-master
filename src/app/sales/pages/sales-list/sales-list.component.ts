@@ -5,7 +5,6 @@ import { MatTableDataSource } from '@angular/material/table';
 import { Router } from '@angular/router';
 import { Store } from '@ngrx/store';
 import { Subscription } from 'rxjs';
-import { ProductsActions } from '../../../catalog/store';
 import { Order } from '../../../core/api';
 import { OrdersActions, selectSalesListWithItems, selectSalesLoaded } from '../../store';
 
@@ -38,7 +37,6 @@ export class SalesListComponent implements OnInit, AfterViewInit, OnDestroy {
   constructor(private store: Store, private router: Router) {}
 
   ngOnInit() {
-    this.store.dispatch(ProductsActions.loadProducts({}));
     this.dataSource.filterPredicate = (s, f) => {
       const { q, d, p } = JSON.parse(f) as { q: string; d: string; p: string };
       if (d && s.delivery?.method?.name !== d) return false;
