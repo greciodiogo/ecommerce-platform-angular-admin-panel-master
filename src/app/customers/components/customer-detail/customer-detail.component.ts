@@ -8,6 +8,9 @@ import { MatSnackBar } from '@angular/material/snack-bar';
 import { MatDialog } from '@angular/material/dialog';
 import { ConfirmDialogComponent } from '../../../shared/components/confirm-dialog/confirm-dialog.component';
 import { selectUserRole } from 'src/app/core/auth/store';
+import { Actions, ofType } from '@ngrx/effects';
+import { Router } from '@angular/router';
+import { take } from 'rxjs';
 
 @Component({
   selector: 'app-customer-detail',
@@ -20,6 +23,8 @@ export class CustomerDetailComponent implements OnInit {
   @Input() customer!: User;
 
   @Output() cancel = new EventEmitter<void>();
+  /** Emitido quando a API confirma a gravação. */
+  @Output() saved = new EventEmitter<void>();
 
   editForm = new FormGroup({
     email: new FormControl('', {
@@ -44,6 +49,8 @@ export class CustomerDetailComponent implements OnInit {
     private store: Store,
     private snackBar: MatSnackBar,
     private dialog: MatDialog,
+    private actions$: Actions,
+    private router: Router,
   ) {}
 
   ngOnInit() {
@@ -60,6 +67,15 @@ export class CustomerDetailComponent implements OnInit {
   }
 
   save() {
+    if (this.editForm.invalid) {
+      this.editForm.markAllAsTouched();
+      return;
+    }
+    this.actions$.pipe(ofType(UsersActions.updateUserSuccess, UsersActions.updateUserFailure), take(1)).subscribe((a) => {
+      const ok = a.type === UsersActions.updateUserSuccess.type;
+      this.snackBar.open(ok ? 'Dados do cliente guardados' : 'Não foi possível guardar', '', { duration: 2500 });
+      if (ok) this.saved.emit();
+    });
     this.store.dispatch(
       UsersActions.updateUser({
         id: this.customer.id,
@@ -71,21 +87,21 @@ export class CustomerDetailComponent implements OnInit {
         },
       }),
     );
-    this.snackBar.open('User updated', '', { duration: 2000 });
   }
 
   delete() {
     const dialogRef = this.dialog.open(ConfirmDialogComponent, {
       data: {
-        title: 'Delete customer',
-        message: 'Are you sure you want to delete this customer?',
-        confirmButton: 'Delete',
+        title: 'Eliminar conta do cliente',
+        message: `Eliminar a conta de ${this.customer.email}? A conta é apagada de vez e não se pode recuperar.`,
+        confirmButton: 'Eliminar conta',
       },
     });
     dialogRef.afterClosed().subscribe((result) => {
       if (result) {
         this.store.dispatch(UsersActions.deleteUser({ id: this.customer.id }));
-        this.snackBar.open('User deleted', '', { duration: 2000 });
+        this.snackBar.open('Conta eliminada', '', { duration: 2000 });
+        this.router.navigate(['/customers']);
       }
     });
   }

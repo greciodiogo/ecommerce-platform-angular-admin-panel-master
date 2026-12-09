@@ -1,0 +1,148 @@
+<enc-empty *ngIf="loading" title="A carregar o cliente…"></enc-empty>
+<div class="cp-error" *ngIf="error" role="alert">{{ error }} <a routerLink="/customers">Voltar aos clientes</a></div>
+
+<ng-container *ngIf="!loading && data as d">
+  <enc-page-header pretitle="Clientes" [title]="name" backLink="/customers" [subtitle]="'#' + d.user.id + ' · cliente desde ' + (d.user.registered | date: 'dd/MM/yyyy')">
+    <span encTitleExtra class="enc-status is-neutral" *ngIf="d.user.isDeleted">Conta desativada</span>
+    <a class="enc-btn" [href]="'mailto:' + d.user.email"><mat-icon fontSet="material-icons-outlined">mail</mat-icon>Email</a>
+    <a class="enc-btn" *ngIf="mainPhone" [href]="'tel:' + mainPhone"><mat-icon fontSet="material-icons-outlined">call</mat-icon>Ligar</a>
+    <button type="button" class="enc-btn enc-btn-primary" (click)="editing = !editing">
+      <mat-icon fontSet="material-icons-outlined">edit</mat-icon>{{ editing ? 'Fechar edição' : 'Editar dados' }}
+    </button>
+  </enc-page-header>
+
+  <div class="cp-note" *ngIf="!full" role="status">
+    <mat-icon fontSet="material-icons-outlined" aria-hidden="true">info</mat-icon>
+    A mostrar só os dados da conta. O histórico, as moradas e o resto aparecem quando a API nova estiver publicada neste ambiente.
+  </div>
+
+  <section class="enc-card cp-edit" *ngIf="editing">
+    <div class="enc-card-head"><h3>Editar dados do cliente</h3></div>
+    <app-customer-detail [customer]="editable" (cancel)="editing = false" (saved)="onSaved()"></app-customer-detail>
+  </section>
+
+  <div class="cp-kpis" *ngIf="full">
+    <div class="enc-card cp-kpi"><span class="enc-label">Encomendas</span><strong>{{ d.stats.ordersCount }}</strong></div>
+    <div class="enc-card cp-kpi"><span class="enc-label">Total gasto</span><strong>{{ d.stats.totalSpent | formatCurrency }}</strong><span class="enc-cell-sub">exclui canceladas</span></div>
+    <div class="enc-card cp-kpi"><span class="enc-label">Valor médio</span><strong>{{ d.stats.averageOrder | formatCurrency }}</strong></div>
+    <div class="enc-card cp-kpi"><span class="enc-label">Última compra</span><strong>{{ d.stats.lastOrderAt ? (d.stats.lastOrderAt | date: 'dd/MM/yyyy') : '—' }}</strong><span class="enc-cell-sub" *ngIf="d.stats.firstOrderAt">primeira a {{ d.stats.firstOrderAt | date: 'dd/MM/yyyy' }}</span></div>
+  </div>
+
+  <div class="cp-grid">
+    <div class="cp-main">
+      <section class="enc-card">
+        <div class="enc-card-head"><h3>Encomendas <span class="cp-count">{{ d.orders.length }}</span></h3></div>
+        <div class="enc-table-wrap" *ngIf="d.orders.length; else noOrders">
+          <table class="cp-table">
+            <thead>
+              <tr><th>Encomenda</th><th>Data</th><th>Origem</th><th>Pagamento</th><th class="num">Artigos</th><th>Estado</th><th class="num">Total</th></tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let o of d.orders">
+                <td><a class="enc-cell-strong" [routerLink]="['/sales/orders', o.id]">{{ o.orderNumber || '#' + o.id }}</a></td>
+                <td style="white-space: nowrap">{{ o.created | date: 'dd/MM/yyyy' }}</td>
+                <td>
+                  <span class="cp-source"><mat-icon fontSet="material-icons-outlined" aria-hidden="true" [style.color]="source(o.source).color">{{ source(o.source).icon }}</mat-icon>{{ source(o.source).short }}</span>
+                </td>
+                <td>{{ o.paymentMethod || '—' }}</td>
+                <td class="num">{{ o.itemsCount }}</td>
+                <td><enc-status kind="order" [status]="o.status"></enc-status></td>
+                <td class="num enc-cell-strong">{{ o.total | formatCurrency }}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <ng-template #noOrders><enc-empty title="Ainda não fez encomendas" [text]="full ? 'Quando comprar, o histórico aparece aqui.' : ''"></enc-empty></ng-template>
+      </section>
+
+      <section class="enc-card" *ngIf="full">
+        <div class="enc-card-head"><h3>Avaliações <span class="cp-count">{{ d.ratings.length }}</span></h3></div>
+        <div class="enc-card-body cp-list" *ngIf="d.ratings.length; else noRatings">
+          <div class="cp-rating" *ngFor="let r of d.ratings">
+            <div class="cp-rating-head">
+              <a [routerLink]="['/catalog/products', r.productId]" class="enc-cell-strong">{{ r.productName }}</a>
+              <app-rating-stars class="cp-stars" [rating]="r.rating"></app-rating-stars>
+              <span class="enc-cell-sub">{{ r.created | date: 'dd/MM/yyyy' }}</span>
+            </div>
+            <p *ngIf="r.comment">{{ r.comment }}</p>
+          </div>
+        </div>
+        <ng-template #noRatings><enc-empty title="Sem avaliações"></enc-empty></ng-template>
+      </section>
+    </div>
+
+    <div class="cp-side">
+      <section class="enc-card">
+        <div class="enc-card-head"><h3>Contactos</h3></div>
+        <div class="enc-card-body">
+          <div class="cp-person">
+            <span class="cp-avatar" aria-hidden="true">{{ initials }}</span>
+            <div>
+              <strong>{{ name }}</strong>
+              <span class="enc-cell-sub">{{ d.user.email }}</span>
+            </div>
+          </div>
+          <dl class="enc-dl cp-dl">
+            <dt>Telefone (perfil)</dt>
+            <dd>{{ d.user.defaultPhone || '—' }}</dd>
+            <dt>Morada (perfil)</dt>
+            <dd>{{ d.user.defaultAddress || '—' }}<ng-container *ngIf="d.user.defaultCity">, {{ d.user.defaultCity }}</ng-container></dd>
+          </dl>
+        </div>
+      </section>
+
+      <section class="enc-card" *ngIf="full">
+        <div class="enc-card-head"><h3>Telefones usados <span class="cp-count">{{ d.phones.length }}</span></h3></div>
+        <div class="enc-card-body cp-list" *ngIf="d.phones.length; else noPhones">
+          <div class="cp-item" *ngFor="let p of d.phones">
+            <a [href]="'tel:' + p.phone">{{ p.phone }}</a>
+            <span class="enc-cell-sub">{{ p.uses }} {{ p.uses === 1 ? 'encomenda' : 'encomendas' }} · último {{ p.lastUsed | date: 'dd/MM/yyyy' }}</span>
+          </div>
+        </div>
+        <ng-template #noPhones><div class="enc-card-body enc-cell-sub">Sem telefones nas encomendas.</div></ng-template>
+      </section>
+
+      <section class="enc-card" *ngIf="full">
+        <div class="enc-card-head"><h3>Moradas de entrega <span class="cp-count">{{ d.addresses.length }}</span></h3></div>
+        <div class="enc-card-body cp-list" *ngIf="d.addresses.length; else noAddr">
+          <div class="cp-item" *ngFor="let a of d.addresses">
+            <span><mat-icon fontSet="material-icons-outlined" class="cp-ico" aria-hidden="true">location_on</mat-icon>{{ a.address }}<ng-container *ngIf="a.city">, {{ a.city }}</ng-container></span>
+            <span class="enc-cell-sub">{{ a.uses }} {{ a.uses === 1 ? 'vez' : 'vezes' }} · última {{ a.lastUsed | date: 'dd/MM/yyyy' }}</span>
+          </div>
+        </div>
+        <ng-template #noAddr><div class="enc-card-body enc-cell-sub">Sem moradas nas encomendas.</div></ng-template>
+      </section>
+
+      <section class="enc-card" *ngIf="full">
+        <div class="enc-card-head"><h3>Interesse</h3></div>
+        <div class="enc-card-body cp-list">
+          <div>
+            <span class="enc-label">Lista de desejos ({{ d.wishlist.length }})</span>
+            <div class="cp-chips" *ngIf="d.wishlist.length; else emptyWish">
+              <a class="cp-chip" *ngFor="let w of d.wishlist" [routerLink]="['/catalog/products', w.id]">{{ w.name }}</a>
+            </div>
+            <ng-template #emptyWish><span class="enc-cell-sub">Vazia</span></ng-template>
+          </div>
+          <div>
+            <span class="enc-label">Carrinho atual ({{ d.cart.length }})</span>
+            <div class="cp-chips" *ngIf="d.cart.length; else emptyCart">
+              <a class="cp-chip" *ngFor="let c of d.cart" [routerLink]="['/catalog/products', c.id]">{{ c.quantity }}× {{ c.name }}</a>
+            </div>
+            <ng-template #emptyCart><span class="enc-cell-sub">Vazio</span></ng-template>
+          </div>
+        </div>
+      </section>
+
+      <section class="enc-card" *ngIf="full">
+        <div class="enc-card-head"><h3>Dispositivos</h3></div>
+        <div class="enc-card-body cp-list" *ngIf="d.devices.length; else noDev">
+          <div class="cp-item cp-device" *ngFor="let dev of d.devices">
+            <span><mat-icon fontSet="material-icons-outlined" class="cp-ico" aria-hidden="true">{{ deviceIcon(dev.deviceType) }}</mat-icon>{{ dev.deviceName || deviceLabel(dev.deviceType) }}</span>
+            <span class="enc-cell-sub">{{ deviceLabel(dev.deviceType) }} · {{ dev.isActive ? 'notificações ativas' : 'inativo' }} · {{ dev.lastSeen | date: 'dd/MM/yyyy' }}</span>
+          </div>
+        </div>
+        <ng-template #noDev><div class="enc-card-body enc-cell-sub">Nunca usou a app (sem dispositivos registados).</div></ng-template>
+      </section>
+    </div>
+  </div>
+</ng-container>
