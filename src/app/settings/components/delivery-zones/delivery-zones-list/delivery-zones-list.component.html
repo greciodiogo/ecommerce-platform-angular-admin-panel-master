@@ -1,118 +1,58 @@
-<mat-card>
-  <mat-card-header>
-    <mat-card-title>Zonas de Entrega</mat-card-title>
-    <mat-card-subtitle>Gerencie endereços e zonas com coordenadas GPS</mat-card-subtitle>
-  </mat-card-header>
+<enc-page-header pretitle="Configuração" title="Zonas de entrega" [subtitle]="totalZones + ' moradas e zonas. As zonas com GPS e raio definem a taxa quando o cliente marca o local no mapa.'">
+  <a class="enc-btn" routerLink="/settings/delivery-settings"><mat-icon fontSet="material-icons-outlined">calculate</mat-icon>Regra e simulador</a>
+  <button type="button" class="enc-btn enc-btn-primary" (click)="addZone()"><mat-icon fontSet="material-icons-outlined">add_location_alt</mat-icon>Nova zona</button>
+</enc-page-header>
 
-  <mat-card-content>
-    <!-- Filtros -->
-    <div class="filters-container">
-      <mat-form-field appearance="outline" class="search-field">
-        <mat-label>Buscar por nome</mat-label>
-        <input matInput [formControl]="searchControl" placeholder="Digite o nome...">
-        <mat-icon matPrefix>search</mat-icon>
-      </mat-form-field>
-
-      <mat-checkbox [formControl]="hasGpsFilter" class="filter-checkbox">
-        Apenas com GPS
-      </mat-checkbox>
-
-      <mat-checkbox [formControl]="isZoneFilter" class="filter-checkbox">
-        Apenas zonas ativas
-      </mat-checkbox>
-
-      <button mat-raised-button color="primary" (click)="addZone()" class="add-button">
-        <mat-icon>add</mat-icon>
-        Adicionar Zona
-      </button>
+<section class="enc-card">
+  <div class="enc-list-toolbar">
+    <div class="enc-tabs" role="group" aria-label="Filtrar">
+      <button type="button" [class.is-on]="tab === 'all'" (click)="setTab('all')">Todas</button>
+      <button type="button" [class.is-on]="tab === 'zones'" (click)="setTab('zones')">Zonas (GPS)</button>
+      <button type="button" [class.is-on]="tab === 'nogps'" (click)="setTab('nogps')">Sem GPS</button>
     </div>
+    <label class="enc-search">
+      <mat-icon fontSet="material-icons-outlined" aria-hidden="true">search</mat-icon>
+      <input type="search" placeholder="Procurar por nome" aria-label="Procurar zonas" [formControl]="searchControl" />
+    </label>
+  </div>
 
-    <!-- Loading -->
-    <div *ngIf="loading" class="loading-container">
-      <mat-spinner diameter="50"></mat-spinner>
-    </div>
+  <mat-progress-bar *ngIf="loading" mode="indeterminate"></mat-progress-bar>
 
-    <!-- Tabela -->
-    <table mat-table [dataSource]="zones" *ngIf="!loading" class="zones-table">
-      <!-- Nome -->
-      <ng-container matColumnDef="name">
-        <th mat-header-cell *matHeaderCellDef>Nome</th>
-        <td mat-cell *matCellDef="let zone">
-          <strong>{{ zone.name }}</strong>
-        </td>
-      </ng-container>
-
-      <!-- Preço -->
-      <ng-container matColumnDef="price">
-        <th mat-header-cell *matHeaderCellDef>Preço (Kz)</th>
-        <td mat-cell *matCellDef="let zone">
-          {{ zone.price | number:'1.0-0' }}
-        </td>
-      </ng-container>
-
-      <!-- GPS -->
-      <ng-container matColumnDef="gps">
-        <th mat-header-cell *matHeaderCellDef>Coordenadas GPS</th>
-        <td mat-cell *matCellDef="let zone">
-          <span *ngIf="hasGps(zone)" class="gps-coords">
-            <mat-icon class="gps-icon">location_on</mat-icon>
-            {{ getGpsDisplay(zone) }}
-          </span>
-          <span *ngIf="!hasGps(zone)" class="no-gps">
-            <mat-icon>location_off</mat-icon>
-            Sem GPS
-          </span>
-        </td>
-      </ng-container>
-
-      <!-- Raio -->
-      <ng-container matColumnDef="radius_km">
-        <th mat-header-cell *matHeaderCellDef>Raio (km)</th>
-        <td mat-cell *matCellDef="let zone">
-          {{ zone.radius_km || '-' }}
-        </td>
-      </ng-container>
-
-      <!-- Zona Ativa -->
-      <ng-container matColumnDef="is_zone">
-        <th mat-header-cell *matHeaderCellDef>Zona Ativa</th>
-        <td mat-cell *matCellDef="let zone">
-          <mat-icon *ngIf="zone.is_zone" class="active-icon">check_circle</mat-icon>
-          <mat-icon *ngIf="!zone.is_zone" class="inactive-icon">cancel</mat-icon>
-        </td>
-      </ng-container>
-
-      <!-- Ações -->
-      <ng-container matColumnDef="actions">
-        <th mat-header-cell *matHeaderCellDef>Ações</th>
-        <td mat-cell *matCellDef="let zone">
-          <button mat-icon-button color="primary" (click)="editZone(zone)" matTooltip="Editar">
-            <mat-icon>edit</mat-icon>
-          </button>
-          <button mat-icon-button color="warn" (click)="deleteZone(zone)" matTooltip="Deletar">
-            <mat-icon>delete</mat-icon>
-          </button>
-        </td>
-      </ng-container>
-
-      <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
-      <tr mat-row *matRowDef="let row; columns: displayedColumns;"></tr>
+  <div class="enc-table-wrap" [hidden]="loading">
+    <table class="zl-table">
+      <thead>
+        <tr><th>Nome</th><th class="num">Preço de entrega</th><th>GPS</th><th class="num">Raio</th><th>Tipo</th><th><span class="cdk-visually-hidden">Ações</span></th></tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let z of visibleZones">
+          <td>
+            <span class="enc-cell-strong">{{ z.name }}</span>
+            <span class="enc-status is-neutral zl-tag" *ngIf="!z.visible">Oculta</span>
+          </td>
+          <td class="num">
+            <span [class.zl-bad]="suspicious(z)">{{ z.price | formatCurrency }}</span>
+            <span class="enc-cell-sub zl-bad" *ngIf="suspicious(z)">preço suspeito</span>
+          </td>
+          <td>
+            <a *ngIf="hasGps(z); else nogps" [href]="mapLink(z)" target="_blank" rel="noopener" class="zl-gps">
+              <mat-icon fontSet="material-icons-outlined" aria-hidden="true">location_on</mat-icon>{{ getGpsDisplay(z) }}
+            </a>
+            <ng-template #nogps><span class="enc-cell-sub">Sem GPS</span></ng-template>
+          </td>
+          <td class="num">{{ z.radius_km ? (z.radius_km | number: '1.0-2') + ' km' : '—' }}</td>
+          <td>
+            <span class="enc-status" [class.is-paid]="z.is_zone" [class.is-neutral]="!z.is_zone">{{ z.is_zone ? 'Zona' : 'Morada' }}</span>
+          </td>
+          <td class="num">
+            <button type="button" class="enc-btn enc-btn-sm" (click)="editZone(z)">Editar</button>
+            <button type="button" class="enc-btn enc-btn-sm enc-btn-danger" (click)="deleteZone(z)" [attr.aria-label]="'Eliminar ' + z.name"><mat-icon fontSet="material-icons-outlined">delete</mat-icon></button>
+          </td>
+        </tr>
+      </tbody>
     </table>
+  </div>
 
-    <!-- Paginação -->
-    <mat-paginator
-      *ngIf="!loading"
-      [length]="totalZones"
-      [pageSize]="pageSize"
-      [pageSizeOptions]="[10, 20, 50, 100]"
-      (page)="onPageChange($event)"
-      showFirstLastButtons
-    ></mat-paginator>
+  <enc-empty *ngIf="!loading && !visibleZones.length" title="Nada encontrado" text="Muda o separador ou a pesquisa."></enc-empty>
 
-    <!-- Sem dados -->
-    <div *ngIf="!loading && zones.length === 0" class="no-data">
-      <mat-icon>location_off</mat-icon>
-      <p>Nenhuma zona encontrada</p>
-    </div>
-  </mat-card-content>
-</mat-card>
+  <mat-paginator [length]="totalZones" [pageSize]="pageSize" [pageSizeOptions]="[20, 50, 100]" (page)="onPageChange($event)" showFirstLastButtons aria-label="Páginas de zonas"></mat-paginator>
+</section>

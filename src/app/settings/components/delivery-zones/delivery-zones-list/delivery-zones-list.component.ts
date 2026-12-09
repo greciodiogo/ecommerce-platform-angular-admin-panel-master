@@ -1,3 +1,4 @@
+import { ConfirmDialogComponent } from '../../../../shared/components/confirm-dialog/confirm-dialog.component';
 import { Component, OnInit, ViewChild } from '@angular/core';
 import { MatDialog } from '@angular/material/dialog';
 import { MatSnackBar } from '@angular/material/snack-bar';
@@ -109,18 +110,50 @@ export class DeliveryZonesListComponent implements OnInit {
     });
   }
 
+  /** Separador ativo (filtros do servidor). */
+  tab: 'all' | 'zones' | 'nogps' = 'all';
+
+  setTab(t: 'all' | 'zones' | 'nogps') {
+    this.tab = t;
+    this.isZoneFilter.setValue(t === 'zones', { emitEvent: false });
+    this.hasGpsFilter.setValue(false, { emitEvent: false });
+    this.currentPage = 1;
+    this.loadZones();
+  }
+
+  get visibleZones(): DeliveryZone[] {
+    return this.tab === 'nogps' ? this.zones.filter((z) => !this.hasGps(z)) : this.zones;
+  }
+
+  suspicious(zone: DeliveryZone): boolean {
+    return zone.is_zone && Number(zone.price) < 100;
+  }
+
+  mapLink(zone: DeliveryZone): string {
+    return `https://www.google.com/maps?q=${zone.latitude},${zone.longitude}`;
+  }
+
   deleteZone(zone: DeliveryZone): void {
-    if (confirm(`Tem certeza que deseja deletar a zona "${zone.name}"?`)) {
+    this.dialog
+      .open(ConfirmDialogComponent, {
+        data: { title: 'Eliminar zona', message: `Eliminar «${zone.name}»? Deixa de contar para o cálculo da taxa de entrega.`, confirmButton: 'Eliminar' },
+      })
+      .afterClosed()
+      .subscribe((ok) => ok && this.doDelete(zone));
+  }
+
+  private doDelete(zone: DeliveryZone): void {
+    {
       this.deliveryZonesService.delete(zone.id).subscribe({
         next: (response) => {
           if (response.success) {
-            this.snackBar.open('Zona deletada com sucesso!', 'Fechar', { duration: 3000 });
+            this.snackBar.open('Zona eliminada', '', { duration: 2500 });
             this.loadZones();
           }
         },
         error: (error) => {
           console.error('Erro ao deletar zona:', error);
-          this.snackBar.open('Erro ao deletar zona', 'Fechar', { duration: 3000 });
+          this.snackBar.open('Não foi possível eliminar a zona', '', { duration: 3000 });
         }
       });
     }
@@ -133,7 +166,8 @@ export class DeliveryZonesListComponent implements OnInit {
 
   getGpsDisplay(zone: DeliveryZone): string {
     if (this.hasGps(zone)) {
-      return `${zone.latitude?.toFixed(4)}, ${zone.longitude?.toFixed(4)}`;
+      // A API devolve números como texto (decimal): toFixed rebentava
+      return `${Number(zone.latitude).toFixed(4)}, ${Number(zone.longitude).toFixed(4)}`;
     }
     return '-';
   }

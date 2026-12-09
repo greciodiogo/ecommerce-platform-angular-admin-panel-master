@@ -1,98 +1,69 @@
-.filters-container {
-  display: flex;
-  gap: 16px;
-  align-items: center;
-  margin-bottom: 24px;
-  flex-wrap: wrap;
-
-  .search-field {
-    flex: 1;
-    min-width: 250px;
-  }
-
-  .filter-checkbox {
-    margin: 0;
-  }
-
-  .add-button {
-    mat-icon {
-      margin-right: 8px;
-    }
-  }
+:host {
+  display: block;
 }
 
-.loading-container {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  padding: 48px;
-}
-
-.zones-table {
+.zl-table {
   width: 100%;
-  margin-bottom: 16px;
+  border-collapse: collapse;
+  font-size: 14px;
 
   th {
+    text-align: left;
+    font-size: 11px;
     font-weight: 600;
-    color: rgba(0, 0, 0, 0.87);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--enc-muted);
+    background: var(--enc-surface-2);
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--enc-border);
+    white-space: nowrap;
   }
 
   td {
-    padding: 12px 8px;
+    padding: 10px 14px;
+    border-bottom: 1px solid #eef0f4;
+    vertical-align: middle;
   }
 
-  .gps-coords {
-    display: flex;
-    align-items: center;
-    gap: 4px;
-    color: #4caf50;
-
-    .gps-icon {
-      font-size: 18px;
-      width: 18px;
-      height: 18px;
-    }
+  .num {
+    text-align: right;
+    white-space: nowrap;
   }
 
-  .no-gps {
-    display: flex;
-    align-items: center;
-    gap: 4px;
-    color: #9e9e9e;
-
-    mat-icon {
-      font-size: 18px;
-      width: 18px;
-      height: 18px;
-    }
-  }
-
-  .active-icon {
-    color: #4caf50;
-  }
-
-  .inactive-icon {
-    color: #9e9e9e;
+  td.num .enc-btn {
+    margin-left: 6px;
   }
 }
 
-.no-data {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  padding: 48px;
-  color: #9e9e9e;
+.zl-tag {
+  margin-left: 8px;
+  font-size: 11px;
+  padding: 1px 8px;
+}
 
-  mat-icon {
-    font-size: 64px;
-    width: 64px;
-    height: 64px;
-    margin-bottom: 16px;
+.zl-bad {
+  color: var(--enc-danger-text);
+  font-weight: 600;
+}
+
+.zl-gps {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 13px;
+  color: var(--enc-text-2);
+  text-decoration: none;
+
+  .mat-icon {
+    font-size: 16px;
+    width: 16px;
+    height: 16px;
+    color: var(--enc-accent-strong);
   }
 
-  p {
-    font-size: 16px;
-    margin: 0;
+  &:hover {
+    color: var(--enc-text);
+    text-decoration: underline;
   }
 }
