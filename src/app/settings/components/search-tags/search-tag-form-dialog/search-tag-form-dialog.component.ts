@@ -33,7 +33,7 @@ export class SearchTagFormDialogComponent implements OnInit {
     this.isEditMode = !!data;
     
     this.form = this.fb.group({
-      tag: ['', [Validators.required, Validators.maxLength(100)]],
+      tag: ['', [Validators.required, Validators.maxLength(40)]],
       icon: [''],
       color: ['#2196F3'],
       order: [0, [Validators.min(0)]],
@@ -49,6 +49,7 @@ export class SearchTagFormDialogComponent implements OnInit {
 
   onSave(): void {
     if (this.form.invalid) {
+      this.form.markAllAsTouched();
       return;
     }
 
@@ -72,7 +73,7 @@ export class SearchTagFormDialogComponent implements OnInit {
       },
       error: (error) => {
         console.error('Erro ao salvar tag:', error);
-        this.snackBar.open('Erro ao salvar tag', 'Fechar', { duration: 3000 });
+        this.snackBar.open('Não foi possível guardar a tag', '', { duration: 3000 });
         this.saving = false;
       }
     });

@@ -8,7 +8,7 @@ import { DeliveryZone, PaginatedResponse, DeliveryZoneResponse } from '../models
   providedIn: 'root'
 })
 export class DeliveryZonesService {
-  private apiUrl = 'https://api.encontrarshopping.com/address';
+  private apiUrl = `${environment.apiUrl}/address`;
 
   constructor(private http: HttpClient) {}
 

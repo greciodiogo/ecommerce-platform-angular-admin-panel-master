@@ -1,62 +1,51 @@
-<h2 mat-dialog-title>{{ isEditMode ? 'Editar' : 'Adicionar' }} Search Tag</h2>
+<h2 mat-dialog-title>{{ isEditMode ? 'Editar tag' : 'Nova tag' }}</h2>
+<form [formGroup]="form" (ngSubmit)="onSave()">
+  <div mat-dialog-content class="tf">
+    <div class="enc-field" [class.is-invalid]="form.get('tag')?.invalid && form.get('tag')?.touched">
+      <label for="tf-tag">Texto da tag<span class="enc-req">*</span></label>
+      <input id="tf-tag" type="text" formControlName="tag" maxlength="40" placeholder="Ex.: Telemóveis" required />
+      <span class="enc-error" *ngIf="form.get('tag')?.invalid && form.get('tag')?.touched">Indica o texto (até 40 caracteres).</span>
+    </div>
 
-<mat-dialog-content>
-  <form [formGroup]="form">
-    <mat-form-field appearance="outline" class="full-width">
-      <mat-label>Tag</mat-label>
-      <input matInput formControlName="tag" placeholder="Ex: iPhone, Samsung, Laptop">
-      <mat-error *ngIf="form.get('tag')?.hasError('required')">
-        Tag é obrigatória
-      </mat-error>
-      <mat-error *ngIf="form.get('tag')?.hasError('maxlength')">
-        Máximo 100 caracteres
-      </mat-error>
-    </mat-form-field>
-
-    <mat-form-field appearance="outline" class="full-width">
-      <mat-label>Ícone (Material Icon)</mat-label>
-      <mat-select formControlName="icon">
-        <mat-option [value]="null">Nenhum</mat-option>
-        <mat-option *ngFor="let icon of commonIcons" [value]="icon">
+    <div class="enc-field">
+      <span class="enc-field-label">Ícone</span>
+      <div class="tf-icons" role="radiogroup" aria-label="Ícone">
+        <button type="button" class="tf-icon" [class.is-on]="!form.value.icon" (click)="form.patchValue({ icon: '' })" aria-label="Sem ícone">
+          <mat-icon fontSet="material-icons-outlined">block</mat-icon>
+        </button>
+        <button type="button" class="tf-icon" *ngFor="let icon of commonIcons" [class.is-on]="form.value.icon === icon" (click)="form.patchValue({ icon: icon })" [attr.aria-label]="icon">
           <mat-icon>{{ icon }}</mat-icon>
-          {{ icon }}
-        </mat-option>
-      </mat-select>
-    </mat-form-field>
-
-    <div class="color-field">
-      <mat-form-field appearance="outline" class="full-width">
-        <mat-label>Cor</mat-label>
-        <input matInput type="color" formControlName="color">
-      </mat-form-field>
-      <div class="color-preview" [style.background-color]="form.get('color')?.value">
-        {{ form.get('color')?.value }}
+        </button>
       </div>
     </div>
 
-    <mat-form-field appearance="outline" class="full-width">
-      <mat-label>Ordem</mat-label>
-      <input matInput type="number" formControlName="order" placeholder="0">
-      <mat-hint>Menor número aparece primeiro</mat-hint>
-    </mat-form-field>
+    <div class="enc-form-grid">
+      <div class="enc-field">
+        <label for="tf-color">Cor</label>
+        <span class="tf-color">
+          <input id="tf-color" type="color" formControlName="color" />
+          <code>{{ form.value.color }}</code>
+        </span>
+      </div>
+      <div class="enc-field">
+        <span class="enc-field-label">Estado</span>
+        <label class="enc-switch">
+          <input type="checkbox" formControlName="active" />
+          <span>{{ form.value.active ? 'Ativa' : 'Inativa' }}</span>
+        </label>
+      </div>
+    </div>
 
-    <mat-checkbox formControlName="active">
-      Tag ativa (visível no app)
-    </mat-checkbox>
-  </form>
-</mat-dialog-content>
-
-<mat-dialog-actions align="end">
-  <button mat-button (click)="onCancel()" [disabled]="saving">
-    Cancelar
-  </button>
-  <button 
-    mat-raised-button 
-    color="primary" 
-    (click)="onSave()" 
-    [disabled]="form.invalid || saving"
-  >
-    <mat-spinner diameter="20" *ngIf="saving"></mat-spinner>
-    <span *ngIf="!saving">{{ isEditMode ? 'Atualizar' : 'Criar' }}</span>
-  </button>
-</mat-dialog-actions>
+    <div class="tf-preview">
+      <span class="enc-label">Como aparece na app</span>
+      <span class="tf-chip" [style.border-color]="form.value.color || '#d0d5dd'">
+        <mat-icon *ngIf="form.value.icon" [style.color]="form.value.color">{{ form.value.icon }}</mat-icon>
+        {{ form.value.tag || 'Texto da tag' }}
+      </span>
+    </div>
+  </div>
+  <div mat-dialog-actions align="end">
+    <button type="button" class="enc-btn" mat-dialog-close>Cancelar</button>
+    <button type="submit" class="enc-btn enc-btn-primary" [disabled]="saving">{{ saving ? 'A guardar…' : isEditMode ? 'Guardar' : 'Criar tag' }}</button>
+  </div>
+</form>
