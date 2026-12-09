@@ -80,12 +80,8 @@
     box-shadow: inset 3px 0 0 var(--enc-accent-strong);
   }
 
-  &.is-unread {
-    background: #fffbf0;
-
-    &:hover {
-      background: #fff6de;
-    }
+  &.is-unread .nl-title strong {
+    font-weight: 700;
   }
 }
 
@@ -105,16 +101,11 @@
     height: 20px;
   }
 
-  &.is-info {
-    color: #1a569d;
-  }
-
-  &.is-success {
-    color: #1b6b3a;
-  }
-
+  &.is-info,
+  &.is-success,
   &.is-warning {
-    color: #8a5a00;
+    background: var(--enc-accent-soft);
+    color: var(--enc-accent-strong);
   }
 }
 

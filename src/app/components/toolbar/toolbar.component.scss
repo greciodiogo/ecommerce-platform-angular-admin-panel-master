@@ -117,8 +117,8 @@
   box-sizing: border-box;
   border-radius: 999px;
   border: 2px solid #fff;
-  background: #d63939;
-  color: #fff;
+  background: var(--enc-accent);
+  color: var(--enc-on-accent);
   font-size: 10px;
   font-weight: 700;
   line-height: 14px;
@@ -168,7 +168,7 @@
     font: inherit;
     font-size: 13px;
     font-weight: 600;
-    color: var(--enc-link);
+    color: var(--enc-accent-strong);
     cursor: pointer;
 
     &:hover {
@@ -225,16 +225,11 @@
       color: inherit;
     }
 
-    &.is-info {
-      color: #1a569d;
-    }
-
-    &.is-success {
-      color: #1b6b3a;
-    }
-
+    &.is-info,
+    &.is-success,
     &.is-warning {
-      color: #8a5a00;
+      background: var(--enc-accent-soft);
+      color: var(--enc-accent-strong);
     }
   }
 
@@ -314,7 +309,7 @@
     text-align: center;
     font-size: 13px;
     font-weight: 600;
-    color: var(--enc-link);
+    color: var(--enc-accent-strong);
     cursor: pointer;
 
     &:hover,
