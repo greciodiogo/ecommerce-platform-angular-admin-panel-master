@@ -51,6 +51,13 @@ const routes: Routes = [
           import('./pages/pages.module').then((m) => m.PagesModule),
       },
       {
+        title: 'Relatórios',
+        path: 'reports',
+        canActivate: [AuthRoleGuard],
+        data: { roles: [RoleEnum.Admin, RoleEnum.Manager] },
+        loadChildren: () => import('./reports/reports.module').then((m) => m.ReportsModule),
+      },
+      {
         title: 'Catálogo',
         path: 'catalog',
         canActivate: [AuthRoleGuard],

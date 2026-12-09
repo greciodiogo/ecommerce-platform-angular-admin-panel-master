@@ -61,7 +61,8 @@ const MENU: NavSection[] = [
   {
     label: 'Relatórios',
     items: [
-      { label: 'Relatórios do catálogo', icon: 'description', link: '/catalog/reports', roles: A },
+      { label: 'Relatórios', icon: 'insights', link: '/reports', roles: AM },
+      { label: 'Exportar catálogo', icon: 'description', link: '/catalog/reports', roles: A },
       { label: 'Relatório de vendas', icon: 'assessment', link: '/sales/sales-report', roles: ['sales'] },
     ],
   },
