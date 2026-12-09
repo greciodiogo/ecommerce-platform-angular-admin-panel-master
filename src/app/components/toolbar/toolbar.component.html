@@ -22,6 +22,7 @@
     type="button"
     class="enc-icon-btn"
     [matMenuTriggerFor]="notificationMenu"
+    #notifTrigger="matMenuTrigger"
     [attr.aria-label]="unreadCount > 0 ? unreadCount + ' notificações por ler' : 'Notificações'"
   >
     <mat-icon fontSet="material-icons-outlined">notifications</mat-icon>
@@ -39,18 +40,17 @@
 
     <div class="nm-list">
       <button
-        mat-menu-item
+        type="button"
         class="nm-item"
         *ngFor="let n of notifications; trackBy: trackNotif"
         [class.is-unread]="!n.isRead"
-        (click)="onNotificationClick(n)"
+        (click)="notifTrigger.closeMenu(); onNotificationClick(n)"
       >
         <span class="nm-icon" [ngClass]="notifType(n.type).tone">
           <mat-icon fontSet="material-icons-outlined" aria-hidden="true">{{ notifType(n.type).icon }}</mat-icon>
         </span>
         <span class="nm-body">
           <span class="nm-title">{{ n.title }}</span>
-          <span class="nm-msg">{{ n.message }}</span>
           <span class="nm-time">{{ notifType(n.type).label }} · {{ ago(n.createdAt) }}</span>
         </span>
         <span class="nm-dot" *ngIf="!n.isRead" aria-label="Por ler"></span>
@@ -63,7 +63,7 @@
       </div>
     </div>
 
-    <button mat-menu-item class="nm-all" (click)="viewAllNotifications()">Ver todas as notificações</button>
+    <button type="button" class="nm-all" (click)="notifTrigger.closeMenu(); viewAllNotifications()">Ver todas as notificações</button>
   </mat-menu>
 
   <button type="button" class="enc-user-btn" [matMenuTriggerFor]="userMenu" aria-label="Menu do utilizador">

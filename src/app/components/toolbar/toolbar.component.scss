@@ -108,11 +108,12 @@
 
 .enc-bell-count {
   position: absolute;
-  top: 2px;
-  right: 0;
+  top: 3px;
+  left: 50%;
+  margin-left: 2px;
   min-width: 18px;
   height: 18px;
-  padding: 0 5px;
+  padding: 0 4px;
   box-sizing: border-box;
   border-radius: 999px;
   border: 2px solid #fff;
@@ -176,31 +177,33 @@
   }
 
   .nm-list {
-    max-height: 420px;
+    max-height: 400px;
     overflow-y: auto;
   }
 
-  .nm-item.mat-mdc-menu-item {
-    min-height: 0;
-    height: auto;
-    padding: 12px 16px;
-    align-items: flex-start;
+  .nm-item {
+    all: unset;
+    box-sizing: border-box;
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 16px;
     border-bottom: 1px solid #eef0f4;
-
-    .mat-mdc-menu-item-text {
-      display: flex;
-      gap: 12px;
-      align-items: flex-start;
-      width: 100%;
-      white-space: normal;
-    }
-
-    &.is-unread {
-      background: #fffbf0;
-    }
+    cursor: pointer;
+    text-align: left;
 
     &:hover {
       background: var(--enc-surface-2);
+    }
+
+    &:focus-visible {
+      background: var(--enc-surface-2);
+      box-shadow: inset 3px 0 0 var(--enc-accent-strong);
+    }
+
+    &:last-of-type {
+      border-bottom: 0;
     }
   }
 
@@ -245,7 +248,7 @@
 
   .nm-title {
     font-size: 13px;
-    font-weight: 600;
+    font-weight: 500;
     color: var(--enc-text);
     overflow: hidden;
     text-overflow: ellipsis;
@@ -267,11 +270,14 @@
     color: var(--enc-muted);
   }
 
+  .is-unread .nm-title {
+    font-weight: 700;
+  }
+
   .nm-dot {
     flex: 0 0 auto;
     width: 8px;
     height: 8px;
-    margin-top: 6px;
     border-radius: 50%;
     background: var(--enc-accent-strong);
   }
@@ -298,15 +304,22 @@
     }
   }
 
-  .nm-all.mat-mdc-menu-item {
-    min-height: 44px;
-    justify-content: center;
+  .nm-all {
+    all: unset;
+    box-sizing: border-box;
+    display: block;
+    width: 100%;
+    padding: 12px 16px;
+    border-top: 1px solid var(--enc-border);
+    text-align: center;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--enc-link);
+    cursor: pointer;
 
-    .mat-mdc-menu-item-text {
-      text-align: center;
-      font-size: 13px;
-      font-weight: 600;
-      color: var(--enc-link);
+    &:hover,
+    &:focus-visible {
+      background: var(--enc-surface-2);
     }
   }
 }
