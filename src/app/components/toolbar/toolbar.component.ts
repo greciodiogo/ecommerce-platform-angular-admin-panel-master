@@ -1,3 +1,4 @@
+import { notificationLink, notifType } from '../../notifications/notification-link';
 import { Component, EventEmitter, OnInit, Output, OnDestroy } from '@angular/core';
 import { Observable, Subscription } from 'rxjs';
 import { BreakpointObserver, Breakpoints } from '@angular/cdk/layout';
@@ -18,6 +19,7 @@ import { EncTitleStrategy } from 'src/app/core/title/enc-title.strategy';
   styleUrls: ['./toolbar.component.scss'],
 })
 export class ToolbarComponent implements OnInit, OnDestroy {
+  notifType = notifType;
   matchesMedium: Observable<boolean>;
   role$ = this.store.select(selectUserRole);
   user$ = this.store.select(selectUser);
@@ -88,12 +90,8 @@ export class ToolbarComponent implements OnInit, OnDestroy {
       });
     }
 
-    // Navigate to related page if actionUrl exists
-    if (notification.actionUrl) {
-      this.router.navigateByUrl(notification.actionUrl);
-    } else if (notification.type === 'order' && notification.relatedEntityId) {
-      this.router.navigate(['/sales/orders', notification.relatedEntityId]);
-    }
+    const link = notificationLink(notification);
+    if (link) this.router.navigateByUrl(link);
   }
 
   markAllAsRead() {

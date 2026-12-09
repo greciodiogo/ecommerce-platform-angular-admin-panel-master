@@ -9,6 +9,9 @@ import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { MatTooltipModule } from '@angular/material/tooltip';
 
+import { SharedModule } from '../shared/shared.module';
+import { MatProgressBarModule } from '@angular/material/progress-bar';
+import { MatDialogModule } from '@angular/material/dialog';
 import { NotificationsListComponent } from './pages/notifications-list/notifications-list.component';
 
 const routes: Routes = [
@@ -23,6 +26,9 @@ const routes: Routes = [
   imports: [
     CommonModule,
     RouterModule.forChild(routes),
+    SharedModule,
+    MatProgressBarModule,
+    MatDialogModule,
     MatCardModule,
     MatButtonModule,
     MatIconModule,

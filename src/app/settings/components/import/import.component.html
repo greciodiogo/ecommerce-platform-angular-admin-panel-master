@@ -1,31 +1,41 @@
-<form (submit)="submit()">
-  <div class="file">
-    <h2>Import data</h2>
-    <mat-form-field appearance="outline">
-      <mat-label>Select file to import</mat-label>
-      <ngx-mat-file-input
-        accept="application/json,.tar.gz"
-        [(ngModel)]="file"
-        name="file"
-      ></ngx-mat-file-input>
-      <mat-icon matSuffix>download</mat-icon>
-    </mat-form-field>
+<button type="button" class="im-toggle" (click)="open = !open" [attr.aria-expanded]="open">
+  <mat-icon fontSet="material-icons-outlined" aria-hidden="true">warning_amber</mat-icon>
+  <span>
+    <strong>Importar dados</strong>
+    <span class="enc-cell-sub">Carrega um ficheiro exportado (JSON ou .tar.gz). Só para migrações; pode substituir os dados da loja.</span>
+  </span>
+  <mat-icon class="im-chev" aria-hidden="true">{{ open ? 'expand_less' : 'expand_more' }}</mat-icon>
+</button>
+
+<div class="im-body" *ngIf="open">
+  <enc-dropzone title="Arrasta o ficheiro de exportação" hint="JSON ou .tar.gz" accept="application/json,.json,.tar.gz,.gz" [multiple]="false" (files)="onFiles($event)"></enc-dropzone>
+  <div class="im-file" *ngIf="file">
+    <mat-icon fontSet="material-icons-outlined" aria-hidden="true">description</mat-icon>{{ file.name }}
+    <button type="button" class="enc-link-btn" (click)="file = undefined">Remover</button>
   </div>
-  <div class="options">
-    <h2>Options</h2>
-    <mat-slide-toggle [(ngModel)]="clear" name="clear" color="primary"
-      >Clear all data before importing</mat-slide-toggle
-    >
-    <mat-slide-toggle
-      [(ngModel)]="noImport"
-      name="noImport"
-      color="primary"
-      [disabled]="!clear"
-      >Don't import data (only clear)</mat-slide-toggle
-    >
-    <div class="buttons">
-      <button mat-flat-button color="primary" type="submit">Import</button>
-    </div>
+
+  <label class="enc-switch">
+    <input type="checkbox" [checked]="clear" (change)="setClear($any($event.target).checked)" />
+    <span>Apagar todos os dados antes de importar</span>
+  </label>
+  <label class="enc-switch" [class.is-disabled]="!clear">
+    <input type="checkbox" [(ngModel)]="noImport" [disabled]="!clear" />
+    <span>Só apagar (não importar nada)</span>
+  </label>
+
+  <div class="im-danger" *ngIf="clear" role="alert">
+    <strong>Isto apaga produtos, encomendas, clientes e restantes dados da loja.</strong>
+    Não há forma de desfazer. Para continuar, escreve <code>APAGAR</code>:
+    <input class="enc-input" type="text" [(ngModel)]="confirmText" aria-label="Escreve APAGAR para confirmar" />
   </div>
-</form>
-<mat-progress-bar *ngIf="loading" mode="indeterminate"></mat-progress-bar>
+
+  <div class="im-ok" *ngIf="done" role="status">Importação concluída.</div>
+  <div class="im-err" *ngIf="error" role="alert">{{ error }}</div>
+
+  <div class="enc-form-actions">
+    <button type="button" class="enc-btn" [class.enc-btn-danger]="clear" [class.enc-btn-primary]="!clear" [disabled]="!canSubmit" (click)="submit()">
+      {{ loading ? 'A importar…' : noImport ? 'Apagar dados' : clear ? 'Apagar e importar' : 'Importar' }}
+    </button>
+  </div>
+  <mat-progress-bar *ngIf="loading" mode="indeterminate"></mat-progress-bar>
+</div>

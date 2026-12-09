@@ -61,11 +61,11 @@
         >
           <div class="notification-content">
             <div class="notification-title-text">
-              <mat-icon class="notification-icon">{{ n.type === 'order' ? 'shopping_cart' : 'info' }}</mat-icon>
+              <mat-icon class="notification-icon" fontSet="material-icons-outlined">{{ notifType(n.type).icon }}</mat-icon>
               {{ n.title }}
             </div>
             <div class="notification-message">{{ n.message }}</div>
-            <div class="notification-time">{{ n.createdAt | date: 'short' }}</div>
+            <div class="notification-time">{{ notifType(n.type).label }} · {{ n.createdAt | date: 'dd/MM HH:mm' }}</div>
           </div>
         </button>
       </ng-container>
@@ -73,7 +73,7 @@
       <ng-template #noNotifications>
         <div class="no-notifications">
           <mat-icon>notifications_none</mat-icon>
-          <p>Nenhuma notificação no momento</p>
+          <p>Sem notificações por agora</p>
         </div>
       </ng-template>
     </div>

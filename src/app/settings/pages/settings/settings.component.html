@@ -32,11 +32,13 @@
               [type]="s.type === 'number' ? 'number' : 'text'"
               [(ngModel)]="draft[s.id]"
             />
-            <app-country-select
+            <enc-code-select
               *ngIf="s.type === 'country' || s.type === 'countriesList' || s.type === 'currencyCode' || s.type === 'currenciesList'"
               [type]="s.type"
+              [inputId]="'st-' + s.id"
+              [ariaLabel]="meta(s).label"
               [(ngModel)]="draft[s.id]"
-            ></app-country-select>
+            ></enc-code-select>
           </ng-container>
           <span class="enc-error" *ngIf="invalid(s)">Valor inválido.</span>
           <button type="button" class="enc-btn enc-btn-sm enc-btn-danger" *ngIf="!s.builtin" (click)="delete(s)" [attr.aria-label]="'Eliminar ' + s.name">
@@ -48,12 +50,11 @@
   </section>
 
   <section class="enc-card">
-    <div class="enc-card-head"><h3>Nova definição personalizada</h3></div>
+    <div class="enc-card-head"><h3>Nova definição personalizada</h3><span class="enc-cell-sub">Só tem efeito se o website, as apps ou a API a lerem pelo nome.</span></div>
     <div class="enc-card-body"><app-setting-add-form></app-setting-add-form></div>
   </section>
 
-  <section class="enc-card">
-    <div class="enc-card-head"><h3>Importar dados</h3></div>
+  <section class="enc-card st-risk">
     <div class="enc-card-body"><app-import></app-import></div>
   </section>
 </div>
