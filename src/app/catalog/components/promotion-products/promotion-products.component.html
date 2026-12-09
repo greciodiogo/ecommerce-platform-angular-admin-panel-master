@@ -1,94 +1,82 @@
-<div class="promotion-products" *ngIf="promotion">
-  <div class="actions-bar">
-    <button mat-raised-button color="primary" (click)="addProduct()">
-      <mat-icon>add</mat-icon>
-      Adicionar Produto
-    </button>
-  </div>
-
-  <div *ngIf="dataSource.data.length > 0" class="table-container">
-    <table mat-table [dataSource]="dataSource" matSort class="mat-elevation-z2">
-      <!-- ID Column -->
-      <ng-container matColumnDef="id">
-        <th mat-header-cell *matHeaderCellDef mat-sort-header>ID</th>
-        <td mat-cell *matCellDef="let product">{{ product.id }}</td>
-      </ng-container>
-
-      <!-- Name Column -->
-      <ng-container matColumnDef="name">
-        <th mat-header-cell *matHeaderCellDef mat-sort-header>Nome</th>
-        <td mat-cell *matCellDef="let product">
-          <div class="product-name">
-            <strong>{{ product.name }}</strong>
-            <small *ngIf="product.shop">{{ product.shop.shopName }}</small>
-          </div>
-        </td>
-      </ng-container>
-
-      <!-- Price Column -->
-      <ng-container matColumnDef="price">
-        <th mat-header-cell *matHeaderCellDef mat-sort-header>Preço Original</th>
-        <td mat-cell *matCellDef="let product">
-          <span class="original-price">
-            {{ product.price | currency:'AOA':'symbol':'1.0-0' }}
-          </span>
-        </td>
-      </ng-container>
-
-      <!-- Promotional Price Column -->
-      <ng-container matColumnDef="promotionalPrice">
-        <th mat-header-cell *matHeaderCellDef>Preço Promocional</th>
-        <td mat-cell *matCellDef="let product">
-          <span class="promotional-price">
-            {{ getPromotionalPrice(product) | currency:'AOA':'symbol':'1.0-0' }}
-          </span>
-        </td>
-      </ng-container>
-
-      <!-- Discount Column -->
-      <ng-container matColumnDef="discount">
-        <th mat-header-cell *matHeaderCellDef>Desconto</th>
-        <td mat-cell *matCellDef="let product">
-          <mat-chip color="accent" selected>
-            -{{ promotion.discount }}%
-          </mat-chip>
-          <div class="discount-amount">
-            {{ getDiscountAmount(product) | currency:'AOA':'symbol':'1.0-0' }}
-          </div>
-        </td>
-      </ng-container>
-
-      <!-- Actions Column -->
-      <ng-container matColumnDef="actions">
-        <th mat-header-cell *matHeaderCellDef>Ações</th>
-        <td mat-cell *matCellDef="let product">
-          <button 
-            mat-icon-button 
-            color="warn"
-            (click)="removeProduct(product.id)"
-            matTooltip="Remover da promoção">
-            <mat-icon>delete</mat-icon>
+<section class="enc-card pp-add">
+  <div class="enc-card-head"><h3>Adicionar produtos à promoção</h3></div>
+  <div class="enc-card-body pp-addbody">
+    <div class="pp-search">
+      <label class="enc-search">
+        <mat-icon fontSet="material-icons-outlined" aria-hidden="true">search</mat-icon>
+        <input type="search" placeholder="Nome do produto, ID ou loja (mín. 2 letras)" aria-label="Procurar produto para adicionar" [(ngModel)]="query" />
+      </label>
+      <ul class="pp-results" *ngIf="matches.length" aria-label="Produtos encontrados">
+        <li *ngFor="let p of matches">
+          <button type="button" class="pp-option" (click)="pick(p)">
+            <app-product-photo class="pp-thumb" [product]="p"></app-product-photo>
+            <span class="pp-text">
+              <strong>{{ p.name }}</strong>
+              <span class="enc-cell-sub">#{{ p.id }} · {{ p.shop?.shopName || 'sem loja' }} · {{ p.price | formatCurrency }} → <b>{{ promoPrice(p) | formatCurrency }}</b></span>
+            </span>
+            <mat-icon fontSet="material-icons-outlined" aria-hidden="true">add_circle</mat-icon>
           </button>
-        </td>
-      </ng-container>
+        </li>
+      </ul>
+      <p class="enc-cell-sub pp-none" *ngIf="query.trim().length >= 2 && !matches.length">Nenhum produto encontrado (ou já estão na promoção).</p>
+    </div>
+    <div class="pp-selected" *ngIf="selected.length">
+      <div class="pp-chips">
+        <span class="pp-chip" *ngFor="let p of selected">
+          {{ p.name }}
+          <button type="button" (click)="unpick(p)" [attr.aria-label]="'Remover ' + p.name"><mat-icon fontSet="material-icons-outlined">close</mat-icon></button>
+        </span>
+      </div>
+      <div class="enc-form-actions">
+        <button type="button" class="enc-btn" (click)="selected = []">Limpar</button>
+        <button type="button" class="enc-btn enc-btn-primary" (click)="addSelected()" [disabled]="adding">
+          <mat-icon fontSet="material-icons-outlined">add</mat-icon>Adicionar {{ selected.length }} à promoção
+        </button>
+      </div>
+    </div>
+  </div>
+</section>
 
-      <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
-      <tr mat-row *matRowDef="let row; columns: displayedColumns;"></tr>
+<section class="enc-card">
+  <div class="enc-list-toolbar">
+    <h3 class="pp-title">Produtos em promoção <span class="enc-count">{{ promotion?.products?.length || 0 }}</span></h3>
+    <label class="enc-search">
+      <mat-icon fontSet="material-icons-outlined" aria-hidden="true">search</mat-icon>
+      <input type="search" placeholder="Procurar nesta promoção" aria-label="Procurar na promoção" [(ngModel)]="filter" />
+    </label>
+  </div>
+  <div class="enc-table-wrap" *ngIf="products.length; else empty">
+    <table class="pp-table">
+      <thead>
+        <tr>
+          <th>Produto</th>
+          <th>Loja</th>
+          <th class="num">Preço normal</th>
+          <th class="num">Preço na promoção</th>
+          <th class="num">Poupança</th>
+          <th><span class="cdk-visually-hidden">Ações</span></th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let p of products">
+          <td>
+            <a class="pp-product" [routerLink]="['/catalog/products', p.id]">
+              <app-product-photo class="pp-thumb" [product]="p"></app-product-photo>
+              <span><strong>{{ p.name }}</strong><span class="enc-cell-sub">#{{ p.id }}</span></span>
+            </a>
+          </td>
+          <td>{{ p.shop?.shopName || '—' }}</td>
+          <td class="num pp-old">{{ p.price | formatCurrency }}</td>
+          <td class="num enc-cell-strong">{{ promoPrice(p) | formatCurrency }}</td>
+          <td class="num pp-save">−{{ saving(p) | formatCurrency }}</td>
+          <td class="num">
+            <button type="button" class="enc-btn enc-btn-sm enc-btn-danger" (click)="remove(p)">Tirar</button>
+          </td>
+        </tr>
+      </tbody>
     </table>
-
-    <mat-paginator 
-      [pageSizeOptions]="[5, 10, 25, 50]"
-      showFirstLastButtons>
-    </mat-paginator>
   </div>
-
-  <div *ngIf="dataSource.data.length === 0" class="empty-state">
-    <mat-icon>inventory_2</mat-icon>
-    <h3>Nenhum produto adicionado</h3>
-    <p>Adicione produtos a esta promoção para começar a oferecer descontos.</p>
-    <button mat-raised-button color="primary" (click)="addProduct()">
-      <mat-icon>add</mat-icon>
-      Adicionar Primeiro Produto
-    </button>
-  </div>
-</div>
+  <ng-template #empty>
+    <enc-empty [title]="filter ? 'Nenhum produto com essa pesquisa' : 'Esta promoção ainda não tem produtos'" [text]="filter ? '' : 'Adiciona produtos no card acima.'"></enc-empty>
+  </ng-template>
+</section>

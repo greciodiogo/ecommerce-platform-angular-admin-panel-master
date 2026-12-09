@@ -1,17 +1,12 @@
-import {
-  AfterViewInit,
-  Component,
-  OnDestroy,
-  OnInit,
-  ViewChild,
-} from '@angular/core';
-import { Store } from '@ngrx/store';
-import { MatTableDataSource } from '@angular/material/table';
-import { Promotion } from '../../../core/api/model/promotion';
-import { firstValueFrom, Subscription } from 'rxjs';
-import { MatSort } from '@angular/material/sort';
+import { AfterViewInit, Component, OnDestroy, OnInit, ViewChild } from '@angular/core';
 import { MatPaginator } from '@angular/material/paginator';
-import { selectUserRole } from 'src/app/core/auth/store';
+import { MatSort } from '@angular/material/sort';
+import { MatTableDataSource } from '@angular/material/table';
+import { Router } from '@angular/router';
+import { Store } from '@ngrx/store';
+import { Subscription } from 'rxjs';
+import { Promotion } from 'src/app/core/api';
+import { PROMO_STATE, promoDaysLeft, promoProgress, promoState, PromoState } from '../../promo/promo-status';
 import * as PromotionsActions from '../../store/actions/promotions.actions';
 import { selectPromotionsList } from '../../store/selectors/promotions.selectors';
 
@@ -21,53 +16,85 @@ import { selectPromotionsList } from '../../store/selectors/promotions.selectors
   styleUrls: ['./promotions-list.component.scss'],
 })
 export class PromotionsListComponent implements OnInit, AfterViewInit, OnDestroy {
-  promotions$ = this.store.select(selectPromotionsList);
-  dataSource = new MatTableDataSource<Promotion>();
-  subscription!: Subscription;
-  role$ = this.store.select(selectUserRole);
-
   @ViewChild(MatSort) sort!: MatSort;
   @ViewChild(MatPaginator) paginator!: MatPaginator;
 
-  constructor(private store: Store) {}
+  dataSource = new MatTableDataSource<Promotion>();
+  readonly columns = ['name', 'discount', 'period', 'products', 'status', 'actions'];
+  readonly tabs: { value: '' | PromoState; label: string }[] = [
+    { value: '', label: 'Todas' },
+    { value: 'active', label: 'Ativas' },
+    { value: 'scheduled', label: 'Agendadas' },
+    { value: 'expired', label: 'Expiradas' },
+    { value: 'inactive', label: 'Inativas' },
+  ];
+  tab: '' | PromoState = '';
+  search = '';
+  counts: Record<string, number> = {};
+  private sub?: Subscription;
+
+  constructor(private store: Store, private router: Router) {}
 
   ngOnInit() {
-    this.dataSource.data = [];
+    this.dataSource.filterPredicate = (p, f) => {
+      const { tab, q } = JSON.parse(f) as { tab: string; q: string };
+      if (tab && promoState(p) !== tab) return false;
+      return !q || [p.name, p.slug, p.description].filter(Boolean).join(' ').toLowerCase().includes(q);
+    };
+    this.dataSource.sortingDataAccessor = (p, col) => {
+      switch (col) {
+        case 'period': return new Date(p.startDate).getTime();
+        case 'products': return p.products?.length ?? 0;
+        case 'status': return promoState(p);
+        case 'discount': return Number(p.discount);
+        default: return ((p as any)[col] ?? '').toString().toLowerCase();
+      }
+    };
+    this.sub = this.store.select(selectPromotionsList).subscribe((list) => {
+      this.dataSource.data = list || [];
+      const counts: Record<string, number> = { '': this.dataSource.data.length };
+      this.dataSource.data.forEach((p) => (counts[promoState(p)] = (counts[promoState(p)] || 0) + 1));
+      this.counts = counts;
+    });
     this.store.dispatch(PromotionsActions.loadPromotions());
   }
 
-  ngOnDestroy() {
-    this.subscription?.unsubscribe();
-  }
-
-  async ngAfterViewInit() {
-    this.dataSource.data = await firstValueFrom(this.promotions$);
-    this.subscription = this.promotions$.subscribe((promotions) => {
-      this.dataSource.data = promotions;
-    });
+  ngAfterViewInit() {
     this.dataSource.sort = this.sort;
     this.dataSource.paginator = this.paginator;
   }
 
-  getStatusColor(promotion: Promotion): string {
-    const now = new Date();
-    const start = new Date(promotion.startDate);
-    const end = new Date(promotion.endDate);
-    
-    if (!promotion.isActive) return 'warn';
-    if (now < start) return 'accent';
-    if (now > end) return 'warn';
-    return 'primary';
+  ngOnDestroy() {
+    this.sub?.unsubscribe();
   }
 
-  getStatusText(promotion: Promotion): string {
-    const now = new Date();
-    const start = new Date(promotion.startDate);
-    const end = new Date(promotion.endDate);
-    
-    if (!promotion.isActive) return 'Inativa';
-    if (now < start) return 'Agendada';
-    if (now > end) return 'Expirada';
-    return 'Ativa';
+  refilter() {
+    this.dataSource.filter = JSON.stringify({ tab: this.tab, q: this.search.trim().toLowerCase() });
+    this.paginator?.firstPage();
+  }
+
+  setTab(t: '' | PromoState) {
+    this.tab = t;
+    this.refilter();
+  }
+
+  open(p: Promotion) {
+    this.router.navigate(['/catalog/promotions', p.id]);
+  }
+
+  state(p: Promotion) {
+    return PROMO_STATE[promoState(p)];
+  }
+
+  progress(p: Promotion) {
+    return promoProgress(p);
+  }
+
+  daysLeft(p: Promotion) {
+    return promoDaysLeft(p);
+  }
+
+  isActive(p: Promotion) {
+    return promoState(p) === 'active';
   }
 }

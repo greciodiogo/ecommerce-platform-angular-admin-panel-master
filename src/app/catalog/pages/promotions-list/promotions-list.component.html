@@ -1,102 +1,62 @@
-<mat-card>
-  <mat-card-title>Promoções</mat-card-title>
-  <mat-card-content>
-    <div *ngIf="dataSource.data.length > 0">
-      <mat-table
-        [dataSource]="dataSource"
-        matSort
-        matSortActive="id"
-        matSortDirection="desc"
-      >
-        <ng-container matColumnDef="id">
-          <mat-header-cell *matHeaderCellDef mat-sort-header="id">ID</mat-header-cell>
-          <mat-cell *matCellDef="let promotion">
-            <a [routerLink]="['/catalog/promotions', promotion.id]">{{ promotion.id }}</a>
-          </mat-cell>
-        </ng-container>
+<enc-page-header pretitle="Catálogo" title="Promoções" [subtitle]="(counts['active'] || 0) + ' ativas agora · ' + (counts[''] || 0) + ' no total'">
+  <a class="enc-btn enc-btn-primary" routerLink="/catalog/promotions/new">
+    <mat-icon fontSet="material-icons-outlined">add</mat-icon>Nova promoção
+  </a>
+</enc-page-header>
 
-        <ng-container matColumnDef="name">
-          <mat-header-cell *matHeaderCellDef mat-sort-header="name">Nome</mat-header-cell>
-          <mat-cell *matCellDef="let promotion">
-            <strong>{{ promotion.name }}</strong>
-          </mat-cell>
-        </ng-container>
-
-        <ng-container matColumnDef="discount">
-          <mat-header-cell *matHeaderCellDef mat-sort-header="discount">Desconto</mat-header-cell>
-          <mat-cell *matCellDef="let promotion">
-            <mat-chip color="accent" selected>{{ promotion.discount }}%</mat-chip>
-          </mat-cell>
-        </ng-container>
-
-        <ng-container matColumnDef="startDate">
-          <mat-header-cell *matHeaderCellDef mat-sort-header="startDate">Início</mat-header-cell>
-          <mat-cell *matCellDef="let promotion">
-            {{ promotion.startDate | date : 'dd/MM/yyyy' }}
-          </mat-cell>
-        </ng-container>
-
-        <ng-container matColumnDef="endDate">
-          <mat-header-cell *matHeaderCellDef mat-sort-header="endDate">Término</mat-header-cell>
-          <mat-cell *matCellDef="let promotion">
-            {{ promotion.endDate | date : 'dd/MM/yyyy' }}
-          </mat-cell>
-        </ng-container>
-
-        <ng-container matColumnDef="productsCount">
-          <mat-header-cell *matHeaderCellDef>Produtos</mat-header-cell>
-          <mat-cell *matCellDef="let promotion">
-            {{ promotion.products?.length || 0 }}
-          </mat-cell>
-        </ng-container>
-
-        <ng-container matColumnDef="status">
-          <mat-header-cell *matHeaderCellDef mat-sort-header="isActive">Status</mat-header-cell>
-          <mat-cell *matCellDef="let promotion">
-            <mat-chip [color]="getStatusColor(promotion)" selected>
-              {{ getStatusText(promotion) }}
-            </mat-chip>
-          </mat-cell>
-        </ng-container>
-
-        <mat-header-row
-          *matHeaderRowDef="['id', 'name', 'discount', 'startDate', 'endDate', 'productsCount', 'status']"
-        ></mat-header-row>
-        <mat-row
-          *matRowDef="let promotion; columns: ['id', 'name', 'discount', 'startDate', 'endDate', 'productsCount', 'status']"
-          class="promotion-row"
-        ></mat-row>
-      </mat-table>
-
-      <mat-paginator
-        [pageSizeOptions]="[10, 25, 50]"
-        showFirstLastButtons
-      ></mat-paginator>
-    </div>
-
-    <div *ngIf="dataSource.data.length === 0" class="empty-state">
-      <mat-icon>local_offer</mat-icon>
-      <h3>Nenhuma promoção encontrada</h3>
-      <p>Crie sua primeira promoção para começar a oferecer descontos aos clientes.</p>
-      <button mat-raised-button color="primary" routerLink="/catalog/promotions/new">
-        <mat-icon>add</mat-icon>
-        Criar Primeira Promoção
+<section class="enc-card">
+  <div class="enc-list-toolbar">
+    <div class="enc-tabs" role="group" aria-label="Filtrar por estado">
+      <button type="button" *ngFor="let t of tabs" [class.is-on]="tab === t.value" [attr.aria-pressed]="tab === t.value" (click)="setTab(t.value)">
+        {{ t.label }} <span class="enc-count">{{ counts[t.value] || 0 }}</span>
       </button>
     </div>
-  </mat-card-content>
+    <label class="enc-search">
+      <mat-icon fontSet="material-icons-outlined" aria-hidden="true">search</mat-icon>
+      <input type="search" placeholder="Nome ou descrição" aria-label="Pesquisar promoções" [(ngModel)]="search" (input)="refilter()" />
+    </label>
+  </div>
 
-  <a
-    class="add-button"
-    mat-fab
-    color="primary"
-    routerLink="/catalog/promotions/new"
-    [ngClass]="{
-      'admin_color': (role$ | async) === 'admin',
-      'sales_color': (role$ | async) === 'sales',
-      'manager_color': (role$ | async) === 'manager',
-    }"
-    *ngIf="dataSource.data.length > 0"
-  >
-    <mat-icon>add</mat-icon>
-  </a>
-</mat-card>
+  <div class="enc-table-wrap">
+    <table mat-table class="enc-table" [dataSource]="dataSource" matSort matSortActive="period" matSortDirection="desc">
+      <ng-container matColumnDef="name">
+        <th mat-header-cell *matHeaderCellDef mat-sort-header>Promoção</th>
+        <td mat-cell *matCellDef="let p">
+          <span class="enc-cell-strong">{{ p.name }}</span>
+          <span class="enc-cell-sub">/{{ p.slug }}</span>
+        </td>
+      </ng-container>
+      <ng-container matColumnDef="discount">
+        <th mat-header-cell *matHeaderCellDef mat-sort-header>Desconto</th>
+        <td mat-cell *matCellDef="let p"><span class="pl-discount">−{{ p.discount | number: '1.0-2' }}%</span></td>
+      </ng-container>
+      <ng-container matColumnDef="period">
+        <th mat-header-cell *matHeaderCellDef mat-sort-header>Período</th>
+        <td mat-cell *matCellDef="let p">
+          <span class="pl-period">{{ p.startDate | date: 'dd/MM/yyyy' }} – {{ p.endDate | date: 'dd/MM/yyyy' }}</span>
+          <span class="pl-bar" *ngIf="isActive(p)" [attr.aria-label]="'Faltam ' + daysLeft(p) + ' dias'"><span [style.width.%]="progress(p)"></span></span>
+          <span class="enc-cell-sub" *ngIf="isActive(p)">faltam {{ daysLeft(p) }} {{ daysLeft(p) === 1 ? 'dia' : 'dias' }}</span>
+        </td>
+      </ng-container>
+      <ng-container matColumnDef="products">
+        <th mat-header-cell *matHeaderCellDef mat-sort-header class="enc-cell-num">Produtos</th>
+        <td mat-cell *matCellDef="let p" class="enc-cell-num">{{ p.products?.length || 0 }}</td>
+      </ng-container>
+      <ng-container matColumnDef="status">
+        <th mat-header-cell *matHeaderCellDef mat-sort-header>Estado</th>
+        <td mat-cell *matCellDef="let p"><span class="enc-status is-{{ state(p).tone }}">{{ state(p).label }}</span></td>
+      </ng-container>
+      <ng-container matColumnDef="actions">
+        <th mat-header-cell *matHeaderCellDef><span class="cdk-visually-hidden">Ações</span></th>
+        <td mat-cell *matCellDef="let p" class="enc-cell-num">
+          <a class="enc-btn enc-btn-sm" [routerLink]="['/catalog/promotions', p.id, 'edit']" (click)="$event.stopPropagation()">Editar</a>
+        </td>
+      </ng-container>
+      <tr mat-header-row *matHeaderRowDef="columns; sticky: true"></tr>
+      <tr mat-row *matRowDef="let p; columns: columns" class="enc-row" (click)="open(p)"></tr>
+    </table>
+  </div>
+
+  <enc-empty *ngIf="dataSource.filteredData.length === 0" title="Nenhuma promoção" text="Cria uma em «Nova promoção» ou muda o separador."></enc-empty>
+  <mat-paginator [pageSizeOptions]="[10, 25, 50]" [pageSize]="25" showFirstLastButtons aria-label="Páginas de promoções"></mat-paginator>
+</section>

@@ -1,132 +1,33 @@
-mat-card {
-  padding-bottom: 0;
-}
-mat-card-content {
-  margin-left: -16px;
-  margin-right: -16px;
+:host {
+  display: block;
 }
 
-mat-row.order-row:hover {
-  background: whitesmoke;
-}
-mat-row.order-row:active {
-  background: #efefef;
-}
-mat-row, mat-header-row {
-  gap: 16px;
-  padding-left: 16px;
-  padding-right: 24px;
-  position: relative;
-}
-mat-header-row {
-  position: sticky;
-  top: -24px;
-  z-index: 1;
+.pl-discount {
+  display: inline-block;
+  font-weight: 700;
+  font-size: 13px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: #fdecec;
+  color: #a52222;
 }
 
-.mat-column-itemsCount, .mat-column-itemsTotal {
-  text-align: right;
-  justify-content: flex-end;
-}
-
-.mat-column-id {
-  padding-left: 8px;
-  flex-basis: 48px;
-  flex-grow: 0.1;
-  a {
-    position: absolute;
-    width: 100%;
-    height: 100%;
-    left: 0;
-    top: 0;
-  }
-}
-// .mat-column-created, {
-//   flex-basis: 120px;
-//   flex-grow: 0.2;
-// }
-.mat-column-status {
-  flex-basis: 64px;
-  flex-grow: 0.2;
-}
-.mat-column-itemsCount {
-  flex-basis: 64px;
-  flex-grow: 0.2;
-}
-.mat-column-itemsTotal {
-  flex-basis: 64px;
-  flex-grow: 0.4;
-}
-.mat-column-fullName {
-  flex-basis: 120px;
-  flex-grow: 0.4;
-}
-.mat-column-delivery, .mat-column-payment {
-  flex-basis: 64px;
-  flex-grow: 0.2;
-}
-
-mat-cell, mat-header-cell {
+.pl-period {
   white-space: nowrap;
 }
 
-.add-button {
-  position: sticky;
-  float: right;
-  margin-top: -144px;
-  margin-right: -45px;
-  bottom: 16px;
-}
+.pl-bar {
+  display: block;
+  width: 140px;
+  height: 4px;
+  margin: 6px 0 2px;
+  border-radius: 2px;
+  background: #eef0f4;
+  overflow: hidden;
 
-
-.mat-row:last-child {
-  border-bottom: none;
-}
-
-mat-paginator {
-  position: sticky;
-  bottom: -24px;
-  border-bottom-left-radius: 4px;
-  border-bottom-right-radius: 4px;
-  border-top: 1px solid rgba(0, 0, 0, 0.12);
-}
-
-.empty-state {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  padding: 64px 32px;
-  text-align: center;
-  min-height: 400px;
-
-  mat-icon {
-    font-size: 96px;
-    width: 96px;
-    height: 96px;
-    color: #ccc;
-    margin-bottom: 24px;
-  }
-
-  h3 {
-    margin: 0 0 16px 0;
-    font-size: 24px;
-    color: #333;
-  }
-
-  p {
-    margin: 0 0 32px 0;
-    color: #666;
-    max-width: 500px;
-    font-size: 16px;
-  }
-
-  button {
-    mat-icon {
-      font-size: 24px;
-      width: 24px;
-      height: 24px;
-      margin-right: 8px;
-    }
+  span {
+    display: block;
+    height: 100%;
+    background: var(--enc-success);
   }
 }
