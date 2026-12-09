@@ -29,6 +29,7 @@ import { EncStatusComponent } from './ui/enc-status.component';
 import { EncPageHeaderComponent } from './ui/enc-page-header.component';
 import { EncEmptyComponent } from './ui/enc-empty.component';
 import { EncDropzoneComponent } from './ui/enc-dropzone.component';
+import { EncTreeComponent } from './ui/enc-tree.component';
 
 @NgModule({
   declarations: [
@@ -50,6 +51,7 @@ import { EncDropzoneComponent } from './ui/enc-dropzone.component';
     EncPageHeaderComponent,
     EncEmptyComponent,
     EncDropzoneComponent,
+    EncTreeComponent,
   ],
   imports: [
     RouterModule,
@@ -83,6 +85,7 @@ import { EncDropzoneComponent } from './ui/enc-dropzone.component';
     EncPageHeaderComponent,
     EncEmptyComponent,
     EncDropzoneComponent,
+    EncTreeComponent,
     MatChipsModule,
     MatAutocompleteModule,
     MatInputModule,

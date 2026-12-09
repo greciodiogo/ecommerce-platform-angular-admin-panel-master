@@ -1,87 +1,95 @@
-<form [formGroup]="editForm" (submit)="save()">
-  <mat-form-field appearance="outline" class="category-name">
-    <mat-label>Category name</mat-label>
-    <input matInput type="text" formControlName="name" />
-    <mat-error>Invalid category name</mat-error>
-  </mat-form-field>
-  <mat-form-field appearance="outline" class="category-name-en">
-    <mat-label>Category name (English)</mat-label>
-    <input matInput type="text" formControlName="name_en" />
-    <mat-hint>English translation (optional)</mat-hint>
-  </mat-form-field>
-  <!-- <mat-form-field appearance="outline" class="category-groups"> -->
-    <mat-label>Groups</mat-label>
-    <mat-chip-listbox #chipListbox multiple formControlName="groups">
-      <mat-chip-option 
-      *ngFor="let group of editForm.controls.groups.value"
-      [value]="group"
-      [selected]="editForm.controls.groups.value?.includes(group)"
-      >
-        {{ group }}
-      </mat-chip-option>
-    </mat-chip-listbox>
-    <mat-autocomplete
-      #auto="matAutocomplete"
-      (optionSelected)="selected($event)"
-    >
-      <mat-option
-        *ngFor="let group of filteredGroups$ | async"
-        [value]="group.name"
-      >
-        {{ group.name }}
-      </mat-option>
-    </mat-autocomplete>
-  <!-- </mat-form-field> -->
-  <mat-form-field appearance="outline" class="category-description">
-    <mat-label>Category description</mat-label>
-    <textarea matInput type="text" formControlName="description"></textarea>
-    <mat-error>Invalid category description</mat-error>
-  </mat-form-field>
-  <mat-form-field appearance="outline" class="category-description-en">
-    <mat-label>Category description (English)</mat-label>
-    <textarea matInput type="text" formControlName="description_en"></textarea>
-    <mat-hint>English translation (optional)</mat-hint>
-  </mat-form-field>
-  <mat-form-field appearance="outline" class="category-slug">
-    <mat-label>Category URL slug</mat-label>
-    <input matInput type="text" formControlName="slug" />
-    <mat-error>Invalid URL slug</mat-error>
-  </mat-form-field>
-  <mat-form-field appearance="outline" class="category-seo-slug">
-    <mat-label>Category SEO slug</mat-label>
-    <input matInput type="text" formControlName="seo_slug" />
-    <mat-hint>URL amigável para SEO (ex: moda-vestuario)</mat-hint>
-    <mat-error>Invalid SEO slug</mat-error>
-  </mat-form-field>
-  <mat-form-field appearance="outline" class="product-service_fee">
-    <mat-label>Service Fee</mat-label>
-    <span matPrefix>{{ 0 | formatCurrency : true }}&nbsp;</span>
-    <input type="number" matInput required formControlName="service_fee" />
-    <mat-error>Invalid service fee</mat-error>
-  </mat-form-field>
+<form class="cd" [formGroup]="editForm" (submit)="save()">
+  <div class="cd-main">
+    <section class="enc-card">
+      <div class="enc-card-head"><h3>Informação</h3></div>
+      <div class="enc-card-body enc-form-grid">
+        <div class="enc-field" [class.is-invalid]="editForm.controls.name.invalid && editForm.controls.name.touched">
+          <label for="cd-name">Nome<span class="enc-req">*</span></label>
+          <input id="cd-name" type="text" formControlName="name" required />
+          <span class="enc-error" *ngIf="editForm.controls.name.invalid && editForm.controls.name.touched">Indica o nome.</span>
+        </div>
+        <div class="enc-field">
+          <label for="cd-name-en">Nome em inglês</label>
+          <input id="cd-name-en" type="text" formControlName="name_en" />
+        </div>
+        <div class="enc-field is-full">
+          <label for="cd-desc">Descrição</label>
+          <textarea id="cd-desc" formControlName="description" rows="3"></textarea>
+        </div>
+        <div class="enc-field is-full">
+          <label for="cd-desc-en">Descrição em inglês</label>
+          <textarea id="cd-desc-en" formControlName="description_en" rows="3"></textarea>
+        </div>
+      </div>
+    </section>
 
-  <!-- Imagem usada pelo website e pelas apps (categories.icon_path) -->
-  <app-category-icon *ngIf="category" [categoryId]="category.id" [categoryName]="category.name"></app-category-icon>
+    <section class="enc-card">
+      <div class="enc-card-head"><h3>Imagem</h3></div>
+      <div class="enc-card-body">
+        <app-category-icon *ngIf="category" [categoryId]="category.id" [categoryName]="category.name"></app-category-icon>
+      </div>
+    </section>
+  </div>
 
-  <div>
-    <button mat-flat-button type="button" (click)="delete()" color="warn">
-      Delete category
-    </button>
-    <button
-      mat-flat-button
-      type="submit"
-      [disabled]="!editForm.valid || !editForm.dirty"
-      color="primary"
-      [ngClass]="{
-        'admin_color': (role$ | async) === 'admin',
-        'sales_color': (role$ | async) === 'sales',
-        'manager_color': (role$ | async) === 'manager',
-    }"
-    >
-      Save
-    </button>
-    <button mat-button type="button" (click)="resetValues()" color="primary">
-      Cancel
-    </button>
+  <div class="cd-side">
+    <section class="enc-card">
+      <div class="enc-card-head"><h3>Endereço e SEO</h3></div>
+      <div class="enc-card-body cd-fields">
+        <div class="enc-field" [class.is-invalid]="editForm.controls.slug.invalid && editForm.controls.slug.touched">
+          <label for="cd-slug">Slug do endereço</label>
+          <input id="cd-slug" type="text" formControlName="slug" />
+          <span class="enc-hint">Mudar parte as ligações já partilhadas.</span>
+        </div>
+        <div class="enc-field">
+          <label for="cd-seo">SEO slug</label>
+          <input id="cd-seo" type="text" formControlName="seo_slug" placeholder="ex.: moda-vestuario" />
+          <span class="enc-hint">Endereço amigável para o Google.</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="enc-card">
+      <div class="enc-card-head"><h3>Grupos e taxa</h3></div>
+      <div class="enc-card-body cd-fields">
+        <div class="enc-field">
+          <span class="enc-field-label">Grupos</span>
+          <div class="cd-chips" *ngIf="editForm.controls.groups.value?.length">
+            <span class="cd-chip" *ngFor="let g of editForm.controls.groups.value">
+              {{ g }}
+              <button type="button" (click)="removeGroup(g); editForm.markAsDirty()" [attr.aria-label]="'Remover grupo ' + g"><mat-icon fontSet="material-icons-outlined">close</mat-icon></button>
+            </span>
+          </div>
+          <input #grp type="text" list="cd-groups" class="cd-group-input" placeholder="Escreve e carrega Enter" (keydown.enter)="$event.preventDefault(); addGroupText(grp)" aria-label="Adicionar grupo" />
+          <datalist id="cd-groups">
+            <option *ngFor="let g of allGroups$ | async" [value]="g.name"></option>
+          </datalist>
+        </div>
+        <div class="enc-field" [class.is-invalid]="editForm.controls.service_fee.invalid">
+          <label for="cd-fee">Taxa de serviço</label>
+          <div class="enc-input-group">
+            <span class="enc-addon">Kz</span>
+            <input id="cd-fee" type="number" min="0" formControlName="service_fee" />
+          </div>
+          <span class="enc-error" *ngIf="editForm.controls.service_fee.invalid">Não pode ser negativa.</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="enc-card cd-save">
+      <div class="enc-card-body">
+        <div class="enc-form-actions">
+          <button type="button" class="enc-btn" (click)="resetValues()" [disabled]="!editForm.dirty">Descartar</button>
+          <button type="submit" class="enc-btn enc-btn-primary" [disabled]="!editForm.valid || !editForm.dirty">Guardar</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="enc-card">
+      <div class="enc-card-body cd-danger">
+        <strong>Eliminar categoria</strong>
+        <p>Não se pode desfazer.</p>
+        <button type="button" class="enc-btn enc-btn-danger" (click)="delete()"><mat-icon fontSet="material-icons-outlined">delete</mat-icon>Eliminar</button>
+      </div>
+    </section>
   </div>
 </form>

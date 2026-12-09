@@ -1,67 +1,40 @@
-<!-- <div *ngIf="address$ | async as address">
-  <h2>Address Details</h2>
-  <div><strong>Name:</strong> {{ address.name }}</div>
-  <div><strong>Slug:</strong> {{ address.slug }}</div>
-  <div><strong>Visible:</strong> {{ address.visible ? 'Yes' : 'No' }}</div>
-  <div><strong>Parent Address:</strong> {{ address.parentAddress?.name || '-' }}</div>
-  <div><strong>Child Addresses:</strong> {{ address.childAddresses?.length || 0 }}</div>
-  <div style="margin-top: 1rem;">
-    <button mat-raised-button color="primary" [routerLink]="['/catalog/addresses', address.id, 'edit']">
-      <mat-icon>edit</mat-icon> Edit
-    </button>
-    <button mat-raised-button color="warn" (click)="deleteAddress(address.id)">
-      <mat-icon>delete</mat-icon> Delete
-    </button>
-  </div>
-</div>  -->
-
-<form [formGroup]="editForm" (submit)="save()">
-  <mat-form-field appearance="outline" class="address-name">
-    <mat-label>Address name</mat-label>
-    <input matInput type="text" formControlName="name" />
-    <mat-error>Invalid address name</mat-error>
-  </mat-form-field>
-
-  <mat-form-field appearance="outline" class="address-slug">
-    <mat-label>Address URL slug</mat-label>
-    <input matInput type="text" formControlName="slug" />
-    <mat-error>Invalid URL slug</mat-error>
-  </mat-form-field>
-
-  <mat-form-field appearance="outline" class="address-visible">
-    <mat-label>Visible</mat-label>
-    <mat-select formControlName="visible">
-      <mat-option [value]="true">Yes</mat-option>
-      <mat-option [value]="false">No</mat-option>
-    </mat-select>
-    <mat-error>Invalid visibility setting</mat-error>
-  </mat-form-field>
-
-  <mat-form-field appearance="outline" class="address-price">
-    <mat-label>Price</mat-label>
-    <input matInput type="number" formControlName="price" />
-    <mat-error>Invalid price</mat-error>
-  </mat-form-field>
-
-  <div>
-    <button mat-flat-button type="button" (click)="delete()" color="warn">
-      Delete address
-    </button>
-    <button
-      mat-flat-button
-      type="submit"
-      [disabled]="!editForm.valid || !editForm.dirty"
-      color="primary"
-      [ngClass]="{
-        'admin_color': (role$ | async) === 'admin',
-        'sales_color': (role$ | async) === 'sales',
-        'manager_color': (role$ | async) === 'manager',
-    }"
-    >
-      Save
-    </button>
-    <button mat-button type="button" (click)="resetValues()" color="primary">
-      Cancel
-    </button>
-  </div>
+<form class="ad" [formGroup]="editForm" (submit)="save()">
+  <section class="enc-card">
+    <div class="enc-card-head"><h3>Dados da morada</h3></div>
+    <div class="enc-card-body enc-form-grid">
+      <div class="enc-field" [class.is-invalid]="editForm.controls.name.invalid && editForm.controls.name.touched">
+        <label for="ad-name">Nome<span class="enc-req">*</span></label>
+        <input id="ad-name" type="text" formControlName="name" required />
+        <span class="enc-error" *ngIf="editForm.controls.name.invalid && editForm.controls.name.touched">Indica o nome.</span>
+      </div>
+      <div class="enc-field">
+        <label for="ad-slug">Slug</label>
+        <input id="ad-slug" type="text" formControlName="slug" />
+      </div>
+      <div class="enc-field" [class.is-invalid]="editForm.controls.price.invalid && editForm.controls.price.touched">
+        <label for="ad-price">Preço de entrega<span class="enc-req">*</span></label>
+        <div class="enc-input-group">
+          <span class="enc-addon">Kz</span>
+          <input id="ad-price" type="number" min="0" formControlName="price" required />
+        </div>
+        <span class="enc-hint">O que o cliente paga para entregar nesta morada.</span>
+      </div>
+      <div class="enc-field">
+        <span class="enc-field-label">Visibilidade</span>
+        <label class="enc-switch">
+          <input type="checkbox" formControlName="visible" />
+          <span>
+            {{ editForm.value.visible ? 'Visível' : 'Oculta' }}
+            <small>{{ editForm.value.visible ? 'Aparece na escolha de morada do checkout.' : 'Não aparece para os clientes.' }}</small>
+          </span>
+        </label>
+      </div>
+    </div>
+    <div class="enc-card-body ad-actions">
+      <button type="button" class="enc-btn enc-btn-danger" (click)="delete()"><mat-icon fontSet="material-icons-outlined">delete</mat-icon>Eliminar morada</button>
+      <span class="ad-spacer"></span>
+      <button type="button" class="enc-btn" (click)="resetValues()" [disabled]="!editForm.dirty">Descartar</button>
+      <button type="submit" class="enc-btn enc-btn-primary" [disabled]="!editForm.valid || !editForm.dirty">Guardar</button>
+    </div>
+  </section>
 </form>

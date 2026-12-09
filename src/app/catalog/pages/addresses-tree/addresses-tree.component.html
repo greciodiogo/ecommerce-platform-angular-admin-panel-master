@@ -1,110 +1,16 @@
-<mat-card>
-  <mat-card-title-group>
-    <mat-card-title>Addresses</mat-card-title>
-  </mat-card-title-group>
-  <mat-card-content>
-    <span *ngIf="(addresses$ | async)?.length === 0" class="empty-placeholder">
-      No addresses found
-    </span>
-    <mat-tree
-      [dataSource]="dataSource"
-      [treeControl]="treeControl"
-      class="addresses-tree"
-    >
-      <mat-tree-node
-        *matTreeNodeDef="let node"
-        matTreeNodeToggle
-        class="mat-body-strong"
-      >
-        <span (click)="goToDetails(node)" style="cursor:pointer">{{ node.name }}</span>
-        <button
-          mat-icon-button
-          class="add-button"
-          color="primary"
-          (click)="addAddress(node)"
-          [appAuthRole]="['admin', 'manager']"
-        >
-          <mat-icon>add</mat-icon>
-        </button>
-      </mat-tree-node>
-
-      <mat-tree-node
-        *matTreeNodeDef="let node; when: hasNoContent"
-        class="new-node"
-        [appAuthRole]="['admin', 'manager']"
-      >
-        <form (submit)="add(); $event.preventDefault()" [formGroup]="formGroup">
-          <mat-form-field appearance="outline">
-            <mat-label>Name</mat-label>
-            <input matInput type="text" formControlName="newName" required />
-            <mat-error *ngIf="formGroup.get('newName')?.hasError('required')">Name is required</mat-error>
-          </mat-form-field>
-          <mat-form-field appearance="outline" style="margin: 0 10px;">
-            <mat-label>Price</mat-label>
-            <input matInput type="number" min="0.01" step="0.01" formControlName="newPrice" required />
-            <mat-error *ngIf="formGroup.get('newPrice')?.hasError('required')">Price is required</mat-error>
-            <mat-error *ngIf="formGroup.get('newPrice')?.hasError('min')">Price must be positive</mat-error>
-            <mat-error *ngIf="formGroup.get('newPrice')?.hasError('pattern')">Invalid price format</mat-error>
-          </mat-form-field>
-          <button mat-flat-button color="primary" [disabled]="formGroup.invalid" [ngClass]="{
-            'admin_color': (role$ | async) === 'admin',
-            'sales_color': (role$ | async) === 'sales',
-            'manager_color': (role$ | async) === 'manager',
-        }">Add</button>
-        </form>
-      </mat-tree-node>
-
-      <mat-nested-tree-node *matTreeNodeDef="let node; when: hasChild">
-        <div class="mat-tree-node mat-body-strong">
-          <button
-            mat-icon-button
-            matTreeNodeToggle
-            [attr.aria-label]="'Toggle ' + node.name"
-          >
-            <mat-icon class="mat-icon-rtl-mirror">
-              {{
-                treeControl.isExpanded(node) ? 'expand_more' : 'chevron_right'
-              }}
-            </mat-icon>
-          </button>
-          <span (click)="goToDetails(node)" style="cursor:pointer">{{ node.name }}</span>
-          <button
-            mat-icon-button
-            class="add-button"
-            color="primary"
-            (click)="addAddress(node)"
-            [appAuthRole]="['admin', 'manager']"
-            [ngClass]="{
-              'admin_color': (role$ | async) === 'admin',
-              'sales_color': (role$ | async) === 'sales',
-              'manager_color': (role$ | async) === 'manager',
-          }"
-          >
-            <mat-icon>add</mat-icon>
-          </button>
-        </div>
-        <div
-          [class.addresses-tree-invisible]="!treeControl.isExpanded(node)"
-          role="group"
-        >
-          <ng-container matTreeNodeOutlet></ng-container>
-        </div>
-      </mat-nested-tree-node>
-    </mat-tree>
-    <button
-      mat-icon-button
-      class="add-button"
-      color="primary"
-      (click)="addAddress()"
-      *ngIf="!!newNode.parentAddress"
-      [appAuthRole]="['admin', 'manager']"
-      [ngClass]="{
-        'admin_color': (role$ | async) === 'admin',
-        'sales_color': (role$ | async) === 'sales',
-        'manager_color': (role$ | async) === 'manager',
-    }"
-    >
-      <mat-icon>add</mat-icon>
-    </button>
-  </mat-card-content>
-</mat-card> 
+<enc-page-header pretitle="Configuração" title="Moradas e zonas de entrega" subtitle="Províncias, municípios e bairros onde se entrega, com o preço de entrega de cada um. Abre uma morada para editar."></enc-page-header>
+<div class="at-error" *ngIf="error" role="alert">{{ error }}</div>
+<section class="enc-card">
+  <mat-progress-bar *ngIf="(loaded$ | async) === false" mode="indeterminate"></mat-progress-bar>
+  <enc-tree
+    [nodes]="(tree$ | async) || []"
+    itemLabel="morada"
+    [canAdd]="(role$ | async) === 'admin' || (role$ | async) === 'manager'"
+    extraLabel="Preço de entrega"
+    extraPlaceholder="Preço de entrega"
+    extraType="number"
+    extraSuffix="Kz"
+    [extraRequired]="true"
+    (add)="add($event)"
+  ></enc-tree>
+</section>

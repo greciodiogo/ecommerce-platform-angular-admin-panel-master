@@ -1,3 +1,4 @@
+import { MatSnackBar } from '@angular/material/snack-bar';
 import { Component, ElementRef, Input, OnInit, ViewChild } from '@angular/core';
 import { Category } from '../../../core/api';
 import { FormControl, FormGroup, Validators } from '@angular/forms';
@@ -72,6 +73,7 @@ export class CategoryDetailsComponent implements OnInit {
     private store: Store,
     private dialog: MatDialog,
     private router: Router,
+    private snackBar: MatSnackBar,
   ) {}
 
   async ngOnInit() {
@@ -92,8 +94,24 @@ export class CategoryDetailsComponent implements OnInit {
       description_en: this.category.description_en || '',
       slug: this.category.slug,
       seo_slug: this.category.seo_slug || '',
-      groups: [],
+      // Antes o "Cancelar" esvaziava os grupos e a taxa ficava a 0
+      groups: this.category.groups?.map((g) => g.name) ?? [],
+      service_fee: Number(this.category.service_fee ?? 0),
     });
+  }
+
+  /** Grupo escrito no campo (Enter) ou escolhido nas sugestões. */
+  addGroupText(input: HTMLInputElement) {
+    const value = (input.value || '').trim().toLowerCase();
+    if (value) {
+      const groups = this.editForm.getRawValue().groups;
+      if (!groups.includes(value)) {
+        this.editForm.patchValue({ groups: [...groups, value] });
+        this.editForm.markAsDirty();
+      }
+    }
+    input.value = '';
+    this.editForm.controls.newGroup.setValue('');
   }
 
   removeGroup(group: string) {
@@ -150,18 +168,21 @@ export class CategoryDetailsComponent implements OnInit {
           slug: this.editForm.value.slug,
           seo_slug: this.editForm.value.seo_slug || undefined,
           groups: this.editForm.getRawValue().groups.map((g) => ({ name: g })),
-        },
+          // A taxa de serviço aparecia no formulário mas nunca era enviada
+          service_fee: Number(this.editForm.value.service_fee ?? 0),
+        } as any,
       }),
     );
     this.editForm.markAsPristine();
+    this.snackBar?.open('Categoria guardada', '', { duration: 2500 });
   }
 
   async delete() {
     const dialogRef = this.dialog.open(ConfirmDialogComponent, {
       data: {
-        title: 'Delete Category',
-        message: 'Are you sure you want to delete this category?',
-        confirmButton: 'Delete',
+        title: 'Eliminar categoria',
+        message: `Eliminar a categoria «${this.category?.name}»? As subcategorias e a ligação aos produtos podem ser afetadas. Não se pode desfazer.`,
+        confirmButton: 'Eliminar',
       },
     });
     dialogRef.afterClosed().subscribe((result) => {

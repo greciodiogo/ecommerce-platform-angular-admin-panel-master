@@ -1,0 +1,164 @@
+:host {
+  display: block;
+}
+
+.et-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--enc-border);
+}
+
+.et-search {
+  flex: 0 1 320px;
+}
+
+.et-spacer {
+  flex: 1;
+}
+
+.et-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 52px;
+  padding-right: 16px;
+  border-bottom: 1px solid #eef0f4;
+
+  &:hover {
+    background: #fafbfc;
+
+    .et-addbtn {
+      opacity: 1;
+    }
+  }
+}
+
+.et-toggle {
+  all: unset;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--enc-radius-sm);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  color: var(--enc-text-2);
+  flex: none;
+
+  &:hover {
+    background: var(--enc-hover);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--enc-accent-strong);
+  }
+
+  .mat-icon {
+    transition: transform 0.15s;
+
+    &.is-open {
+      transform: rotate(90deg);
+    }
+  }
+}
+
+.et-leaf {
+  width: 28px;
+  flex: none;
+  position: relative;
+
+  &::after {
+    content: '';
+    position: absolute;
+    left: 12px;
+    top: -3px;
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: #c0c6d0;
+  }
+}
+
+.et-name {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--enc-text);
+  text-decoration: none;
+
+  &:hover {
+    color: var(--enc-accent-strong);
+  }
+
+  &.is-hit {
+    background: var(--enc-accent-soft);
+    border-radius: 4px;
+    padding: 0 4px;
+  }
+}
+
+.et-children {
+  font-size: 12px;
+  background: #eaecf0;
+  color: #344054;
+  border-radius: 999px;
+  padding: 0 7px;
+}
+
+.et-badge {
+  font-size: 11px;
+  padding: 1px 8px;
+}
+
+.et-meta {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--enc-text-2);
+  white-space: nowrap;
+}
+
+.et-addbtn {
+  opacity: 0;
+  transition: opacity 0.15s;
+
+  &:focus-visible {
+    opacity: 1;
+  }
+
+  @media (hover: none) {
+    opacity: 1;
+  }
+
+  .mat-icon {
+    font-size: 16px;
+    width: 16px;
+    height: 16px;
+  }
+}
+
+.et-add {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding-top: 10px;
+  padding-bottom: 10px;
+  padding-right: 16px;
+  background: var(--enc-accent-soft);
+  border-bottom: 1px solid #eef0f4;
+}
+
+.et-add-name {
+  flex: 0 1 280px;
+}
+
+.et-add-extra {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+
+  input {
+    width: 140px;
+  }
+}

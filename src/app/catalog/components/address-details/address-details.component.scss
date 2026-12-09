@@ -1,29 +1,14 @@
-form {
-  padding-bottom: 36px;
+.ad {
+  max-width: 860px;
 }
 
-.address-name {
-  width: 100%;
+.ad-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  border-top: 1px solid var(--enc-border);
 }
 
-.address-slug {
-  width: 100%;
+.ad-spacer {
+  flex: 1;
 }
-
-.address-visible {
-  width: 100%;
-}
-
-div {
-  position: absolute;
-  left: 16px;
-  bottom: 16px;
-  right: 16px;
-  button:first-child {
-    float: left;
-  }
-  button {
-    float: right;
-  }
-}
-
