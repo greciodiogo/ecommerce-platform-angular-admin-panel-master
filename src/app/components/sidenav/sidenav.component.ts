@@ -82,7 +82,7 @@ const MENU: NavSection[] = [
       { label: 'FAQs', icon: 'help_outline', link: '/catalog/faqs', roles: AM },
       { label: 'Definições', icon: 'settings', link: '/settings', roles: A, exact: true },
       { label: 'Splash screens', icon: 'smartphone', link: '/splash-screens', roles: A },
-      { label: 'Banners', icon: 'view_carousel', link: '/banners', roles: A },
+      { label: 'Banners', icon: 'view_carousel', link: '/banners', roles: A, disabled: true },
     ],
   },
 ];

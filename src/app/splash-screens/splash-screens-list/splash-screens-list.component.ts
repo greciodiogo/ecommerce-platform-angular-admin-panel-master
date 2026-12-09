@@ -1,3 +1,5 @@
+import { MatDialog } from '@angular/material/dialog';
+import { ConfirmDialogComponent } from '../../shared/components/confirm-dialog/confirm-dialog.component';
 import { Component, OnInit } from '@angular/core';
 import { Router } from '@angular/router';
 import { CdkDragDrop, moveItemInArray } from '@angular/cdk/drag-drop';
@@ -15,7 +17,8 @@ export class SplashScreensListComponent implements OnInit {
 
   constructor(
     private splashScreensService: SplashScreensService,
-    private router: Router
+    private router: Router,
+    private dialog: MatDialog
   ) {}
 
   ngOnInit(): void {
@@ -72,8 +75,23 @@ export class SplashScreensListComponent implements OnInit {
     this.router.navigate(['/splash-screens', id]);
   }
 
+  get activeCount(): number {
+    return this.splashScreens.filter((s) => s.isActive).length;
+  }
+
+  get totalSeconds(): number {
+    return this.splashScreens.filter((s) => s.isActive).reduce((a, s) => a + (s.duration || 0), 0) / 1000;
+  }
+
   delete(id: number): void {
-    if (confirm('Tem certeza que deseja excluir este splash screen?')) {
+    this.dialog
+      .open(ConfirmDialogComponent, { data: { title: 'Eliminar splash', message: 'Eliminar este ecrã de abertura? Deixa de aparecer na app.', confirmButton: 'Eliminar' } })
+      .afterClosed()
+      .subscribe((ok) => ok && this.doDelete(id));
+  }
+
+  private doDelete(id: number): void {
+    {
       this.splashScreensService.remove(id).subscribe({
         next: () => {
           this.loadSplashScreens();
