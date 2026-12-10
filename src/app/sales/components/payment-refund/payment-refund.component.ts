@@ -11,71 +11,79 @@ import {
 @Component({
   selector: 'app-payment-refund',
   template: `
-    <div class="refund" *ngIf="info">
-      <h4>Reembolso</h4>
-      <p class="muted">
-        Pago {{ info.paid | number : '1.2-2' }} Kz · reembolsado {{ info.refunded | number : '1.2-2' }} Kz
-        <span *ngIf="+info.inProgress"> · em curso {{ info.inProgress | number : '1.2-2' }} Kz</span>
-        · disponível <strong>{{ info.refundable | number : '1.2-2' }} Kz</strong>
-      </p>
+    <div class="rf" *ngIf="info">
+      <div class="rf-head">
+        <h4>Reembolso</h4>
+        <span class="enc-cell-sub">
+          Pago {{ num(info.paid) | formatCurrency }} · reembolsado {{ num(info.refunded) | formatCurrency }}
+          <ng-container *ngIf="num(info.inProgress)"> · em curso {{ num(info.inProgress) | formatCurrency }}</ng-container>
+          · disponível <strong>{{ num(info.refundable) | formatCurrency }}</strong>
+        </span>
+      </div>
 
-      <table class="tx" *ngIf="refunds.length">
+      <table class="rf-tx" *ngIf="refunds.length">
         <tr *ngFor="let c of refunds">
-          <td>{{ c.created | date : 'd MMM, HH:mm' }}</td>
+          <td>{{ c.created | date: 'dd/MM, HH:mm' }}</td>
           <td><code>{{ c.referenceId }}</code></td>
           <td>{{ c.beneficiaryName }} · <code>{{ c.iban }}</code></td>
-          <td class="num">{{ c.amount | number : '1.2-2' }} Kz</td>
-          <td><strong>{{ statusLabels[c.status] }}</strong></td>
+          <td class="num">{{ num(c.amount) | formatCurrency }}</td>
+          <td><span class="enc-status" [ngClass]="c.status === 'accepted' ? 'is-paid' : c.status === 'requested' || c.status === 'unknown' ? 'is-pending' : 'is-cancelled'">{{ statusLabels[c.status] }}</span></td>
         </tr>
       </table>
 
-      <div *ngIf="+info.refundable > 0" [appAuthRole]="['admin']">
-        <div class="fields">
-          <mat-form-field appearance="outline">
-            <mat-label>Valor (Kz)</mat-label>
-            <input matInput [(ngModel)]="amount" (ngModelChange)="confirming = false" inputmode="decimal" />
-          </mat-form-field>
-          <mat-form-field appearance="outline" class="wide">
-            <mat-label>IBAN do cliente</mat-label>
-            <input matInput [(ngModel)]="iban" (ngModelChange)="confirming = false" placeholder="AO06 …" />
-          </mat-form-field>
-          <mat-form-field appearance="outline" class="wide">
-            <mat-label>Titular da conta</mat-label>
-            <input matInput [(ngModel)]="beneficiaryName" (ngModelChange)="confirming = false" maxlength="120" />
-          </mat-form-field>
-          <mat-form-field appearance="outline" class="wide">
-            <mat-label>Motivo (opcional)</mat-label>
-            <input matInput [(ngModel)]="note" maxlength="500" />
-          </mat-form-field>
+      <div *ngIf="num(info.refundable) > 0" [appAuthRole]="['admin']">
+        <div class="rf-grid">
+          <div class="enc-field">
+            <label>Valor</label>
+            <div class="enc-input-group">
+              <input class="enc-input" [(ngModel)]="amount" (ngModelChange)="confirming = false" inputmode="decimal" />
+              <span class="enc-addon">Kz</span>
+            </div>
+          </div>
+          <div class="enc-field">
+            <label>IBAN do cliente</label>
+            <input class="enc-input" [(ngModel)]="iban" (ngModelChange)="confirming = false" placeholder="AO06 …" />
+          </div>
+          <div class="enc-field">
+            <label>Titular da conta</label>
+            <input class="enc-input" [(ngModel)]="beneficiaryName" (ngModelChange)="confirming = false" maxlength="120" />
+          </div>
+          <div class="enc-field">
+            <label>Motivo</label>
+            <input class="enc-input" [(ngModel)]="note" maxlength="500" placeholder="Opcional" />
+          </div>
         </div>
-        <p class="confirm" *ngIf="confirming">
-          Confirma o reembolso de <strong>{{ amountValue | number : '1.2-2' }} Kz</strong> para
-          <strong>{{ beneficiaryName }}</strong> (<code>{{ iban }}</code>)? O dinheiro sai da carteira WiPay.
+        <p class="rf-confirm" *ngIf="confirming">
+          Confirmas o reembolso de <strong>{{ amountValue | formatCurrency }}</strong> para <strong>{{ beneficiaryName }}</strong> (<code>{{ iban }}</code>)? O dinheiro sai da
+          carteira WiPay.
         </p>
-        <button *ngIf="!confirming" mat-stroked-button color="primary" type="button" (click)="askConfirm()">Reembolsar</button>
-        <ng-container *ngIf="confirming">
-          <button mat-flat-button color="warn" type="button" [disabled]="sending" (click)="send()">
-            {{ sending ? 'A enviar…' : 'Confirmar reembolso' }}
+        <div class="rf-actions">
+          <button *ngIf="!confirming" type="button" class="enc-btn" (click)="askConfirm()">
+            <mat-icon fontSet="material-icons-outlined">undo</mat-icon>Reembolsar
           </button>
-          <button mat-button type="button" [disabled]="sending" (click)="confirming = false">Cancelar</button>
-        </ng-container>
+          <ng-container *ngIf="confirming">
+            <button type="button" class="enc-btn" [disabled]="sending" (click)="confirming = false">Cancelar</button>
+            <button type="button" class="enc-btn enc-btn-danger" [disabled]="sending" (click)="send()">{{ sending ? 'A enviar…' : 'Confirmar reembolso' }}</button>
+          </ng-container>
+        </div>
       </div>
-      <p *ngIf="message" [class.error]="isError">{{ message }}</p>
+      <p *ngIf="message" class="rf-msg" [class.is-error]="isError">{{ message }}</p>
     </div>
   `,
   styles: [
     `
-      .refund { margin-top: 12px; max-width: 720px; }
-      h4 { margin: 0 0 4px; }
-      .fields { display: flex; flex-wrap: wrap; gap: 8px; }
-      .fields mat-form-field { flex: 1 1 140px; }
-      .fields .wide { flex: 2 1 240px; }
-      .tx { width: 100%; border-collapse: collapse; font-size: 13px; margin: 4px 0 12px; }
-      .tx td { padding: 4px 6px; border-bottom: 1px solid rgba(0, 0, 0, 0.12); }
-      .tx .num { text-align: right; white-space: nowrap; }
-      .confirm { background: #fff4e0; padding: 8px 12px; border-radius: 4px; }
-      .muted { color: rgba(0, 0, 0, 0.6); }
-      .error { color: #c0392b; }
+      .rf { margin-top: 16px; padding-top: 16px; border-top: 1px dashed var(--enc-border); max-width: 820px; }
+      .rf-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px; margin-bottom: 8px; }
+      .rf-head h4 { margin: 0; font-size: 14px; }
+      .rf-tx { width: 100%; border-collapse: collapse; font-size: 13px; margin: 4px 0 12px; }
+      .rf-tx td { padding: 6px 8px; border-bottom: 1px solid #eef0f4; }
+      .rf-tx .num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+      .rf-grid { display: grid; grid-template-columns: 160px repeat(3, minmax(0, 1fr)); gap: 10px; }
+      @media (max-width: 900px) { .rf-grid { grid-template-columns: 1fr 1fr; } }
+      .rf-confirm { margin: 12px 0 0; padding: 10px 12px; border-radius: var(--enc-radius-sm); background: var(--enc-accent-soft); font-size: 14px; }
+      .rf-actions { display: flex; gap: 8px; margin-top: 12px; }
+      .rf-msg { margin: 10px 0 0; font-size: 13px; color: #1b6b3a; }
+      .rf-msg.is-error { color: #a52222; }
       code { font-size: 12px; }
     `,
   ],
@@ -101,6 +109,10 @@ export class PaymentRefundComponent implements OnChanges {
 
   ngOnChanges(changes: SimpleChanges) {
     if (changes['paymentTransactionId'] && this.paymentTransactionId) this.load();
+  }
+
+  num(v: string | number | undefined | null): number {
+    return Number(v || 0);
   }
 
   get amountValue(): number {
