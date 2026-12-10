@@ -1,3 +1,7 @@
+import { MatDialog } from '@angular/material/dialog';
+import { ActivatedRoute } from '@angular/router';
+import { ProductApprovalService } from '../../approval/product-approval.service';
+import { ProductApprovalDialogComponent } from '../../approval/product-approval-dialog.component';
 import {
   AfterViewInit,
   Component,
@@ -48,6 +52,7 @@ export class ProductsListComponent implements OnInit, AfterViewInit, OnDestroy {
     { value: 'visible', label: 'Visíveis' },
     { value: 'hidden', label: 'Ocultos' },
     { value: 'nostock', label: 'Sem stock' },
+    { value: 'pending', label: 'Por aprovar' },
   ];
   tab = '';
   search = '';
@@ -61,6 +66,9 @@ export class ProductsListComponent implements OnInit, AfterViewInit, OnDestroy {
     private store: Store,
     public router: Router,
     private fb: FormBuilder,
+    public approval: ProductApprovalService,
+    private dialog: MatDialog,
+    private route: ActivatedRoute,
   ) {
     this.filterForm = this.fb.group({
       id: [''],
@@ -68,6 +76,24 @@ export class ProductsListComponent implements OnInit, AfterViewInit, OnDestroy {
       shopName: [''],
       withVisible: [null],
     });
+  }
+
+  /** Estado mostrado na tabela: a aprovação tem prioridade sobre visível/oculto. */
+  statusOf(p: any): string {
+    const a = p.approvalStatus ?? 'approved';
+    if (a === 'pending') return 'awaiting_approval';
+    if (a === 'rejected') return 'rejected';
+    return p.visible ? 'visible' : 'hidden';
+  }
+
+  openApproval() {
+    this.dialog
+      .open(ProductApprovalDialogComponent, { width: '880px', maxWidth: '96vw', autoFocus: false, panelClass: 'enc-dialog-flush' })
+      .afterClosed()
+      .subscribe((changed) => {
+        if (changed) this.store.dispatch(ProductsActions.loadProducts({ filters: {} }));
+        this.approval.refreshCount();
+      });
   }
 
   ngOnInit() {
@@ -83,6 +109,7 @@ export class ProductsListComponent implements OnInit, AfterViewInit, OnDestroy {
       if (tab === 'visible' && !p.visible) return false;
       if (tab === 'hidden' && p.visible) return false;
       if (tab === 'nostock' && (p.stock ?? 0) > 0) return false;
+      if (tab === 'pending' && ((p as any).approvalStatus ?? 'approved') === 'approved') return false;
       if (!q) return true;
       return [String(p.id), p.name, p.name_en, p.shop?.shopName].filter(Boolean).join(' ').toLowerCase().includes(q);
     };
@@ -98,16 +125,21 @@ export class ProductsListComponent implements OnInit, AfterViewInit, OnDestroy {
     this.subscription = this.products$.subscribe((all) => {
       const products = this.shopId ? all.filter((p: any) => (p.shop?.id ?? p.shopId) === this.shopId) : all;
       this.dataSource.data = products;
-      const counts: Record<string, number> = { '': products.length, visible: 0, hidden: 0, nostock: 0 };
+      const counts: Record<string, number> = { '': products.length, visible: 0, hidden: 0, nostock: 0, pending: 0 };
       products.forEach((p) => {
         counts[p.visible ? 'visible' : 'hidden']++;
         if ((p.stock ?? 0) <= 0) counts['nostock']++;
+        if (((p as any).approvalStatus ?? 'approved') !== 'approved') counts['pending']++;
       });
       this.counts = counts;
     });
 
     this.role$.subscribe((role) => {
       this.role = role;
+      if ((role === 'admin' || role === 'manager') && !this.shopName) {
+        this.approval.refreshCount();
+        if (this.route.snapshot.queryParamMap.get('aprovar') === '1') setTimeout(() => this.openApproval());
+      }
       this.displayedColumns =
         role === 'admin' || role === 'manager'
           ? ['expand', 'name', 'shop', 'purchasePrice', 'price', 'stock', 'visible', 'actions']

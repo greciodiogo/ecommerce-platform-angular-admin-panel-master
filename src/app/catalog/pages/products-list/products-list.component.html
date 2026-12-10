@@ -3,6 +3,10 @@
     <button type="button" class="enc-btn" (click)="showFilters = !showFilters" [attr.aria-expanded]="showFilters">
       <mat-icon fontSet="material-icons-outlined">filter_list</mat-icon>Filtros
     </button>
+    <button type="button" class="enc-btn pl-approve-btn" *ngIf="role === 'admin' || role === 'manager'" (click)="openApproval()" [class.has-pending]="(approval.pending$ | async)">
+      <mat-icon fontSet="material-icons-outlined">fact_check</mat-icon>Por aprovar
+      <span class="enc-count" *ngIf="approval.pending$ | async as n">{{ n }}</span>
+    </button>
     <a class="enc-btn enc-btn-primary" routerLink="/catalog/products/new" *ngIf="role === 'sales'">
       <mat-icon fontSet="material-icons-outlined">add</mat-icon>Novo produto
     </a>
@@ -107,7 +111,7 @@
 
         <ng-container matColumnDef="visible">
           <th mat-header-cell *matHeaderCellDef mat-sort-header>Estado</th>
-          <td mat-cell *matCellDef="let p"><enc-status [status]="p.visible ? 'visible' : 'hidden'"></enc-status></td>
+          <td mat-cell *matCellDef="let p"><enc-status [status]="statusOf(p)"></enc-status></td>
         </ng-container>
 
         <ng-container matColumnDef="actions">
