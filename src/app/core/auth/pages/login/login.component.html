@@ -1,2 +1,45 @@
-<app-logo></app-logo>
-<app-login-form></app-login-form>
+<div class="lg">
+  <main class="lg-main">
+    <div class="lg-box">
+      <a class="lg-brand" href="/" aria-label="Encontrar">
+        <img src="assets/brand/logo-encontrar.png" alt="Encontrar — o produto certo para o cliente certo" width="200" height="54" />
+      </a>
+      <span class="lg-env" *ngIf="envLabel !== 'PRODUÇÃO'" [class.is-local]="envLabel === 'LOCAL'">{{ envLabel === 'LOCAL' ? 'Ambiente local' : 'Ambiente de teste' }}</span>
+      <app-login-form></app-login-form>
+      <p class="lg-foot">Painel de gestão da loja Encontrar · acesso só para a equipa</p>
+    </div>
+  </main>
+
+  <aside class="lg-side" aria-hidden="true">
+    <div class="lg-side-inner">
+      <svg class="lg-illu" viewBox="0 0 420 320" role="presentation">
+        <!-- cartão de painel -->
+        <rect x="40" y="40" width="300" height="200" rx="16" fill="#fff" />
+        <rect x="40" y="40" width="300" height="200" rx="16" fill="none" stroke="#f1d79a" />
+        <rect x="64" y="64" width="90" height="10" rx="5" fill="#eaecf0" />
+        <rect x="64" y="84" width="60" height="18" rx="6" fill="#1d2430" />
+        <!-- barras -->
+        <g fill="#ffb81c">
+          <rect x="70" y="180" width="22" height="36" rx="4" />
+          <rect x="104" y="160" width="22" height="56" rx="4" />
+          <rect x="138" y="170" width="22" height="46" rx="4" />
+          <rect x="172" y="136" width="22" height="80" rx="4" />
+          <rect x="206" y="148" width="22" height="68" rx="4" />
+          <rect x="240" y="120" width="22" height="96" rx="4" />
+          <rect x="274" y="104" width="22" height="112" rx="4" />
+        </g>
+        <line x1="64" y1="216" x2="316" y2="216" stroke="#eaecf0" stroke-width="2" />
+        <!-- cartão flutuante de encomenda -->
+        <rect x="250" y="200" width="150" height="84" rx="14" fill="#fff" />
+        <rect x="250" y="200" width="150" height="84" rx="14" fill="none" stroke="#f1d79a" />
+        <circle cx="278" cy="228" r="14" fill="#fff4dc" />
+        <path d="M271 228l5 5 9-10" stroke="#b37d00" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round" />
+        <rect x="300" y="218" width="80" height="8" rx="4" fill="#1d2430" />
+        <rect x="300" y="232" width="56" height="8" rx="4" fill="#eaecf0" />
+        <rect x="266" y="256" width="118" height="12" rx="6" fill="#fff4dc" />
+      </svg>
+      <h2>Tudo da loja num só lugar</h2>
+      <p>Encomendas, produtos, lojas, entregas e relatórios. No website e nas apps.</p>
+    </div>
+  </aside>
+</div>
