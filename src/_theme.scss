@@ -228,6 +228,9 @@ body.mat-typography,
 }
 
 .enc-status.is-neutral { background: #f2f4f7; color: #475467; }
+.enc-status.is-success { background: #e7f6ec; color: #0b6b3a; }
+.enc-status.is-warning { background: #fef6e0; color: #8a5a00; }
+.enc-status.is-danger { background: #fdecec; color: #a52222; }
 
 /* ---- Cabeçalho de página ---- */
 .enc-page-header {

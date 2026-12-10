@@ -77,6 +77,11 @@
 }
 
 .aa-store-err {
+  &.is-warn {
+    background: var(--enc-accent-soft);
+    color: #6b4a00;
+  }
+
   margin: 0;
   padding: 8px 12px;
   border-radius: var(--enc-radius-sm);
