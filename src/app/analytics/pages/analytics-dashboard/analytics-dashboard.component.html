@@ -23,16 +23,16 @@
           <span class="enc-cell-sub" *ngIf="m.status.connected">Sincronizado {{ ago(m.status.lastSyncAt) }}</span>
           <span class="enc-cell-sub" *ngIf="!m.status.connected">Não ligado</span>
         </div>
-        <span class="enc-status" [ngClass]="m.status.lastError ? 'is-danger' : m.status.connected ? 'is-success' : 'is-neutral'">
-          {{ m.status.lastError ? 'Erro' : m.status.connected ? 'Ligado' : 'Por configurar' }}
+        <span class="enc-status" [ngClass]="!m.status.connected ? 'is-neutral' : isWarning(m) ? 'is-warning' : m.status.lastError ? 'is-danger' : 'is-success'">
+          {{ !m.status.connected ? 'Por configurar' : isWarning(m) ? 'Parcial' : m.status.lastError ? 'Erro' : 'Ligado' }}
         </span>
       </div>
 
-      <div class="aa-store-body" *ngIf="m.status.connected">
+      <div class="aa-store-body" *ngIf="m.status.connected && (m.status.liveVersion || m.status.releaseState)">
         <div><span class="enc-cell-sub">Versão na loja</span><strong>{{ m.status.liveVersion || '—' }}</strong></div>
         <div><span class="enc-cell-sub">Estado</span><strong>{{ m.status.releaseState || '—' }}</strong></div>
       </div>
-      <p class="aa-store-err" *ngIf="m.status.lastError" role="alert">{{ m.status.lastError }}</p>
+      <p class="aa-store-err" *ngIf="m.status.lastError" [class.is-warn]="isWarning(m)" [attr.role]="isWarning(m) ? 'status' : 'alert'">{{ errorText(m) }}</p>
 
       <div class="aa-store-missing" *ngIf="!m.status.connected">
         <span>Falta:</span>

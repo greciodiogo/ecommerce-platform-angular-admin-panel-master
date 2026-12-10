@@ -152,26 +152,26 @@ export class AnalyticsDashboardComponent implements OnInit, OnDestroy {
       {
         label: 'Instalações',
         value: nf.format(sum(a.totals.installs, i.totals.installs)),
-        sub: `Android ${has(a) ? nf.format(a.totals.installs ?? 0) : '—'} · iOS ${has(i) ? nf.format(i.totals.installs ?? 0) : '—'}`,
+        sub: `Android ${has(a) && a.totals.installs != null ? nf.format(a.totals.installs) : '—'} · iOS ${has(i) && i.totals.installs != null ? nf.format(i.totals.installs) : '—'}`,
         delta: this.delta(sum(a.totals.installs, i.totals.installs), sum(a.previous?.installs, i.previous?.installs)),
       },
       {
         label: 'Desinstalações',
-        value: has(a) ? nf.format(a.totals.uninstalls ?? 0) : '—',
+        value: has(a) && a.totals.uninstalls != null ? nf.format(a.totals.uninstalls) : '—',
         sub: 'Só Android (a Apple não divulga)',
         delta: this.delta(a.totals.uninstalls, a.previous?.uninstalls),
         inverse: true,
       },
       {
         label: 'Dispositivos ativos',
-        value: this.anyConnected ? nf.format(sum(a.totals.activeDevices, i.totals.activeDevices)) : '—',
-        sub: 'Último dia do período',
+        value: a.totals.activeDevices == null && i.totals.activeDevices == null ? '—' : nf.format(sum(a.totals.activeDevices, i.totals.activeDevices)),
+        sub: a.totals.activeDevices == null && i.totals.activeDevices == null ? 'Ainda sem dados das lojas' : 'Último dia do período',
         delta: this.delta(sum(a.totals.activeDevices, i.totals.activeDevices), sum(a.previous?.activeDevices, i.previous?.activeDevices)),
       },
       {
         label: 'Avaliação média',
         value: ratingCount ? `${avgRating.toLocaleString('pt-PT', { maximumFractionDigits: 1 })} ★` : '—',
-        sub: ratingCount ? `${nf.format(ratingCount)} avaliações` : 'Sem avaliações',
+        sub: ratingCount ? `${nf.format(ratingCount)} ${ratingCount === 1 ? 'avaliação' : 'avaliações'}` : 'Sem avaliações',
       },
       { label: 'Crashes (Android)', value: crash != null ? pf(crash) : '—', sub: `Limite da Play: ${pf(CRASH_LIMIT)}`, delta: this.delta(crash, a.previous?.crashRate), inverse: true, ...health(crash, CRASH_LIMIT) },
       { label: 'ANR (Android)', value: anr != null ? pf(anr) : '—', sub: `App sem resposta · limite ${pf(ANR_LIMIT)}`, delta: this.delta(anr, a.previous?.anrRate), inverse: true, ...health(anr, ANR_LIMIT) },
@@ -273,6 +273,15 @@ export class AnalyticsDashboardComponent implements OnInit, OnDestroy {
     if (h < 1) return 'há menos de 1 h';
     if (h < 24) return `há ${Math.round(h)} h`;
     return `há ${Math.round(h / 24)} dias`;
+  }
+
+  /** O Nest marca com "AVISO:" o que falhou em parte (a sincronização correu na mesma). */
+  isWarning(m: PlatformMetrics) {
+    return !!m.status.lastError && m.status.lastError.startsWith('AVISO:');
+  }
+
+  errorText(m: PlatformMetrics) {
+    return (m.status.lastError || '').replace(/^AVISO:\s*/, '');
   }
 
   trackReview = (_: number, r: StoreReview) => r.platform + r.id;

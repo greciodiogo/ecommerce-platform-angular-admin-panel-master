@@ -24,13 +24,13 @@ export class NotificationsService {
     console.log('🔌 Connecting to notifications with userId:', userId);
     console.log('🌐 API URL:', environment.apiUrl);
     
-    // Configuração otimizada para Railway + Vercel
-    // Usar apenas polling porque Railway pode não suportar WebSocket upgrade
+    // Só WebSocket: uma ligação fica sempre na mesma réplica do Nest.
+    // Com polling, cada pedido pode cair noutra réplica e o servidor responde "Session ID unknown".
     this.socket = io(environment.apiUrl, {
       path: '/socket.io/', // Path explícito
       query: { userId: userId.toString() },
       withCredentials: true, // envia o cookie de sessão: o servidor identifica o utilizador por ele
-      transports: ['polling'], // Apenas polling para Railway
+      transports: ['websocket'],
       reconnection: true,
       reconnectionDelay: 1000,
       reconnectionDelayMax: 5000,
@@ -38,7 +38,6 @@ export class NotificationsService {
       timeout: 20000,
       autoConnect: true,
       forceNew: false,
-      upgrade: false, // Desabilitar upgrade para WebSocket
     });
 
     this.socket.on('connect', () => {
