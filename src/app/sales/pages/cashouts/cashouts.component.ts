@@ -16,10 +16,10 @@ import {
 @Component({
   selector: 'app-cashouts',
   templateUrl: './cashouts.component.html',
-  styleUrls: ['../online-payments/online-payments.component.scss', './cashouts.component.scss'],
+  styleUrls: ['./cashouts.component.scss'],
 })
 export class CashoutsComponent implements OnInit, OnDestroy {
-  readonly columns = ['created', 'kind', 'reference', 'beneficiary', 'amount', 'status'];
+  readonly columns = ['expand', 'created', 'kind', 'reference', 'beneficiary', 'amount', 'status'];
   readonly statuses = Object.entries(CASHOUT_STATUS_LABELS) as [CashoutStatus, string][];
   readonly kinds = Object.entries(CASHOUT_KIND_LABELS) as [CashoutKind, string][];
   readonly statusLabels = CASHOUT_STATUS_LABELS;
@@ -117,7 +117,7 @@ export class CashoutsComponent implements OnInit, OnDestroy {
     this.lastResult = undefined;
     const v = this.amountValue;
     if (!v || v <= 0 || !/^\d+([.,]\d{1,2})?$/.test(String(this.amount).trim())) {
-      this.sendError = 'Indique um valor maior que zero, com até 2 casas decimais.';
+      this.sendError = 'Indica um valor maior que zero, com até 2 casas decimais.';
       return;
     }
     if (this.summary && v > Number(this.summary.remainingToday)) {
@@ -150,6 +150,25 @@ export class CashoutsComponent implements OnInit, OnDestroy {
     });
   }
 
+  /** Tom do badge de estado no design system. */
+  tone(status: CashoutStatus): string {
+    return status === 'accepted' ? 'paid' : status === 'requested' || status === 'unknown' ? 'pending' : 'cancelled';
+  }
+
+  num(v: string | number | undefined | null): number {
+    return Number(v || 0);
+  }
+
+  setKind(k: CashoutKind | '') {
+    this.kind = k;
+    this.onFilter();
+  }
+
+  setStatus(s: CashoutStatus | '') {
+    this.status = s;
+    this.onFilter();
+  }
+
   toggle(row: Cashout) {
     this.expandedId = this.expandedId === row.id ? null : row.id;
     this.resolveNote = '';
@@ -158,7 +177,7 @@ export class CashoutsComponent implements OnInit, OnDestroy {
 
   resolve(row: Cashout) {
     if (this.resolveNote.trim().length < 3) {
-      this.resolveError = 'Escreva o que viu no portal WiPay.';
+      this.resolveError = 'Escreve o que viste no portal WiPay.';
       return;
     }
     this.resolving = true;
