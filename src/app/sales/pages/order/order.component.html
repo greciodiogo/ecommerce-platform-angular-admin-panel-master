@@ -1,47 +1,57 @@
-<mat-card>
-  <mat-card-title-group>
-    <mat-card-title>
-      <a mat-button routerLink="/sales/orders">
-        <mat-icon>arrow_back</mat-icon></a
-      >Order #{{ (order$ | async)?.order_number }}
-    </mat-card-title>
-  </mat-card-title-group>
-  <mat-tab-group dynamicHeight>
-    <mat-tab>
-      <ng-template mat-tab-label>
-        <mat-icon class="mat-tab-icon">info</mat-icon>
-        General
-      </ng-template>
-      <mat-card-content>
-        <app-order-details
-          *ngIf="order$ | async"
-          [order]="(order$ | async) ?? null"
-        ></app-order-details
-      ></mat-card-content>
-    </mat-tab>
-    <mat-tab>
-      <ng-template mat-tab-label>
-        <mat-icon class="mat-tab-icon">shopping_cart</mat-icon>
-        Items
-      </ng-template>
-      <mat-card-content>
-        <app-order-items
-          *ngIf="(order$ | async)?.items"
-          [order]="(order$ | async) ?? null"
-        ></app-order-items>
-      </mat-card-content>
-    </mat-tab>
-    <!-- <mat-tab>
-      <ng-template mat-tab-label>
-        <mat-icon class="mat-tab-icon">edit</mat-icon>
-        Edit
-      </ng-template>
-      <mat-card-content>
-        <app-edit-order-form
-          *ngIf="order$ | async"
-          [order]="(order$ | async) ?? null"
-        ></app-edit-order-form>
-      </mat-card-content>
-    </mat-tab> -->
-  </mat-tab-group>
-</mat-card>
+<ng-container *ngIf="order$ | async as order; else loading">
+  <enc-page-header
+    pretitle="Encomendas"
+    [title]="'Encomenda ' + (order.order_number || '#' + order.id)"
+    backLink="/sales/orders"
+    [subtitle]="'Criada a ' + (order.created | date: 'dd/MM/yyyy, HH:mm') + ' · atualizada a ' + (order.updated | date: 'dd/MM/yyyy, HH:mm')"
+  >
+    <enc-status encTitleExtra kind="order" [status]="order.status"></enc-status>
+
+    <!-- Devoluções desativadas por agora (pedido do utilizador 2026-12-09) -->
+    <button type="button" class="enc-btn" *ngIf="order.return === null" disabled title="Indisponível por agora">
+      <mat-icon fontSet="material-icons-outlined">assignment_return</mat-icon>Registar devolução
+    </button>
+    <ng-container [ngSwitch]="order.status">
+      <ng-container *ngSwitchCase="'pending'">
+        <button type="button" class="enc-btn enc-btn-danger" (click)="updateStatus(order, 'cancelled')">Cancelar encomenda</button>
+        <button type="button" class="enc-btn enc-btn-primary" (click)="updateStatus(order, 'open')">Abrir encomenda</button>
+      </ng-container>
+      <ng-container *ngSwitchCase="'open'">
+        <button type="button" class="enc-btn enc-btn-danger" (click)="updateStatus(order, 'cancelled')">Cancelar encomenda</button>
+        <button type="button" class="enc-btn enc-btn-primary" (click)="updateStatus(order, 'delivered')">Marcar como entregue</button>
+      </ng-container>
+      <ng-container *ngSwitchCase="'delivered'">
+        <button type="button" class="enc-btn enc-btn-primary" (click)="updateStatus(order, 'confirmed')">Confirmar encomenda</button>
+      </ng-container>
+    </ng-container>
+  </enc-page-header>
+
+  <div class="order-grid">
+    <div class="order-main">
+      <section class="enc-card">
+        <div class="enc-card-head">
+          <h3>Itens <span class="order-count">{{ order.items?.length || 0 }}</span></h3>
+        </div>
+        <app-order-items *ngIf="order.items" [order]="order"></app-order-items>
+        <dl class="order-totals">
+          <dt>Subtotal</dt>
+          <dd>{{ itemsTotal(order) | formatCurrency }}</dd>
+          <dt>Entrega</dt>
+          <dd>{{ (order.delivery?.price || 0) | formatCurrency }}</dd>
+          <dt>Taxa de pagamento</dt>
+          <dd>{{ (order.payment?.method?.price || 0) | formatCurrency }}</dd>
+          <dt class="order-total">Total</dt>
+          <dd class="order-total">{{ orderTotal(order) | formatCurrency }}</dd>
+        </dl>
+      </section>
+
+      <app-order-online-payment [orderId]="order.id"></app-order-online-payment>
+    </div>
+
+    <app-order-details class="order-side" [order]="order"></app-order-details>
+  </div>
+</ng-container>
+
+<ng-template #loading>
+  <enc-empty title="A carregar a encomenda…"></enc-empty>
+</ng-template>

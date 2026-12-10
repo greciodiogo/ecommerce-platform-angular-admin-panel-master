@@ -1,4 +1,5 @@
 import { Component } from '@angular/core';
+import { APP_ENV } from '../../core/env/app-env';
 
 @Component({
   selector: 'app-layout',
@@ -6,5 +7,6 @@ import { Component } from '@angular/core';
   styleUrls: ['./layout.component.scss'],
 })
 export class LayoutComponent {
-  constructor() {}
+  readonly env = APP_ENV;
+  readonly isTest = APP_ENV !== 'production';
 }

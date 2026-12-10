@@ -1,3 +1,4 @@
+import { MatSnackBar } from '@angular/material/snack-bar';
 import { Component, Input, OnInit } from '@angular/core';
 import { Address } from '../../../core/api/model/address';
 import { FormControl, FormGroup, Validators } from '@angular/forms';
@@ -39,6 +40,7 @@ export class AddressDetailsComponent implements OnInit {
     private store: Store,
     private dialog: MatDialog,
     private router: Router,
+    private snackBar: MatSnackBar,
   ) {}
 
   ngOnInit() {
@@ -68,19 +70,20 @@ export class AddressDetailsComponent implements OnInit {
           name: this.editForm.value.name!,
           slug: this.editForm.value.slug!,
           visible: this.editForm.value.visible!,
-          price: this.editForm.value.price!,
+          price: Number(this.editForm.value.price!),
         },
       }),
     );
     this.editForm.markAsPristine();
+    this.snackBar.open('Morada guardada', '', { duration: 2500 });
   }
 
   delete() {
     const dialogRef = this.dialog.open(ConfirmDialogComponent, {
       data: {
-        title: 'Delete Address',
-        message: 'Are you sure you want to delete this address?',
-        confirmButton: 'Delete',
+        title: 'Eliminar morada',
+        message: `Eliminar «${this.address?.name}»? As moradas dentro dela podem ficar sem ligação. Não se pode desfazer.`,
+        confirmButton: 'Eliminar',
       },
     });
     dialogRef.afterClosed().subscribe((result) => {

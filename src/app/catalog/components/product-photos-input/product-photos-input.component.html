@@ -1,48 +1,27 @@
-<div
-  class="product-photos"
-  *ngIf="product"
-  cdkDropList
-  cdkDropListOrientation="horizontal"
-  (cdkDropListDropped)="dropPhoto($event)"
->
-  <app-product-photo
-    *ngFor="let photo of sortedPhotos"
-    [product]="product!"
-    [photoId]="photo.id"
-    cdkDrag
-    cdkDragBoundary=".product-photos"
-    [cdkDragData]="photo.id"
+<ng-container *ngIf="product">
+  <div
+    class="enc-photo-grid photos-sortable"
+    *ngIf="sortedPhotos.length || photosToDisplay.length"
+    cdkDropList
+    cdkDropListOrientation="horizontal"
+    (cdkDropListDropped)="dropPhoto($event)"
   >
-    <div class="photo-drop-placeholder" *cdkDragPlaceholder></div>
-    <button
-      mat-icon-button
-      matTooltip="Excluir foto"
-      (click)="markPhotoToDelete(photo.id)"
-      type="button"
-      color="warn"
-    >
-      <mat-icon>delete</mat-icon>
-    </button>
-  </app-product-photo>
-  <div *ngFor="let photo of photosToDisplay">
-    <img [src]="photo.data | safeUrl" alt="product photo" />
-    <button
-      mat-icon-button
-      matTooltip="Remove photo"
-      type="button"
-      (click)="removePhoto(photo.name)"
-    >
-      <mat-icon>delete</mat-icon>
-    </button>
+    <div class="enc-photo" *ngFor="let photo of sortedPhotos; let i = index" cdkDrag [cdkDragData]="photo.id">
+      <app-product-photo class="photo-img" [product]="product!" [photoId]="photo.id"></app-product-photo>
+      <span class="enc-photo-tag" *ngIf="i === 0">Principal</span>
+      <button type="button" class="enc-photo-remove" (click)="markPhotoToDelete(photo.id)" aria-label="Eliminar foto">
+        <mat-icon fontSet="material-icons-outlined">delete</mat-icon>
+      </button>
+      <div class="photo-drop-placeholder" *cdkDragPlaceholder></div>
+    </div>
+    <div class="enc-photo is-new" *ngFor="let photo of photosToDisplay">
+      <img [src]="photo.data | safeUrl" [alt]="'Nova foto ' + photo.name" />
+      <span class="enc-photo-tag">Nova</span>
+      <button type="button" class="enc-photo-remove" (click)="removePhoto(photo.name)" aria-label="Remover foto nova">
+        <mat-icon fontSet="material-icons-outlined">close</mat-icon>
+      </button>
+    </div>
   </div>
-  <mat-form-field appearance="outline">
-    <mat-label>Add photos</mat-label>
-    <ngx-mat-file-input
-      accept="image/*"
-      multiple
-      [formControl]="photosToSave"
-      (change)="updatePhotosToDisplay()"
-    ></ngx-mat-file-input>
-    <mat-icon matSuffix>add_photo_alternate</mat-icon>
-  </mat-form-field>
-</div>
+  <p class="photos-help" *ngIf="sortedPhotos.length > 1">Arrasta as fotos para mudar a ordem. A primeira é a principal.</p>
+  <enc-dropzone title="Arrasta as fotos do produto para aqui" hint="JPG, PNG ou WebP" accept="image/*" (files)="addFiles($event)"></enc-dropzone>
+</ng-container>

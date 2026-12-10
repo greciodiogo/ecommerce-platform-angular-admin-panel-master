@@ -37,6 +37,10 @@ export class ProductAttributeItemComponent implements OnInit {
     });
   }
 
+  typeLabel(t: string): string {
+    return { string: 'Texto', number: 'Número', color: 'Cor', boolean: 'Sim/Não' }[t] || t;
+  }
+
   onDelete() {
     if (!this.attribute) {
       return;

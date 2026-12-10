@@ -5,6 +5,7 @@
     "openapi-gen": "openapi-generator-cli generate",
     "ng": "ng",
     "start": "ng serve",
+    "start:local": "ng serve --configuration local",
     "build": "sh scripts/build.sh",
     "watch": "ng build --watch --configuration development",
     "test": "ng test",

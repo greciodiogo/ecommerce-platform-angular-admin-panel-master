@@ -1,82 +1,28 @@
-<mat-card>
-  <mat-card-header>
-    <mat-card-title>Gestão de Banners</mat-card-title>
-  </mat-card-header>
-  <mat-card-content>
-    <div class="actions-bar">
-      <button mat-raised-button color="primary" (click)="createNew()">
-        <mat-icon>add</mat-icon>
-        Novo Banner
-      </button>
-    </div>
+<enc-page-header pretitle="Configuração" title="Banners" subtitle="Banners da página inicial do website e das apps (imagem em PT e EN, ligação e ordem).">
+  <span encTitleExtra class="enc-status is-neutral">Em breve</span>
+  <button type="button" class="enc-btn enc-btn-primary" disabled title="Disponível em breve"><mat-icon fontSet="material-icons-outlined">add_photo_alternate</mat-icon>Novo banner</button>
+</enc-page-header>
 
-    <div class="banners-container" cdkDropList (cdkDropListDropped)="drop($event)">
-      <div
-        *ngFor="let banner of banners"
-        class="banner-item"
-        cdkDrag
-      >
-        <div class="drag-handle" cdkDragHandle>
-          <mat-icon>drag_indicator</mat-icon>
-        </div>
-        
-        <div class="banner-image">
-          <img [src]="getImageUrl(banner)" [alt]="banner.title" *ngIf="getImageUrl(banner)" />
-          <div class="no-image" *ngIf="!getImageUrl(banner)">
-            <mat-icon>image</mat-icon>
-          </div>
-        </div>
+<div class="bn-note" role="status">
+  <mat-icon fontSet="material-icons-outlined" aria-hidden="true">info</mat-icon>
+  <div>
+    <strong>Ainda não está ligado ao website nem às apps.</strong>
+    Hoje os banners do website e da app estão fixos no código (imagens dentro da app). Para os banners criados aqui aparecerem, o website e as apps têm de passar a lê-los da API. Até lá, esta área fica desativada.
+  </div>
+</div>
 
-        <div class="banner-info">
-          <h3>{{ banner.title }}</h3>
-          <p *ngIf="banner.description">{{ banner.description }}</p>
-          <div class="banner-meta">
-            <span *ngIf="banner.linkUrl">Link: {{ banner.linkUrl }}</span>
-            <span>Ordem: {{ banner.order }}</span>
-          </div>
-        </div>
-
-        <div class="banner-actions">
-          <button
-            mat-icon-button
-            [color]="banner.isActive ? 'primary' : 'warn'"
-            (click)="toggleActive(banner)"
-            [matTooltip]="banner.isActive ? 'Desativar' : 'Ativar'"
-          >
-            <mat-icon>{{ banner.isActive ? 'visibility' : 'visibility_off' }}</mat-icon>
-          </button>
-          
-          <button
-            mat-icon-button
-            color="primary"
-            (click)="edit(banner.id)"
-            matTooltip="Editar"
-          >
-            <mat-icon>edit</mat-icon>
-          </button>
-          
-          <button
-            mat-icon-button
-            color="warn"
-            (click)="delete(banner.id)"
-            matTooltip="Excluir"
-          >
-            <mat-icon>delete</mat-icon>
-          </button>
-        </div>
+<section class="enc-card">
+  <div class="bn-grid">
+    <div class="bn-card" *ngFor="let b of banners">
+      <div class="bn-img"><img *ngIf="getImageUrl(b)" [src]="getImageUrl(b)" [alt]="b.title" loading="lazy" /></div>
+      <div class="bn-info">
+        <strong>{{ b.title }}</strong>
+        <span class="enc-cell-sub">{{ b.linkUrl || 'Sem ligação' }}</span>
       </div>
     </div>
-
-    <div *ngIf="banners.length === 0 && !loading" class="empty-state">
-      <mat-icon>image</mat-icon>
-      <p>Nenhum banner cadastrado</p>
-      <button mat-raised-button color="primary" (click)="createNew()">
-        Criar primeiro banner
-      </button>
+    <div class="bn-card bn-ghost" *ngIf="!banners.length">
+      <div class="bn-img"><mat-icon fontSet="material-icons-outlined" aria-hidden="true">image</mat-icon><span>Banner 1600 × 500</span></div>
+      <div class="bn-info"><strong>Exemplo de banner</strong><span class="enc-cell-sub">Imagem PT/EN, ligação, ordem e estado</span></div>
     </div>
-
-    <div *ngIf="loading" class="loading-state">
-      <p>Carregando...</p>
-    </div>
-  </mat-card-content>
-</mat-card>
+  </div>
+</section>

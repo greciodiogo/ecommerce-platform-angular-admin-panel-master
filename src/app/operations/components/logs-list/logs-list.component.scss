@@ -1,75 +1,91 @@
-/* Styles for logs-list component */ 
-mat-card {
-  padding-bottom: 0;
-  overflow: hidden;
+:host {
+  display: block;
 }
 
-mat-card-content {
-  margin-left: -16px;
-  margin-right: -16px;
-}
-
-mat-row.log-detail-row  {
-  min-height: 0;
-}
-
-mat-row.user-row:not(.log-detail-row ):hover {
-  background: whitesmoke;
-}
-
-mat-row.user-row:not(.log-detail-row ):active {
-  background: #efefef;
-}
-
-.user-row {
-  border-bottom-width: 0;
-}
-
-
-mat-row, mat-header-row {
-  gap: 16px;
-  padding-left: 16px;
-  padding-right: 16px;
-}
-
-.mat-column-id {
-  padding-left: 8px;
-  flex-basis: 40px;
-  flex-grow: 0.2;
-}
-.mat-column-action {
-  padding-left: 8px;
-  flex-basis: 48px;
-  flex-grow: 0.2;
-}
-.mat-column-entity {
-  padding-left: 8px;
-  flex-basis: 50px;
-  flex-grow: 0.2;
-}
-.mat-column-email {
-  flex-grow: 1.5;
-}
-.mat-column-role {
-  flex-basis: 112px;
-  flex-grow: 0.2;
-  flex-shrink: 1;
-}
-.mat-column-expand {
-  flex-basis: 48px;
-  flex-grow: 0;
-}
-.mat-column-expandedDetail {
-  padding-left: 0 !important;
-  padding-right: 0 !important;
-}
-.user-detail {
-  overflow: hidden;
+.lg-filters {
   display: flex;
-  width: 100%;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 10px;
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--enc-border);
+
+  .lg-q {
+    flex: 1 1 240px;
+  }
+
+  select {
+    flex: 0 1 190px;
+  }
 }
 
+.lg-date {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
 
-mat-cell, mat-header-cell {
-  white-space: nowrap;
+.lg-desc {
+  color: var(--enc-text);
+
+  &.is-system {
+    color: var(--enc-muted);
+  }
+}
+
+.lg-system {
+  font-size: 13px;
+  margin-left: auto;
+}
+
+.lg-sentence {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 500;
+}
+
+.lg-changes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.lg-chip {
+  font-size: 13px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #fff;
+  border: 1px solid var(--enc-border);
+
+  strong {
+    font-weight: 600;
+    margin-right: 4px;
+  }
+}
+
+.lg-val {
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.lg-raw {
+  font-size: 13px;
+
+  summary {
+    cursor: pointer;
+    color: var(--enc-link);
+    font-weight: 500;
+  }
+
+  pre {
+    margin: 10px 0 0;
+    max-height: 320px;
+    overflow: auto;
+    padding: 12px;
+    border-radius: var(--enc-radius-sm);
+    background: #fff;
+    border: 1px solid var(--enc-border);
+    font-size: 12px;
+  }
 }

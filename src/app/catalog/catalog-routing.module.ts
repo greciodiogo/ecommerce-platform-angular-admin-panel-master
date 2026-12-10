@@ -31,26 +31,26 @@ import { ShopDetailTabsComponent } from './pages/shop-detail/shop-detail-tabs.co
 
 const routes: Routes = [
   {
-    title: 'Products',
+    title: 'Produtos',
     path: 'products',
     component: ProductsComponent,
     children: [
       {
-        title: 'Create new product',
+        title: 'Novo produto',
         path: 'new',
         canActivate: [AuthRoleGuard],
         data: { roles: [RoleEnum.Admin, RoleEnum.Manager, RoleEnum.Sales] },
         component: CreateProductFormComponent,
       },
       {
-        title: 'Product',
+        title: 'Produto',
         path: ':id',
         canActivate: [AuthRoleGuard],
         data: { roles: [RoleEnum.Admin, RoleEnum.Manager, RoleEnum.Sales] },
         component: ProductComponent,
       },
       {
-        title: 'Products',
+        title: 'Produtos',
         path: '',
         canActivate: [AuthRoleGuard],
         data: { roles: [RoleEnum.Admin, RoleEnum.Manager, RoleEnum.Sales] },
@@ -87,55 +87,55 @@ const routes: Routes = [
     ],
   },
     {
-    title: 'Promotions',
+    title: 'Promoções',
     path: 'promotions',
     canActivate: [AuthRoleGuard],
     data: { roles: [RoleEnum.Admin, RoleEnum.Manager, RoleEnum.Sales] },
     component: PromotionsComponent,
     children: [
       {
-        title: 'Create new promotion',
+        title: 'Nova promoção',
         path: 'new',
         component: CreatePromotionFormComponent,
       },
       {
-        title: 'Edit promotion',
+        title: 'Editar promoção',
         path: ':id/edit',
         component: EditPromotionFormComponent,
       },
       {
-        title: 'Promotion',
+        title: 'Promoção',
         path: ':id',
         component: PromotionComponent,
       },
       {
-        title: 'Promotions',
+        title: 'Promoções',
         path: '',
         component: PromotionsListComponent,
       },
     ],
   },
   {
-    title: 'Categories',
+    title: 'Categorias',
     path: 'categories',
     component: CategoriesComponent,
     children: [
       {
-        title: 'Categories',
+        title: 'Categorias',
         path: '',
         canActivate: [AuthRoleGuard],
         data: { roles: [RoleEnum.Admin, RoleEnum.Manager, RoleEnum.Sales] },
         component: CategoriesTreeComponent,
       },
       {
-        title: 'Category',
+        title: 'Categoria',
         path: ':id',
         canActivate: [AuthRoleGuard],
         data: { roles: [RoleEnum.Admin, RoleEnum.Manager] },
         component: CategoryComponent,
       },
       {
-        title: 'Trending Products',
+        title: 'Tendências',
         path: ':id/trending',
         canActivate: [AuthRoleGuard],
         data: { roles: [RoleEnum.Admin, RoleEnum.Manager] },
@@ -151,7 +151,7 @@ const routes: Routes = [
     component: ReportsComponent,
   },
   {
-    title: 'Products Report',
+    title: 'Relatório de produtos',
     path: 'reports/products',
     canActivate: [AuthRoleGuard],
     data: { roles: [RoleEnum.Admin] },
@@ -171,19 +171,19 @@ const routes: Routes = [
     component: ShopDetailTabsComponent,
   },
   {
-    title: 'Addresses',
+    title: 'Moradas',
     path: 'addresses',
     component: AddressesComponent,
     children: [
       {
-        title: 'Addresses',
+        title: 'Moradas',
         path: '',
         canActivate: [AuthRoleGuard],
         data: { roles: [RoleEnum.Admin, RoleEnum.Manager] },
         component: AddressesTreeComponent,
       },
       {
-        title: 'Address',
+        title: 'Morada',
         path: ':id',
         canActivate: [AuthRoleGuard],
         data: { roles: [RoleEnum.Admin, RoleEnum.Manager] },

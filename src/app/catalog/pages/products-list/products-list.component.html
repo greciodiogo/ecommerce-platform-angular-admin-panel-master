@@ -1,130 +1,173 @@
-<div class="products-list-container mat-elevation-z8" *ngIf="!isHide">
-  <div class="products-list-header">
-    <h2 class="products-list-title">Products</h2>
-    <app-filter-helper>
-      <form [formGroup]="filterForm" (ngSubmit)="applyFilters()">
-        <h3>Filter Products</h3>
-        <mat-form-field appearance="outline">
-          <mat-label>ID</mat-label>
-          <input matInput formControlName="id" />
-        </mat-form-field>
-        <mat-form-field appearance="outline">
-          <mat-label>Name</mat-label>
-          <input matInput formControlName="name" />
-        </mat-form-field>
-        <mat-form-field
-          appearance="outline"
-          [appAuthRole]="['admin', 'manager']"
-          *ngIf="!shopName"
-        >
-          <mat-label>Shop Name</mat-label>
-          <input matInput formControlName="shopName" />
-        </mat-form-field>
-        <mat-form-field
-          appearance="outline"
-          [appAuthRole]="['admin', 'manager']"
-        >
-          <mat-label>Visibility</mat-label>
-          <mat-select formControlName="withVisible">
-            <mat-option [value]="null">All</mat-option>
-            <mat-option [value]="true">Visible</mat-option>
-            <mat-option [value]="false">Hidden</mat-option>
-          </mat-select>
-        </mat-form-field>
+<ng-container *ngIf="!isHide">
+  <enc-page-header *ngIf="!shopName" pretitle="Catálogo" title="Produtos" [subtitle]="(counts[''] || 0) + ' produtos carregados'">
+    <button type="button" class="enc-btn" (click)="showFilters = !showFilters" [attr.aria-expanded]="showFilters">
+      <mat-icon fontSet="material-icons-outlined">filter_list</mat-icon>Filtros
+    </button>
+    <a class="enc-btn enc-btn-primary" routerLink="/catalog/products/new" *ngIf="role === 'sales'">
+      <mat-icon fontSet="material-icons-outlined">add</mat-icon>Novo produto
+    </a>
+  </enc-page-header>
+
+  <section class="enc-card">
+    <form *ngIf="showFilters" class="pl-filters" [formGroup]="filterForm" (ngSubmit)="applyFilters()">
+      <label>
+        <span class="enc-label">ID</span>
+        <input class="enc-input" formControlName="id" inputmode="numeric" />
+      </label>
+      <label>
+        <span class="enc-label">Nome</span>
+        <input class="enc-input" formControlName="name" />
+      </label>
+      <label *ngIf="!shopName && (role === 'admin' || role === 'manager')">
+        <span class="enc-label">Loja</span>
+        <input class="enc-input" formControlName="shopName" />
+      </label>
+      <div class="pl-filters-actions">
+        <button type="button" class="enc-btn" (click)="clearFilters()">Limpar</button>
+        <button type="submit" class="enc-btn enc-btn-primary">Aplicar filtros</button>
+      </div>
+    </form>
+
+    <div class="enc-list-toolbar">
+      <div class="enc-tabs" role="group" aria-label="Filtrar produtos">
         <button
-          mat-raised-button
-          color="primary"
-          type="submit"
-          [ngClass]="{ 'admin_color': (role$ | async) === 'admin',
-          'sales_color': (role$ | async) === 'sales', 'manager_color': (role$ |
-          async) === 'manager', }"
+          type="button"
+          *ngFor="let t of tabs"
+          [class.is-on]="tab === t.value"
+          [attr.aria-pressed]="tab === t.value"
+          (click)="setTab(t.value)"
         >
-          Apply Filters
+          {{ t.label }} <span class="enc-count">{{ counts[t.value] || 0 }}</span>
         </button>
-      </form>
-    </app-filter-helper>
-  </div>
+      </div>
+      <div class="pl-toolbar-right">
+        <label class="enc-search">
+          <mat-icon fontSet="material-icons-outlined" aria-hidden="true">search</mat-icon>
+          <input type="search" placeholder="Nome, ID ou loja" aria-label="Pesquisar produtos" (input)="onSearch($any($event.target).value)" />
+        </label>
+        <button *ngIf="shopName" type="button" class="enc-btn" (click)="showFilters = !showFilters" aria-label="Filtros">
+          <mat-icon fontSet="material-icons-outlined">filter_list</mat-icon>
+        </button>
+      </div>
+    </div>
 
-  <table mat-table [dataSource]="dataSource" matSort>
-    <!-- Column Definitions -->
-    <ng-container matColumnDef="id">
-      <th mat-header-cell *matHeaderCellDef mat-sort-header>ID</th>
-      <td mat-cell *matCellDef="let product">
-        {{ product.id }}
-      </td>
-    </ng-container>
-    <ng-container matColumnDef="photo">
-      <th mat-header-cell *matHeaderCellDef>Photo</th>
-      <td mat-cell *matCellDef="let product">
-        <app-product-photo [product]="product"></app-product-photo>
-      </td>
-    </ng-container>
-    <ng-container matColumnDef="shop">
-      <th mat-header-cell *matHeaderCellDef mat-sort-header>Shop</th>
-      <td mat-cell *matCellDef="let product">{{ product.shop?.shopName }}</td>
-    </ng-container>
-    <ng-container matColumnDef="name">
-      <th mat-header-cell *matHeaderCellDef mat-sort-header>Name</th>
-      <td mat-cell *matCellDef="let product">{{ product.name }}</td>
-    </ng-container>
-    <ng-container matColumnDef="purchasePrice">
-      <th mat-header-cell *matHeaderCellDef mat-sort-header>
-        <ng-container *ngIf="(role$ | async) === 'sales'; else purchasePriceLabel">Price</ng-container>
-        <ng-template #purchasePriceLabel>Purchase Price</ng-template>
-      </th>
-      <td mat-cell *matCellDef="let product">
-        {{ product.purchasePrice | formatCurrency }}
-      </td>
-    </ng-container>
-    <ng-container matColumnDef="price">
-      <ng-container *ngIf="(role$ | async) !== 'sales'">
-        <th mat-header-cell *matHeaderCellDef mat-sort-header>Price</th>
-        <td mat-cell *matCellDef="let product">
-          {{ product.price | formatCurrency }}
-        </td>
-      </ng-container>
-    </ng-container>
-    <ng-container matColumnDef="stock">
-      <th mat-header-cell *matHeaderCellDef mat-sort-header>Stock</th>
-      <td mat-cell *matCellDef="let product">{{ product.stock }}</td>
-    </ng-container>
-    <ng-container matColumnDef="visible">
-      <th mat-header-cell *matHeaderCellDef mat-sort-header>Visible</th>
-      <td mat-cell *matCellDef="let product">
-        {{ product.visible | booleanText }}
-      </td>
-    </ng-container>
+    <div class="enc-table-wrap">
+      <table mat-table class="enc-table" [dataSource]="dataSource" multiTemplateDataRows matSort>
+        <ng-container matColumnDef="expand">
+          <th mat-header-cell *matHeaderCellDef><span class="cdk-visually-hidden">Detalhes</span></th>
+          <td mat-cell *matCellDef="let p" style="width: 44px">
+            <button
+              type="button"
+              class="enc-expand-btn"
+              [class.is-open]="expandedId === p.id"
+              [attr.aria-expanded]="expandedId === p.id"
+              [attr.aria-label]="'Ver detalhes de ' + p.name"
+              (click)="toggle(p, $event)"
+            >
+              <mat-icon fontSet="material-icons-outlined">chevron_right</mat-icon>
+            </button>
+          </td>
+        </ng-container>
 
-    <!-- Header and Row Declarations -->
-    <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
-    <tr
-      mat-row
-      *matRowDef="let row; columns: displayedColumns"
-      (click)="onRowClick(row)"
-    ></tr>
-  </table>
+        <ng-container matColumnDef="name">
+          <th mat-header-cell *matHeaderCellDef mat-sort-header>Produto</th>
+          <td mat-cell *matCellDef="let p">
+            <span class="pl-product">
+              <app-product-photo class="pl-photo" [product]="p"></app-product-photo>
+              <span>
+                <span class="enc-cell-strong">{{ p.name }}</span>
+                <span class="enc-cell-sub">#{{ p.id }}<ng-container *ngIf="p.hasActivePromotion"> · em promoção</ng-container></span>
+              </span>
+            </span>
+          </td>
+        </ng-container>
 
-  <div *ngIf="dataSource.data.length === 0" class="empty-placeholder">
-    No products found.
-  </div>
+        <ng-container matColumnDef="shop">
+          <th mat-header-cell *matHeaderCellDef mat-sort-header>Loja</th>
+          <td mat-cell *matCellDef="let p">{{ p.shop?.shopName || '—' }}</td>
+        </ng-container>
 
-  <mat-paginator
-    [pageSizeOptions]="[10, 25, 50]"
-    showFirstLastButtons
-  ></mat-paginator>
-</div>
+        <ng-container matColumnDef="purchasePrice">
+          <th mat-header-cell *matHeaderCellDef mat-sort-header class="enc-cell-num">{{ role === 'sales' ? 'Preço' : 'Preço de compra' }}</th>
+          <td mat-cell *matCellDef="let p" class="enc-cell-num">{{ p.purchasePrice | formatCurrency }}</td>
+        </ng-container>
 
-<a
-  class="add-button"
-  mat-fab
-  color="primary"
-  routerLink="/catalog/products/new"
-  [ngClass]="{
-    'admin_color': (role$ | async) === 'admin',
-    'sales_color': (role$ | async) === 'sales',
-    'manager_color': (role$ | async) === 'manager',
-}"
-  [appAuthRole]="['sales']"
->
-  <mat-icon>add</mat-icon>
-</a>
+        <ng-container matColumnDef="price">
+          <th mat-header-cell *matHeaderCellDef mat-sort-header class="enc-cell-num">Preço de venda</th>
+          <td mat-cell *matCellDef="let p" class="enc-cell-num enc-cell-strong">{{ p.price | formatCurrency }}</td>
+        </ng-container>
+
+        <ng-container matColumnDef="stock">
+          <th mat-header-cell *matHeaderCellDef mat-sort-header class="enc-cell-num">Stock</th>
+          <td mat-cell *matCellDef="let p" class="enc-cell-num">
+            <span *ngIf="(p.stock ?? 0) > 0; else noStock">{{ p.stock }}</span>
+            <ng-template #noStock><span class="enc-status is-cancelled">Sem stock</span></ng-template>
+          </td>
+        </ng-container>
+
+        <ng-container matColumnDef="visible">
+          <th mat-header-cell *matHeaderCellDef mat-sort-header>Estado</th>
+          <td mat-cell *matCellDef="let p"><enc-status [status]="p.visible ? 'visible' : 'hidden'"></enc-status></td>
+        </ng-container>
+
+        <ng-container matColumnDef="actions">
+          <th mat-header-cell *matHeaderCellDef class="enc-cell-num"><span class="cdk-visually-hidden">Ações</span></th>
+          <td mat-cell *matCellDef="let p" class="enc-cell-num">
+            <button type="button" class="enc-btn enc-btn-sm" (click)="onRowClick(p, $event)">Editar</button>
+          </td>
+        </ng-container>
+
+        <ng-container matColumnDef="detail">
+          <td mat-cell *matCellDef="let p" [attr.colspan]="displayedColumns.length">
+            <div class="enc-detail" *ngIf="expandedId === p.id">
+              <div class="enc-detail-inner">
+                <div class="enc-detail-grid">
+                  <div class="pl-desc">
+                    <span class="enc-label">Descrição</span>
+                    <span>{{ p.description || 'Sem descrição.' }}</span>
+                  </div>
+                  <div>
+                    <span class="enc-label">Venda</span>
+                    <span>Unidade: {{ unitLabel(p.unit) }}</span>
+                    <span>Quantidade mínima: {{ p.minimumOrderQuantity || 1 }}</span>
+                  </div>
+                  <div *ngIf="role !== 'sales'">
+                    <span class="enc-label">Preços</span>
+                    <span>Compra: {{ p.purchasePrice | formatCurrency }}</span>
+                    <span>Venda: {{ p.price | formatCurrency }}</span>
+                    <span *ngIf="margin(p) !== null" class="enc-cell-sub">Margem {{ margin(p) | number: '1.0-1' }}%</span>
+                  </div>
+                  <div *ngIf="p.hasActivePromotion">
+                    <span class="enc-label">Promoção ativa</span>
+                    <span>{{ p.promotionalPrice | formatCurrency }} <span class="enc-cell-sub">−{{ p.discountPercentage }}%</span></span>
+                  </div>
+                  <div>
+                    <span class="enc-label">Fotos e avaliações</span>
+                    <span>{{ p.photos?.length || 0 }} fotos · {{ p.ratings?.length || 0 }} avaliações</span>
+                  </div>
+                </div>
+                <div class="enc-detail-actions">
+                  <button type="button" class="enc-btn enc-btn-primary" (click)="onRowClick(p, $event)">
+                    Editar produto<mat-icon fontSet="material-icons-outlined">arrow_forward</mat-icon>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </td>
+        </ng-container>
+
+        <tr mat-header-row *matHeaderRowDef="displayedColumns; sticky: true"></tr>
+        <tr mat-row *matRowDef="let p; columns: displayedColumns" class="enc-row" [class.is-expanded]="expandedId === p.id" (click)="toggle(p)"></tr>
+        <tr mat-row *matRowDef="let p; columns: ['detail']" class="enc-detail-row" [class.is-expanded]="expandedId === p.id"></tr>
+      </table>
+    </div>
+
+    <enc-empty
+      *ngIf="dataSource.filteredData.length === 0"
+      title="Nenhum produto encontrado"
+      text="Muda o separador, a pesquisa ou os filtros para ver mais resultados."
+    ></enc-empty>
+
+    <mat-paginator [pageSizeOptions]="[10, 25, 50]" [pageSize]="25" showFirstLastButtons aria-label="Páginas de produtos"></mat-paginator>
+  </section>
+</ng-container>

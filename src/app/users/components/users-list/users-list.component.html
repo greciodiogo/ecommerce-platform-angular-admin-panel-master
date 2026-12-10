@@ -1,111 +1,84 @@
-<mat-card>
-  <mat-card-title> Users </mat-card-title>
-  <mat-card-content>
-    <mat-table
-      [dataSource]="dataSource"
-      multiTemplateDataRows
-      matSort
-      matSortActive="id"
-      matSortDirection="asc"
-      (matSortChange)="expandedUser = null"
-    >
-      <ng-container matColumnDef="id">
-        <mat-header-cell *matHeaderCellDef mat-sort-header="id"
-          >ID</mat-header-cell
-        >
-        <mat-cell *matCellDef="let user">{{ user.id }}</mat-cell>
+<enc-page-header pretitle="Clientes e equipa" title="Utilizadores" [subtitle]="(counts[''] || 0) + ' pessoas na equipa'">
+  <button type="button" class="enc-btn enc-btn-primary" (click)="showAdd = !showAdd" [attr.aria-expanded]="showAdd">
+    <mat-icon fontSet="material-icons-outlined">{{ showAdd ? 'close' : 'person_add' }}</mat-icon>{{ showAdd ? 'Fechar' : 'Novo utilizador' }}
+  </button>
+</enc-page-header>
+
+<section class="enc-card ul-add" *ngIf="showAdd">
+  <div class="enc-card-head">
+    <h3>Novo utilizador da equipa</h3>
+    <span class="enc-cell-sub">As contas de lojistas (sales) criam-se em Lojas, ao registar a loja.</span>
+  </div>
+  <app-user-add-form (done)="showAdd = false"></app-user-add-form>
+</section>
+
+<section class="enc-card">
+  <div class="enc-list-toolbar">
+    <div class="enc-tabs" role="group" aria-label="Filtrar por perfil">
+      <button type="button" *ngFor="let t of tabs" [class.is-on]="tab === t.value" [attr.aria-pressed]="tab === t.value" (click)="setTab(t.value)">
+        {{ t.label }} <span class="enc-count">{{ counts[t.value] || 0 }}</span>
+      </button>
+    </div>
+    <label class="enc-search">
+      <mat-icon fontSet="material-icons-outlined" aria-hidden="true">search</mat-icon>
+      <input type="search" placeholder="Nome, email ou loja" aria-label="Pesquisar utilizadores" (input)="onSearch($any($event.target).value)" />
+    </label>
+  </div>
+
+  <div class="enc-table-wrap">
+    <table mat-table class="enc-table" [dataSource]="dataSource" multiTemplateDataRows matSort matSortActive="name" matSortDirection="asc">
+      <ng-container matColumnDef="expand">
+        <th mat-header-cell *matHeaderCellDef><span class="cdk-visually-hidden">Editar</span></th>
+        <td mat-cell *matCellDef="let u" style="width: 44px">
+          <button type="button" class="enc-expand-btn" [class.is-open]="expandedId === u.id" [attr.aria-expanded]="expandedId === u.id" [attr.aria-label]="'Editar ' + name(u)" (click)="toggle(u, $event)">
+            <mat-icon fontSet="material-icons-outlined">chevron_right</mat-icon>
+          </button>
+        </td>
       </ng-container>
-      <ng-container matColumnDef="email">
-        <mat-header-cell *matHeaderCellDef mat-sort-header="email"
-          >Email</mat-header-cell
-        >
-        <mat-cell *matCellDef="let user">{{ user.email }}</mat-cell>
-      </ng-container>
-      <ng-container matColumnDef="firstName">
-        <mat-header-cell *matHeaderCellDef mat-sort-header="firstName">
-          First name
-        </mat-header-cell>
-        <mat-cell *matCellDef="let user">{{ user.firstName }}</mat-cell>
-      </ng-container>
-      <ng-container matColumnDef="lastName">
-        <mat-header-cell *matHeaderCellDef mat-sort-header="LastName">
-          Last name
-        </mat-header-cell>
-        <mat-cell *matCellDef="let user">{{ user.lastName }}</mat-cell>
+      <ng-container matColumnDef="name">
+        <th mat-header-cell *matHeaderCellDef mat-sort-header>Utilizador</th>
+        <td mat-cell *matCellDef="let u">
+          <span class="ul-person">
+            <span class="ul-avatar" aria-hidden="true">{{ initials(u) }}</span>
+            <span>
+              <span class="enc-cell-strong">{{ name(u) }}</span>
+              <span class="enc-cell-sub">{{ u.email }}</span>
+            </span>
+          </span>
+        </td>
       </ng-container>
       <ng-container matColumnDef="role">
-        <mat-header-cell *matHeaderCellDef mat-sort-header="role"
-          >Role</mat-header-cell
-        >
-        <mat-cell *matCellDef="let user">{{ user.role | roleName }}</mat-cell>
+        <th mat-header-cell *matHeaderCellDef mat-sort-header>Perfil</th>
+        <td mat-cell *matCellDef="let u"><span class="enc-role is-{{ u.role }}">{{ u.role | roleName }}</span></td>
       </ng-container>
-      <ng-container matColumnDef="expand">
-        <mat-header-cell *matHeaderCellDef aria-label="row actions">
-          &nbsp;
-        </mat-header-cell>
-        <mat-cell *matCellDef="let user">
-          <button
-            mat-icon-button
-            aria-label="expand row"
-            (click)="
-              expandedUser = expandedUser === user ? null : user;
-              $event.stopPropagation()
-            "
-          >
-            <mat-icon *ngIf="expandedUser !== user">
-              keyboard_arrow_down
-            </mat-icon>
-            <mat-icon *ngIf="expandedUser === user">keyboard_arrow_up</mat-icon>
-          </button>
-        </mat-cell>
+      <ng-container matColumnDef="shop">
+        <th mat-header-cell *matHeaderCellDef mat-sort-header>Loja</th>
+        <td mat-cell *matCellDef="let u">{{ u.shopName || (u.role === 'sales' ? 'Sem loja' : '—') }}</td>
       </ng-container>
-
-      <ng-container matColumnDef="expandedDetail">
-        <mat-cell *matCellDef="let user" [attr.colspan]="7">
-          <div
-            *ngIf="expandedUser === user"
-            class="user-detail"
-            [@detailExpand]="
-              user && user === expandedUser ? 'expanded' : 'collapsed'
-            "
-          >
-            <app-user-detail
-              [user]="user"
-              (cancel)="expandedUser = null"
-            ></app-user-detail>
+      <ng-container matColumnDef="lastLogin">
+        <th mat-header-cell *matHeaderCellDef mat-sort-header>Último acesso</th>
+        <td mat-cell *matCellDef="let u" style="white-space: nowrap">
+          {{ u.lastLogin ? (u.lastLogin | date: 'dd/MM/yyyy, HH:mm') : 'Sem registo' }}
+        </td>
+      </ng-container>
+      <ng-container matColumnDef="registered">
+        <th mat-header-cell *matHeaderCellDef mat-sort-header>Criado</th>
+        <td mat-cell *matCellDef="let u" style="white-space: nowrap">{{ u.registered | date: 'dd/MM/yyyy' }}</td>
+      </ng-container>
+      <ng-container matColumnDef="detail">
+        <td mat-cell *matCellDef="let u" [attr.colspan]="columns.length">
+          <div class="enc-detail" *ngIf="expandedId === u.id">
+            <app-user-detail [user]="u" (cancel)="expandedId = null"></app-user-detail>
           </div>
-        </mat-cell>
+        </td>
       </ng-container>
 
-      <mat-header-row
-        *matHeaderRowDef="[
-          'id',
-          'email',
-          'firstName',
-          'lastName',
-          'role',
-          'expand'
-        ]"
-      ></mat-header-row>
-      <mat-row
-        *matRowDef="
-          let user;
-          columns: ['id', 'email', 'firstName', 'lastName', 'role', 'expand']
-        "
-        class="user-row"
-        [class.user-expanded-row]="expandedUser === user"
-        (click)="expandedUser = expandedUser === user ? null : user"
-      ></mat-row>
-      <mat-row
-        *matRowDef="let row; columns: ['expandedDetail']"
-        class="user-detail-row"
-      ></mat-row>
-    </mat-table>
-    <mat-paginator
-      showFirstLastButtons
-      pageSize="30"
-      hidePageSize="true"
-      (page)="expandedUser = null"
-    ></mat-paginator>
-  </mat-card-content>
-</mat-card>
+      <tr mat-header-row *matHeaderRowDef="columns; sticky: true"></tr>
+      <tr mat-row *matRowDef="let u; columns: columns" class="enc-row" [class.is-expanded]="expandedId === u.id" (click)="toggle(u)"></tr>
+      <tr mat-row *matRowDef="let u; columns: ['detail']" class="enc-detail-row" [class.is-expanded]="expandedId === u.id"></tr>
+    </table>
+  </div>
+
+  <enc-empty *ngIf="dataSource.filteredData.length === 0" title="Nenhum utilizador encontrado" text="Muda o separador ou a pesquisa."></enc-empty>
+  <mat-paginator [pageSizeOptions]="[10, 25, 50]" [pageSize]="25" showFirstLastButtons aria-label="Páginas de utilizadores"></mat-paginator>
+</section>

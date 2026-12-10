@@ -1,18 +1,24 @@
-<mat-list role="list">
-  <app-product-attribute-item
-    *ngFor="let attribute of product?.attributes"
-    [attribute]="attribute"
-    (delete)="onDelete($event)"
-    (update)="onUpdate($event.id, $event.value)"
-  ></app-product-attribute-item>
-  <span *ngIf="product?.attributes?.length === 0" class="mat-headline">
-    No attributes
-  </span>
-</mat-list>
+<section class="enc-card">
+  <div class="enc-card-head">
+    <h3>Atributos</h3>
+    <span class="enc-cell-sub">Características do produto: cor, tamanho, material…</span>
+  </div>
 
-<mat-divider></mat-divider>
+  <div class="attr-list" *ngIf="product?.attributes?.length; else noAttrs" role="list">
+    <app-product-attribute-item
+      role="listitem"
+      *ngFor="let attribute of product?.attributes"
+      [attribute]="attribute"
+      (delete)="onDelete($event)"
+      (update)="onUpdate($event.id, $event.value)"
+    ></app-product-attribute-item>
+  </div>
+  <ng-template #noAttrs>
+    <enc-empty title="Este produto ainda não tem atributos" text="Adiciona o primeiro atributo em baixo."></enc-empty>
+  </ng-template>
 
-<app-product-attributes-add-form
-  [product]="product"
-  (add)="onAdd($event)"
-></app-product-attributes-add-form>
+  <div class="attr-add">
+    <span class="enc-label">Adicionar atributo</span>
+    <app-product-attributes-add-form [product]="product" (add)="onAdd($event)"></app-product-attributes-add-form>
+  </div>
+</section>

@@ -1,0 +1,59 @@
+<div class="et-toolbar">
+  <label class="enc-search et-search">
+    <mat-icon fontSet="material-icons-outlined" aria-hidden="true">search</mat-icon>
+    <input type="search" [placeholder]="'Procurar ' + itemLabel" [attr.aria-label]="'Procurar ' + itemLabel" [(ngModel)]="query" />
+  </label>
+  <span class="enc-cell-sub">{{ total }} no total</span>
+  <span class="et-spacer"></span>
+  <button type="button" class="enc-btn enc-btn-sm" (click)="expandAll()">Abrir tudo</button>
+  <button type="button" class="enc-btn enc-btn-sm" (click)="collapseAll()">Fechar tudo</button>
+  <button type="button" class="enc-btn enc-btn-sm enc-btn-primary" *ngIf="canAdd" (click)="startAdd(null)">
+    <mat-icon fontSet="material-icons-outlined">add</mat-icon>Novo no topo
+  </button>
+</div>
+
+<ng-template #addForm let-depth="depth">
+  <form class="et-add" [style.padding-left.px]="16 + depth * 24" (ngSubmit)="submit()">
+    <input class="enc-input et-add-name" name="n" [(ngModel)]="newName" [placeholder]="'Nome'" aria-label="Nome" autofocus />
+    <span class="et-add-extra" *ngIf="extraLabel">
+      <input class="enc-input" name="e" [type]="extraType" [(ngModel)]="newExtra" [placeholder]="extraPlaceholder || extraLabel" [attr.aria-label]="extraLabel" />
+      <span class="enc-cell-sub" *ngIf="extraSuffix">{{ extraSuffix }}</span>
+    </span>
+    <button type="submit" class="enc-btn enc-btn-sm enc-btn-primary" [disabled]="!canSubmit()">Adicionar</button>
+    <button type="button" class="enc-btn enc-btn-sm" (click)="cancelAdd()">Cancelar</button>
+  </form>
+</ng-template>
+
+<ng-template #branch let-list="list" let-depth="depth">
+  <ng-container *ngFor="let n of visible(list)">
+    <div class="et-row" [style.padding-left.px]="8 + depth * 24">
+      <button type="button" class="et-toggle" *ngIf="n.children?.length; else leaf" (click)="toggle(n)" [attr.aria-expanded]="isOpen(n)" [attr.aria-label]="(isOpen(n) ? 'Fechar ' : 'Abrir ') + n.name">
+        <mat-icon fontSet="material-icons-outlined" [class.is-open]="isOpen(n)">chevron_right</mat-icon>
+      </button>
+      <ng-template #leaf><span class="et-leaf" aria-hidden="true"></span></ng-template>
+      <a class="et-name" [routerLink]="n.link" [class.is-hit]="hit(n.name)">{{ n.name }}</a>
+      <span class="et-children enc-cell-sub" *ngIf="n.children?.length">{{ n.children.length }}</span>
+      <span class="enc-status is-neutral et-badge" *ngIf="n.badge">{{ n.badge }}</span>
+      <span class="et-spacer"></span>
+      <span class="et-meta" *ngIf="n.meta">{{ n.meta }}</span>
+      <button type="button" class="enc-btn enc-btn-sm et-addbtn" *ngIf="canAdd" (click)="startAdd(n.id)" [attr.aria-label]="'Adicionar dentro de ' + n.name">
+        <mat-icon fontSet="material-icons-outlined">add</mat-icon>Sub-{{ itemLabel }}
+      </button>
+      <a class="enc-btn enc-btn-sm" [routerLink]="n.link">Abrir</a>
+    </div>
+    <ng-container *ngIf="addingTo === n.id">
+      <ng-container *ngTemplateOutlet="addForm; context: { depth: depth + 1 }"></ng-container>
+    </ng-container>
+    <ng-container *ngIf="n.children?.length && isOpen(n)">
+      <ng-container *ngTemplateOutlet="branch; context: { list: n.children, depth: depth + 1 }"></ng-container>
+    </ng-container>
+  </ng-container>
+</ng-template>
+
+<div class="et-tree" role="tree">
+  <ng-container *ngIf="addingTo === null">
+    <ng-container *ngTemplateOutlet="addForm; context: { depth: 0 }"></ng-container>
+  </ng-container>
+  <ng-container *ngTemplateOutlet="branch; context: { list: nodes, depth: 0 }"></ng-container>
+  <enc-empty *ngIf="!visible(nodes).length" [title]="query ? 'Nada encontrado' : 'Ainda não há nada aqui'" [text]="query ? 'Muda a pesquisa.' : ''"></enc-empty>
+</div>

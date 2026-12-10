@@ -1,44 +1,24 @@
-<mat-form-field appearance="outline">
-  <mat-label>Attribute type</mat-label>
-  <mat-select [formControl]="type" (selectionChange)="newTypeChange()">
-    <mat-option *ngFor="let type of types$ | async" [value]="type.id">
-      {{ type.name }} ({{ type.valueType }})
-    </mat-option>
-    <mat-divider></mat-divider>
-    <mat-option (click)="createType()"> Create new attribute type </mat-option>
-  </mat-select>
-</mat-form-field>
-<mat-form-field appearance="outline">
-  <mat-label>Value</mat-label>
-  <input
-    matInput
-    type="text"
-    [formControl]="value"
-    *ngIf="valueType === 'string'"
-  />
-  <input
-    matInput
-    type="number"
-    [formControl]="value"
-    *ngIf="valueType === 'number'"
-  />
-  <input
-    matInput
-    type="color"
-    [formControl]="value"
-    *ngIf="valueType === 'color'"
-  />
-  <mat-select [formControl]="value" *ngIf="valueType === 'boolean'">
-    <mat-option value="true">True</mat-option>
-    <mat-option value="false">False</mat-option>
-  </mat-select>
-  <mat-error>Invalid value</mat-error>
-</mat-form-field>
-<button
-  mat-flat-button
-  color="primary"
-  (click)="save()"
-  [disabled]="!type.value || type.invalid || value.invalid"
->
-  Add
-</button>
+<div class="attr-add-row">
+  <div class="enc-field">
+    <label for="attr-new-type" class="cdk-visually-hidden">Tipo de atributo</label>
+    <select id="attr-new-type" [value]="type.value" (change)="onTypeSelect($any($event.target))">
+      <option [value]="0" disabled>Escolhe o tipo de atributo…</option>
+      <option *ngFor="let t of types$ | async" [value]="t.id">{{ t.name }} · {{ typeLabel(t.valueType) }}</option>
+      <option value="-1">+ Criar novo tipo de atributo</option>
+    </select>
+  </div>
+  <div class="enc-field">
+    <label for="attr-new-value" class="cdk-visually-hidden">Valor</label>
+    <input id="attr-new-value" type="text" [formControl]="value" *ngIf="valueType === 'string'" placeholder="Valor" />
+    <input id="attr-new-value" type="number" [formControl]="value" *ngIf="valueType === 'number'" placeholder="Valor" />
+    <input id="attr-new-value" type="color" [formControl]="value" *ngIf="valueType === 'color'" class="attr-add-color" />
+    <select id="attr-new-value" [formControl]="value" *ngIf="valueType === 'boolean'">
+      <option value="" disabled>Escolhe…</option>
+      <option value="true">Sim</option>
+      <option value="false">Não</option>
+    </select>
+  </div>
+  <button type="button" class="enc-btn enc-btn-primary" (click)="save()" [disabled]="!type.value || type.invalid || value.invalid">
+    <mat-icon fontSet="material-icons-outlined">add</mat-icon>Adicionar
+  </button>
+</div>

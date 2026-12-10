@@ -1,16 +1,36 @@
-<div class="products-list">
-  <app-product-card
-    *ngFor="let product of category?.products ?? []"
-    [product]="product"
-    (delete)="deleteProduct($event)"
-  ></app-product-card>
-  <span *ngIf="category?.products?.length === 0" class="mat-headline">
-    No products in this category
-  </span>
-</div>
+<section class="enc-card cp-add">
+  <div class="enc-card-head">
+    <h3>Adicionar produtos</h3>
+  </div>
+  <app-categories-products-add-form [category]="category" [existingIds]="itemIds"></app-categories-products-add-form>
+</section>
 
-<mat-divider></mat-divider>
-
-<app-categories-products-add-form
-  [category]="category"
-></app-categories-products-add-form>
+<section class="enc-card">
+  <div class="enc-list-toolbar">
+    <h3 class="cp-title">Produtos <span class="enc-count">{{ loading ? '…' : items.length }}</span></h3>
+    <label class="enc-search">
+      <mat-icon fontSet="material-icons-outlined" aria-hidden="true">search</mat-icon>
+      <input type="search" placeholder="Procurar nesta lista" aria-label="Procurar produtos" [(ngModel)]="search" />
+    </label>
+  </div>
+  <mat-progress-bar *ngIf="loading" mode="indeterminate"></mat-progress-bar>
+  <div class="cp-grid" *ngIf="products.length; else empty">
+    <div class="cp-tile" *ngFor="let p of products">
+      <a class="cp-photo" [routerLink]="['/catalog/products', p.id]" [attr.aria-label]="'Abrir ' + p.name">
+        <app-product-photo [product]="p"></app-product-photo>
+      </a>
+      <span class="enc-status is-neutral cp-hidden" *ngIf="p.visible === false">Oculto</span>
+      <div class="cp-info">
+        <a class="cp-name" [routerLink]="['/catalog/products', p.id]" [title]="p.name">{{ p.name }}</a>
+        <span class="cp-shop" *ngIf="p.shop?.shopName">{{ p.shop?.shopName }}</span>
+        <span class="cp-price">{{ p.price | formatCurrency }}</span>
+      </div>
+      <button type="button" class="cp-remove" (click)="deleteProduct(p)" [attr.aria-label]="'Tirar ' + p.name + ' da lista'" title="Tirar da lista">
+        <mat-icon fontSet="material-icons-outlined">close</mat-icon>
+      </button>
+    </div>
+  </div>
+  <ng-template #empty>
+    <enc-empty *ngIf="!loading" [title]="search ? 'Nenhum produto com essa pesquisa' : 'Ainda não há produtos nesta lista'" [text]="search ? '' : 'Adiciona produtos no card acima.'"></enc-empty>
+  </ng-template>
+</section>

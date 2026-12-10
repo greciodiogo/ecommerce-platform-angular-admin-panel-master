@@ -38,40 +38,7 @@ export class ProductsEffects {
     );
   });
 
-  loadProductPhotos$ = createEffect(() => {
-    return this.actions$.pipe(
-      ofType(ProductsActions.loadProductsSuccess),
-      mergeMap(({ products }) =>
-        combineLatest(
-              products
-            .flatMap((product) =>
-              product.photos.map((photo) => ({
-                ...photo,
-                productId: product.id,
-              })),
-            )
-            .map((photo) =>
-              this.productsApi
-                .getProductPhoto(photo.productId, photo.id, 'true')
-                .pipe(
-                  map((data) => ({
-                    id: photo.id,
-                    data: data,
-                  })),
-                  catchError(() =>
-                    of({
-                      id: photo.id,
-                      data: null,
-                    }),
-                  ),
-                ),
-            ),
-        ).pipe(
-          map((photos) => ProductsActions.loadProductPhotosSuccess({ photos })),
-        ),
-      ),
-    );
-  });
+  // loadProductPhotos$ removido: as fotos passam a carregar-se pelo URL, só as visíveis (ver ProductPhotoComponent).
 
   loadProductsByShopId$ = createEffect(() => {
     return this.actions$.pipe(

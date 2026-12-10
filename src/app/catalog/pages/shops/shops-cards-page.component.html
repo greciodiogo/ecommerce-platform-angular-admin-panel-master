@@ -1,32 +1,37 @@
-<div class="shops-cards-container">
-  <mat-card class="shop-card create-shop-card" (click)="openCreateShopDialog()">
-    <mat-card-content>
-      <div class="create-shop-content">
-        <mat-icon>add_circle_outline</mat-icon>
-        <span>Create New Shop</span>
+<enc-page-header pretitle="Catálogo" title="Lojas" [subtitle]="shops.length + ' lojas no marketplace'">
+  <button type="button" class="enc-btn enc-btn-primary" (click)="openCreateShopDialog()">
+    <mat-icon fontSet="material-icons-outlined">add_business</mat-icon>Nova loja
+  </button>
+</enc-page-header>
+
+<div class="sc-toolbar">
+  <label class="enc-search sc-search">
+    <mat-icon fontSet="material-icons-outlined" aria-hidden="true">search</mat-icon>
+    <input type="search" placeholder="Nome, morada, telefone ou NIF" aria-label="Pesquisar lojas" [(ngModel)]="search" (input)="applySearch()" />
+  </label>
+</div>
+
+<mat-progress-bar *ngIf="!loaded" mode="indeterminate"></mat-progress-bar>
+
+<div class="sc-grid" *ngIf="loaded">
+  <a class="enc-card sc-card" *ngFor="let s of filtered" [routerLink]="['/catalog/shops', s.id]">
+    <div class="sc-head">
+      <span class="sc-avatar" aria-hidden="true">{{ initials(s) }}</span>
+      <div class="sc-title">
+        <strong>{{ s.shopName }}</strong>
+        <span class="enc-cell-sub">Loja #{{ s.id }}</span>
       </div>
-    </mat-card-content>
-  </mat-card>
+    </div>
+    <dl class="sc-info">
+      <div><dt><mat-icon fontSet="material-icons-outlined" aria-label="Morada">location_on</mat-icon></dt><dd>{{ s.address || 'Sem morada' }}</dd></div>
+      <div><dt><mat-icon fontSet="material-icons-outlined" aria-label="Telefone">call</mat-icon></dt><dd>{{ s.contactPhone || 'Sem telefone' }}</dd></div>
+      <div><dt><mat-icon fontSet="material-icons-outlined" aria-label="NIF">badge</mat-icon></dt><dd>NIF {{ s.nif || '—' }}</dd></div>
+    </dl>
+    <div class="sc-foot">
+      <span class="sc-count"><mat-icon fontSet="material-icons-outlined" aria-hidden="true">inventory_2</mat-icon>{{ productsCount(s) }} produtos</span>
+      <span class="sc-link">Ver loja<mat-icon fontSet="material-icons-outlined" aria-hidden="true">arrow_forward</mat-icon></span>
+    </div>
+  </a>
+</div>
 
-  <ng-container *ngIf="shops$ | async as shops">
-    <mat-card class="shop-card" *ngFor="let shop of shops" (click)="viewShop(shop)">
-      <mat-card-header>
-        <div mat-card-avatar class="shop-avatar">
-          {{ shop.shopName?.charAt(0) | uppercase }}
-        </div>
-        <mat-card-title class="shop-title">{{ shop.shopName }}</mat-card-title>
-      </mat-card-header>
-      <mat-card-content>
-        <div class="shop-details">
-          <div *ngIf="shop.address">{{ shop.address }}</div>
-          <div *ngIf="shop.contactPhone">Phone: {{ shop.contactPhone }}</div>
-        </div>
-      </mat-card-content>
-      <mat-card-actions>
-        <button mat-button color="primary">View</button>
-      </mat-card-actions>
-    </mat-card>
-  </ng-container>
-</div>  
-
-<app-products-list [isHide]="true"></app-products-list>
+<enc-empty *ngIf="loaded && filtered.length === 0" [title]="search ? 'Nenhuma loja encontrada' : 'Ainda não há lojas'" [text]="search ? 'Muda a pesquisa.' : 'Cria a primeira loja em «Nova loja».'"></enc-empty>

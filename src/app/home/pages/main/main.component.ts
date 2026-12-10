@@ -1,15 +1,31 @@
-import { AfterViewInit, Component, OnDestroy, OnInit, ViewChild, ChangeDetectorRef } from '@angular/core';
-import { MatPaginator } from '@angular/material/paginator';
-import { MatSort } from '@angular/material/sort';
-import { MatTableDataSource } from '@angular/material/table';
-import { Store } from '@ngrx/store';
-import { combineLatest, firstValueFrom, Subscription } from 'rxjs';
-import { ProductsActions, selectProductsList, selectShopsList, ShopsActions } from 'src/app/catalog/store';
-import { Order } from 'src/app/core/api';
-import { selectUsername, selectUserRole } from 'src/app/core/auth/store';
-import { DashboardActions, OrdersActions, selectDashboardItems, selectOrdersListWithItems, selectOrderStatusDistribution, selectOrdersByPeriod } from 'src/app/sales/store';
-import { FnService } from 'src/app/services/fn.helper.service';
+import { ChangeDetectorRef, Component, OnDestroy, OnInit } from '@angular/core';
 import { FormControl } from '@angular/forms';
+import { Store } from '@ngrx/store';
+import { combineLatest, Subscription } from 'rxjs';
+import { startWith, switchMap } from 'rxjs/operators';
+import { ProductsActions, selectProductsList, selectShopsList, ShopsActions } from 'src/app/catalog/store';
+import { selectUsername, selectUserRole } from 'src/app/core/auth/store';
+import {
+  DashboardActions,
+  OrdersActions,
+  selectDashboardItems,
+  selectOrdersListWithItems,
+  selectOrderStatusDistribution,
+  selectOrdersByPeriod,
+} from 'src/app/sales/store';
+import { FnService } from 'src/app/services/fn.helper.service';
+
+type Period = 'weekly' | 'monthly' | 'yearly';
+
+const STATUS_LABELS: Record<string, string> = {
+  pending: 'Pendente',
+  failed: 'Falhou',
+  confirmed: 'Confirmada',
+  open: 'Em aberto',
+  cancelled: 'Cancelada',
+  delivered: 'Entregue',
+  refunded: 'Reembolsada',
+};
 
 @Component({
   selector: 'app-index',
@@ -17,156 +33,134 @@ import { FormControl } from '@angular/forms';
   styleUrls: ['./main.component.css'],
 })
 export class MainComponent implements OnInit, OnDestroy {
-    periodControl = new FormControl<'weekly' | 'monthly' | 'yearly'>('weekly');
+  periodControl = new FormControl<Period>('weekly', { nonNullable: true });
+  readonly periods: { value: Period; label: string }[] = [
+    { value: 'weekly', label: 'Semana' },
+    { value: 'monthly', label: 'Mês' },
+    { value: 'yearly', label: 'Ano' },
+  ];
 
-    // Dados do Dashboard
-    dashboard$ = this.store.select(selectDashboardItems);
+  dashboard$ = this.store.select(selectDashboardItems);
+  orders$ = this.store.select(selectOrdersListWithItems);
+  products$ = this.store.select(selectProductsList);
+  shops$ = this.store.select(selectShopsList);
+  role$ = this.store.select(selectUserRole);
+  username$ = this.store.select(selectUsername);
+  orderStatusDistribution$ = this.store.select(selectOrderStatusDistribution);
 
-    orders$ = this.store.select(selectOrdersListWithItems);
-    products$ = this.store.select(selectProductsList);
-    shops$ = this.store.select(selectShopsList);
-    role$ = this.store.select(selectUserRole);
-    username$ = this.store.select(selectUsername);
-    dataSource = new MatTableDataSource<Order>();
-    subscription!: Subscription;
+  orderStatusSeries: number[] = [];
+  orderStatusLabels: string[] = [];
+  barChartSeries: number[] = [];
+  barChartLabels: string[] = [];
+  hasOrdersInPeriod = false;
 
-    @ViewChild(MatSort) sort!: MatSort;
-    @ViewChild(MatPaginator) paginator!: MatPaginator;
-
-    orderStatusDistribution$ = this.store.select(selectOrderStatusDistribution);
-    public orderStatusSeries: number[] = [];
-    public orderStatusLabels: string[] = [];
-
-    public barChartSeries: number[] = [];
-    public barChartLabels: string[] = [];
-
-  public dashboard: any = {
+  /** Indicadores do perfil sales (calculados a partir dos produtos). */
+  dashboard = {
     totalProductsInStock: 0,
     totalProductsValue: 0,
-    totalProductsSoldValue: 0,
     totalActiveProducts: 0,
   };
-  
-  public summary = {
+
+  summary = {
     confirmedToday: 0,
     confirmedOrderWeek: 0,
     completedDeliveriesWeek: 0,
     newUsers: 0,
     totalSales: 0,
     lowStockProductsCount: 0,
+  };
+
+  totals = { shops: 0, products: 0, orders: 0 };
+
+  private subscriptions: Subscription[] = [];
+
+  constructor(public configService: FnService, private store: Store, private cdr: ChangeDetectorRef) {}
+
+  get periodLabel(): string {
+    return { weekly: 'esta semana', monthly: 'este mês', yearly: 'este ano' }[this.periodControl.value];
   }
 
-  public dashboard_: any 
+  get greeting(): string {
+    const h = new Date().getHours();
+    return h < 12 ? 'Bom dia' : h < 19 ? 'Boa tarde' : 'Boa noite';
+  }
 
-  constructor(public configService: FnService,
-    private store: Store,
-    private cdr: ChangeDetectorRef) { }
+  setPeriod(p: Period) {
+    this.periodControl.setValue(p);
+  }
 
   ngOnInit() {
-    this.dataSource.data = [];
     this.store.dispatch(ProductsActions.loadProducts({}));
     this.store.dispatch(OrdersActions.loadOrders({}));
     this.store.dispatch(DashboardActions.loadDashboard({ period: this.periodControl.value }));
     this.store.dispatch(ShopsActions.loadShops());
-    this.view()
 
-    this.shopperDashboard()
-
-    this.periodControl.valueChanges.subscribe((period) => {
+    this.subscriptions.push(
+      this.periodControl.valueChanges.subscribe((period) => {
         this.store.dispatch(DashboardActions.loadDashboard({ period }));
-    });
+      }),
+    );
+
+    const period$ = this.periodControl.valueChanges.pipe(startWith(this.periodControl.value));
+    const ordersInPeriod$ = period$.pipe(switchMap((p) => this.store.select(selectOrdersByPeriod(p))));
+
+    this.subscriptions.push(
+      combineLatest([this.shops$, this.products$, this.orders$, this.dashboard$, this.orderStatusDistribution$, ordersInPeriod$]).subscribe(
+        ([shops, products, orders, dashboard, statusDistribution, filteredOrders]) => {
+          this.totals = { shops: shops?.length || 0, products: products?.length || 0, orders: orders?.length || 0 };
+          this.summary = {
+            confirmedToday: dashboard?.confirmedToday ?? 0,
+            confirmedOrderWeek: dashboard?.confirmedOrderWeek ?? 0,
+            completedDeliveriesWeek: dashboard?.completedDeliveriesWeek ?? 0,
+            newUsers: dashboard?.newUsers ?? 0,
+            totalSales: dashboard?.totalSales ?? 0,
+            lowStockProductsCount: dashboard?.lowStockProductsCount ?? 0,
+          };
+
+          const statusKeys = Object.keys(statusDistribution || {});
+          this.orderStatusLabels = statusKeys.map((k) => STATUS_LABELS[k] || k);
+          this.orderStatusSeries = statusKeys.map((k) => statusDistribution[k]);
+
+          this.buildBarChart(filteredOrders || []);
+          this.cdr.detectChanges();
+        },
+      ),
+    );
+
+    this.subscriptions.push(
+      this.products$.subscribe((products) => {
+        const list = products || [];
+        this.dashboard = {
+          totalProductsInStock: list.reduce((acc, p) => acc + (p.stock ?? 0), 0),
+          totalProductsValue: list.reduce((acc, p) => acc + (p.stock ?? 0) * (p.price ?? 0), 0),
+          totalActiveProducts: list.filter((p) => p.visible === true).length,
+        };
+      }),
+    );
   }
 
+  private buildBarChart(filteredOrders: { created: string | Date }[]) {
+    const period = this.periodControl.value;
+    let labels: string[];
+    let bucket: (d: Date) => string;
+    if (period === 'weekly') {
+      labels = ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom'];
+      bucket = (d) => labels[d.getDay() === 0 ? 6 : d.getDay() - 1];
+    } else if (period === 'monthly') {
+      labels = Array.from({ length: 31 }, (_, i) => (i + 1).toString());
+      bucket = (d) => d.getDate().toString();
+    } else {
+      labels = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
+      bucket = (d) => labels[d.getMonth()];
+    }
+    const counts: Record<string, number> = Object.fromEntries(labels.map((l) => [l, 0]));
+    filteredOrders.forEach((o) => counts[bucket(new Date(o.created))]++);
+    this.hasOrdersInPeriod = filteredOrders.length > 0;
+    this.barChartLabels = labels;
+    this.barChartSeries = labels.map((l) => counts[l]);
+  }
 
   ngOnDestroy() {
-    this.subscription?.unsubscribe();
-  }
-
-
-  public lastOrders
-  async view() {
-    this.subscription = combineLatest([
-      this.shops$,
-      this.products$,
-      this.orders$,
-      this.dashboard$,
-      this.orderStatusDistribution$,
-      this.store.select(selectOrdersByPeriod(this.periodControl.value))
-    ]).subscribe(([shops, products, orders, dashboard, statusDistribution, filteredOrders]) => {
-      this.lastOrders = orders.slice(0,4)
-      this.dashboard_ = {
-        totalShops: shops?.length || 0,
-        totalProducts: products?.length || 0,
-        totalOrders: orders?.length || 0
-      };
-      this.summary = {
-        confirmedToday: dashboard.confirmedToday,
-        confirmedOrderWeek: dashboard.confirmedOrderWeek,
-        completedDeliveriesWeek: dashboard.completedDeliveriesWeek,
-        newUsers: dashboard.newUsers,
-        totalSales: dashboard.totalSales,
-        lowStockProductsCount: dashboard.lowStockProductsCount
-      }
-      // Prepare data for pie chart
-      if (statusDistribution && Object.keys(statusDistribution).length > 0) {
-        this.orderStatusLabels = Object.keys(statusDistribution);
-        this.orderStatusSeries = Object.values(statusDistribution);
-        this.cdr.detectChanges();
-      } else {
-        this.orderStatusLabels = ["No Data"];
-        this.orderStatusSeries = [1];
-      }
-      // Prepare data for bar chart (order count by month/week/year)
-      const period = this.periodControl.value;
-      let counts: { [key: string]: number } = {};
-      let labels: string[] = [];
-      if (filteredOrders && filteredOrders.length > 0) {
-        if (period === 'weekly') {
-          // Group by day of week
-          const days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-          counts = days.reduce((acc, day) => ({ ...acc, [day]: 0 }), {});
-          filteredOrders.forEach(order => {
-            const d = new Date(order.created);
-            const day = days[d.getDay() === 0 ? 6 : d.getDay() - 1];
-            counts[day]++;
-          });
-          labels = days;
-        } else if (period === 'monthly') {
-          // Group by day of month
-          const days = Array.from({ length: 31 }, (_, i) => (i + 1).toString());
-          counts = days.reduce((acc, day) => ({ ...acc, [day]: 0 }), {});
-          filteredOrders.forEach(order => {
-            const d = new Date(order.created);
-            const day = d.getDate().toString();
-            counts[day]++;
-          });
-          labels = days;
-        } else {
-          // Group by month
-          const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-          counts = months.reduce((acc, month) => ({ ...acc, [month]: 0 }), {});
-          filteredOrders.forEach(order => {
-            const d = new Date(order.created);
-            const month = months[d.getMonth()];
-            counts[month]++;
-          });
-          labels = months;
-        }
-        this.barChartLabels = labels;
-        this.barChartSeries = labels.map(label => counts[label]);
-      } else {
-        this.barChartLabels = ["No Data"];
-        this.barChartSeries = [0];
-      }
-    });
-  }
-
-  async shopperDashboard(){
-    this.products$.subscribe(products => {
-      this.dashboard.totalProductsInStock = products.reduce((acc, p) => acc + (p.stock ?? 0), 0);
-      this.dashboard.totalProductsValue = products.reduce((acc, p) => acc + (p.stock * p.price), 0);
-      this.dashboard.totalProductsSoldValue = products.reduce((acc, p) => acc + (p.price ?? 0), 0);
-      this.dashboard.totalActiveProducts = products.filter(p => p.visible === true).length;
-    });
+    this.subscriptions.forEach((s) => s.unsubscribe());
   }
 }

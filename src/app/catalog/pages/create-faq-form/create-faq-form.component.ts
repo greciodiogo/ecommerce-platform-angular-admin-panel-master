@@ -1,3 +1,7 @@
+import { Actions, ofType } from '@ngrx/effects';
+import { MatSnackBar } from '@angular/material/snack-bar';
+import { take } from 'rxjs/operators';
+import { FAQ_CATEGORIES } from '../../faq/faq-categories';
 import { Component } from '@angular/core';
 import { FormControl, FormGroup, Validators } from '@angular/forms';
 import { Store } from '@ngrx/store';
@@ -13,13 +17,9 @@ import { selectUserRole } from 'src/app/core/auth/store';
 export class CreateFaqFormComponent {
   role$ = this.store.select(selectUserRole);
   
-  categories = [
-    { value: 'general', label: 'General' },
-    { value: 'account', label: 'Account' },
-    { value: 'orders', label: 'Orders' },
-    { value: 'payments', label: 'Payments' },
-    { value: 'delivery', label: 'Delivery' }
-  ];
+  readonly categories = FAQ_CATEGORIES;
+  busy = false;
+  error = '';
 
   addForm = new FormGroup({
     question: new FormControl('', {
@@ -50,7 +50,12 @@ export class CreateFaqFormComponent {
   });
   newFaqId$ = this.store.select(selectFaqsList);
 
-  constructor(private store: Store, private router: Router) {}
+  constructor(private store: Store, private router: Router, private actions$: Actions, private snackBar: MatSnackBar) {}
+
+  invalid(name: string): boolean {
+    const c = this.addForm.get(name)!;
+    return c.invalid && (c.touched || c.dirty);
+  }
 
   getCategoryIcon(category: string): string {
     const icons: { [key: string]: string } = {
@@ -64,7 +69,23 @@ export class CreateFaqFormComponent {
   }
 
   async save() {
+    if (this.addForm.invalid) {
+      this.addForm.markAllAsTouched();
+      return;
+    }
     const formValue = this.addForm.getRawValue();
+    this.busy = true;
+    this.error = '';
+    // Antes esperava pela lista de FAQs e navegava para "/catalog/faqs/[lista]" (endereço partido)
+    this.actions$.pipe(ofType(FaqsActions.addFaqSuccess, FaqsActions.addFaqFailure), take(1)).subscribe((a: any) => {
+      this.busy = false;
+      if (a.type === FaqsActions.addFaqSuccess.type) {
+        this.snackBar.open('Pergunta criada', '', { duration: 2500 });
+        this.router.navigate(['/catalog/faqs']);
+      } else {
+        this.error = 'Não foi possível criar a pergunta. Tenta novamente.';
+      }
+    });
     this.store.dispatch(
       FaqsActions.addFaq({
         data: {
@@ -78,20 +99,5 @@ export class CreateFaqFormComponent {
         },
       }),
     );
-
-    this.newFaqId$.pipe(first((v) => v !== null)).subscribe(async (value) => {
-      if (value) {
-        await this.redirectToFaq(value);
-      }
-    });
-  }
-
-  private async redirectToFaq(faqId: any) {
-    this.store
-      .select(selectCatalogLoading)
-      .pipe(first((v) => !v))
-      .subscribe(() => {
-        this.router.navigate(['/catalog/faqs', faqId]);
-      });
   }
 }

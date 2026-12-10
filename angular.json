@@ -37,10 +37,11 @@
               }
             ],
             "styles": [
-              "./node_modules/@angular/material/prebuilt-themes/indigo-pink.css",
-              "src/styles.scss"
+                            "src/styles.scss"
             ],
-            "scripts": ["node_modules/marked/marked.min.js"]
+            "scripts": [
+              "node_modules/marked/marked.min.js"
+            ]
           },
           "configurations": {
             "production": {
@@ -92,6 +93,20 @@
               "extractLicenses": false,
               "sourceMap": true,
               "namedChunks": true
+            },
+            "local": {
+              "buildOptimizer": false,
+              "optimization": false,
+              "vendorChunk": true,
+              "extractLicenses": false,
+              "sourceMap": true,
+              "namedChunks": true,
+              "fileReplacements": [
+                {
+                  "replace": "src/environments/environment.ts",
+                  "with": "src/environments/environment.local.ts"
+                }
+              ]
             }
           },
           "defaultConfiguration": "production"
@@ -104,6 +119,10 @@
             },
             "development": {
               "browserTarget": "ecommerce-platform-angular-admin-panel:build:development"
+            },
+            "local": {
+              "browserTarget": "ecommerce-platform-angular-admin-panel:build:local",
+              "proxyConfig": "proxy.local.json"
             }
           },
           "defaultConfiguration": "development"
@@ -122,7 +141,9 @@
             "polyfills": "src/polyfills.ts",
             "tsConfig": "tsconfig.spec.json",
             "karmaConfig": "karma.conf.js",
-            "codeCoverageExclude": ["src/app/core/api/**/*"],
+            "codeCoverageExclude": [
+              "src/app/core/api/**/*"
+            ],
             "inlineStyleLanguage": "scss",
             "assets": [
               "src/favicon.ico",
@@ -134,10 +155,11 @@
               }
             ],
             "styles": [
-              "./node_modules/@angular/material/prebuilt-themes/indigo-pink.css",
-              "src/styles.scss"
+                            "src/styles.scss"
             ],
-            "scripts": ["node_modules/marked/marked.min.js"]
+            "scripts": [
+              "node_modules/marked/marked.min.js"
+            ]
           }
         },
         "lint": {

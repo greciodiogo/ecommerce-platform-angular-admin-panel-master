@@ -1,49 +1,120 @@
-.loading-container {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  padding: 40px;
+:host {
+  display: block;
 }
 
-.settings-table {
-  width: 100%;
-  margin-top: 20px;
-}
+.ds {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(320px, 1fr);
+  gap: 20px;
+  align-items: start;
 
-.value-display {
-  font-weight: 500;
-  font-size: 16px;
-}
-
-.value-unit {
-  margin-left: 4px;
-  color: #666;
-  font-size: 14px;
-}
-
-.description-text {
-  color: #666;
-  font-size: 13px;
-}
-
-.no-data {
-  text-align: center;
-  padding: 40px;
-  color: #999;
-
-  mat-icon {
-    font-size: 48px;
-    width: 48px;
-    height: 48px;
-    margin-bottom: 16px;
+  @media (max-width: 1100px) {
+    grid-template-columns: minmax(0, 1fr);
   }
+}
+
+.ds-main,
+.ds-side {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  min-width: 0;
+}
+
+.ds-rule {
+  margin: 0;
+  padding-left: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--enc-text-2);
+
+  strong {
+    color: var(--enc-text);
+  }
+}
+
+.ds-num {
+  border-radius: var(--enc-radius-sm) 0 0 var(--enc-radius-sm) !important;
+}
+
+.ds-unit {
+  border-left: 0 !important;
+  border-right: 1px solid var(--enc-border-strong) !important;
+  border-radius: 0 var(--enc-radius-sm) var(--enc-radius-sm) 0 !important;
+  min-width: 56px;
+  justify-content: center;
+}
+
+.ds-free {
+  padding: 12px;
+  border-radius: var(--enc-radius-sm);
+  background: var(--enc-surface-2);
+}
+
+.ds-free-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 600;
+}
+
+.ds-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  border-top: 1px solid var(--enc-border);
+}
+
+.ds-sim {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
 
   p {
     margin: 0;
-    font-size: 16px;
   }
 }
 
-mat-card-header {
-  margin-bottom: 20px;
+.ds-coords {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.ds-result {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 14px;
+  border-radius: var(--enc-radius);
+  background: var(--enc-accent-soft);
+  font-size: 13px;
+
+  strong {
+    font-size: 26px;
+  }
+}
+
+.ds-warn {
+  margin-top: 6px;
+  color: #8a3a08;
+  font-weight: 500;
+}
+
+.ds-issues {
+  margin: 0 0 12px;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 13px;
+  line-height: 1.45;
+  color: #8a3a08;
+
+  .is-error {
+    color: var(--enc-danger-text);
+  }
 }

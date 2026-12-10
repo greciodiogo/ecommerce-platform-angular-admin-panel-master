@@ -1,3 +1,4 @@
+import { MatSnackBar } from '@angular/material/snack-bar';
 import { Component, ElementRef, Input, OnInit, ViewChild } from '@angular/core';
 import { Category } from '../../../core/api';
 import { FormControl, FormGroup, Validators } from '@angular/forms';
@@ -37,9 +38,11 @@ export class CategoryDetailsComponent implements OnInit {
       nonNullable: false,
     }),
     slug: new FormControl('', {
+      validators: [Validators.pattern(/^[A-Za-z0-9_-]*$/)],
       nonNullable: true,
     }),
     seo_slug: new FormControl('', {
+      validators: [Validators.pattern(/^[A-Za-z0-9_-]*$/)],
       nonNullable: false,
     }),
     groups: new FormControl<string[]>([], {
@@ -72,6 +75,7 @@ export class CategoryDetailsComponent implements OnInit {
     private store: Store,
     private dialog: MatDialog,
     private router: Router,
+    private snackBar: MatSnackBar,
   ) {}
 
   async ngOnInit() {
@@ -92,8 +96,40 @@ export class CategoryDetailsComponent implements OnInit {
       description_en: this.category.description_en || '',
       slug: this.category.slug,
       seo_slug: this.category.seo_slug || '',
-      groups: [],
+      // Antes o "Cancelar" esvaziava os grupos e a taxa ficava a 0
+      groups: this.category.groups?.map((g) => g.name) ?? [],
+      service_fee: Number(this.category.service_fee ?? 0),
     });
+  }
+
+  /** Slugs sem espaços nem acentos: "Moda Vestuário" → "Moda-Vestuario" (enquanto se escreve). */
+  sanitizeSlug(name: 'slug' | 'seo_slug', input: HTMLInputElement) {
+    // Mantém maiúsculas e "_" (há slugs antigos assim); tira espaços, acentos e símbolos
+    const clean = input.value
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/\s+/g, '-')
+      .replace(/[^A-Za-z0-9_-]+/g, '')
+      .replace(/-{2,}/g, '-')
+      .replace(/^-/, '');
+    if (clean !== input.value) {
+      input.value = clean;
+      this.editForm.controls[name].setValue(clean);
+    }
+  }
+
+  /** Grupo escrito no campo (Enter) ou escolhido nas sugestões. */
+  addGroupText(input: HTMLInputElement) {
+    const value = (input.value || '').trim().toLowerCase();
+    if (value) {
+      const groups = this.editForm.getRawValue().groups;
+      if (!groups.includes(value)) {
+        this.editForm.patchValue({ groups: [...groups, value] });
+        this.editForm.markAsDirty();
+      }
+    }
+    input.value = '';
+    this.editForm.controls.newGroup.setValue('');
   }
 
   removeGroup(group: string) {
@@ -147,21 +183,24 @@ export class CategoryDetailsComponent implements OnInit {
           name_en: this.editForm.value.name_en,
           description: this.editForm.value.description,
           description_en: this.editForm.value.description_en,
-          slug: this.editForm.value.slug,
-          seo_slug: this.editForm.value.seo_slug || undefined,
+          slug: (this.editForm.value.slug || '').replace(/-+$/, ''),
+          seo_slug: (this.editForm.value.seo_slug || '').replace(/-+$/, '') || undefined,
           groups: this.editForm.getRawValue().groups.map((g) => ({ name: g })),
-        },
+          // A taxa de serviço aparecia no formulário mas nunca era enviada
+          service_fee: Number(this.editForm.value.service_fee ?? 0),
+        } as any,
       }),
     );
     this.editForm.markAsPristine();
+    this.snackBar?.open('Categoria guardada', '', { duration: 2500 });
   }
 
   async delete() {
     const dialogRef = this.dialog.open(ConfirmDialogComponent, {
       data: {
-        title: 'Delete Category',
-        message: 'Are you sure you want to delete this category?',
-        confirmButton: 'Delete',
+        title: 'Eliminar categoria',
+        message: `Eliminar a categoria «${this.category?.name}»? As subcategorias e a ligação aos produtos podem ser afetadas. Não se pode desfazer.`,
+        confirmButton: 'Eliminar',
       },
     });
     dialogRef.afterClosed().subscribe((result) => {

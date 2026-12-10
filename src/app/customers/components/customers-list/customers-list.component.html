@@ -1,105 +1,127 @@
-<mat-card>
-  <mat-card-title> Customers </mat-card-title>
-  <mat-card-content>
-    <mat-table
-      [dataSource]="dataSource"
-      multiTemplateDataRows
-      matSort
-      matSortActive="id"
-      matSortDirection="asc"
-      (matSortChange)="expandedCustomer = null"
-    >
-      <ng-container matColumnDef="id">
-        <mat-header-cell *matHeaderCellDef mat-sort-header="id"
-          >ID</mat-header-cell
-        >
-        <mat-cell *matCellDef="let customer">{{ customer.id }}</mat-cell>
-      </ng-container>
-      <ng-container matColumnDef="email">
-        <mat-header-cell *matHeaderCellDef mat-sort-header="email"
-          >Email</mat-header-cell
-        >
-        <mat-cell *matCellDef="let customer">{{ customer.email }}</mat-cell>
-      </ng-container>
-      <ng-container matColumnDef="firstName">
-        <mat-header-cell *matHeaderCellDef mat-sort-header="firstName">
-          First name
-        </mat-header-cell>
-        <mat-cell *matCellDef="let customer">{{ customer.firstName }}</mat-cell>
-      </ng-container>
-      <ng-container matColumnDef="lastName">
-        <mat-header-cell *matHeaderCellDef mat-sort-header="LastName">
-          Last name
-        </mat-header-cell>
-        <mat-cell *matCellDef="let customer">{{ customer.lastName }}</mat-cell>
-      </ng-container>
+<enc-page-header pretitle="Clientes e equipa" title="Clientes" [subtitle]="loading ? 'A carregar…' : totals.customers + ' clientes · ' + totals.buyers + ' já compraram'">
+  <button type="button" class="enc-btn" (click)="exportCsv()" [disabled]="loading || !dataSource.filteredData.length">
+    <mat-icon fontSet="material-icons-outlined">download</mat-icon>Exportar Excel
+  </button>
+</enc-page-header>
+
+<div class="cl-note" *ngIf="!loading && !full" role="status">
+  <mat-icon fontSet="material-icons-outlined" aria-hidden="true">info</mat-icon>
+  A mostrar os dados básicos. Encomendas, total gasto e contactos das encomendas aparecem quando a API nova estiver publicada neste ambiente.
+</div>
+
+<div class="cl-kpis" *ngIf="full">
+  <div class="enc-card cl-kpi"><span class="enc-label">Clientes</span><strong>{{ loading ? '—' : totals.customers }}</strong></div>
+  <div class="enc-card cl-kpi"><span class="enc-label">Já compraram</span><strong>{{ loading ? '—' : totals.buyers }}</strong></div>
+  <div class="enc-card cl-kpi"><span class="enc-label">Total gasto</span><strong>{{ loading ? '—' : (totals.spent | formatCurrency) }}</strong></div>
+  <div class="enc-card cl-kpi"><span class="enc-label">Novos (30 dias)</span><strong>{{ loading ? '—' : counts['new'] || 0 }}</strong></div>
+</div>
+
+<section class="enc-card">
+  <div class="enc-list-toolbar">
+    <div class="enc-tabs" role="group" aria-label="Filtrar clientes">
+      <button type="button" *ngFor="let t of tabs" [class.is-on]="tab === t.value" [attr.aria-pressed]="tab === t.value" (click)="setTab(t.value)" [hidden]="!full && (t.value === 'buyers' || t.value === 'nobuy')">
+        {{ t.label }} <span class="enc-count">{{ counts[t.value] || 0 }}</span>
+      </button>
+    </div>
+    <label class="enc-search">
+      <mat-icon fontSet="material-icons-outlined" aria-hidden="true">search</mat-icon>
+      <input type="search" placeholder="Nome, email, telefone ou cidade" aria-label="Pesquisar clientes" (input)="onSearch($any($event.target).value)" />
+    </label>
+  </div>
+
+  <mat-progress-bar *ngIf="loading" mode="indeterminate"></mat-progress-bar>
+  <div class="cl-error" *ngIf="error" role="alert">{{ error }}</div>
+
+  <div class="enc-table-wrap" [hidden]="loading || !!error">
+    <table mat-table class="enc-table" [dataSource]="dataSource" multiTemplateDataRows matSort matSortActive="registered" matSortDirection="desc">
       <ng-container matColumnDef="expand">
-        <mat-header-cell *matHeaderCellDef aria-label="row actions">
-          &nbsp;
-        </mat-header-cell>
-        <mat-cell *matCellDef="let customer">
-          <button
-            mat-icon-button
-            aria-label="expand row"
-            (click)="
-              expandedCustomer = expandedCustomer === customer ? null : customer;
-              $event.stopPropagation()
-            "
-          >
-            <mat-icon *ngIf="expandedCustomer !== customer">
-              keyboard_arrow_down
-            </mat-icon>
-            <mat-icon *ngIf="expandedCustomer === customer">keyboard_arrow_up</mat-icon>
+        <th mat-header-cell *matHeaderCellDef><span class="cdk-visually-hidden">Detalhes</span></th>
+        <td mat-cell *matCellDef="let c" style="width: 44px">
+          <button type="button" class="enc-expand-btn" [class.is-open]="expandedId === c.id" [attr.aria-expanded]="expandedId === c.id" [attr.aria-label]="'Ver detalhes de ' + name(c)" (click)="toggle(c, $event)">
+            <mat-icon fontSet="material-icons-outlined">chevron_right</mat-icon>
           </button>
-        </mat-cell>
+        </td>
+      </ng-container>
+      <ng-container matColumnDef="name">
+        <th mat-header-cell *matHeaderCellDef mat-sort-header>Cliente</th>
+        <td mat-cell *matCellDef="let c">
+          <span class="cl-person">
+            <span class="cl-avatar" aria-hidden="true">{{ initials(c) }}</span>
+            <span>
+              <span class="enc-cell-strong">{{ name(c) }}</span>
+              <span class="enc-cell-sub">{{ c.email }}</span>
+            </span>
+          </span>
+        </td>
+      </ng-container>
+      <ng-container matColumnDef="phone">
+        <th mat-header-cell *matHeaderCellDef mat-sort-header>Telefone</th>
+        <td mat-cell *matCellDef="let c" style="white-space: nowrap">{{ phone(c) || '—' }}</td>
+      </ng-container>
+      <ng-container matColumnDef="city">
+        <th mat-header-cell *matHeaderCellDef mat-sort-header>Cidade</th>
+        <td mat-cell *matCellDef="let c">{{ city(c) || '—' }}</td>
+      </ng-container>
+      <ng-container matColumnDef="registered">
+        <th mat-header-cell *matHeaderCellDef mat-sort-header>Registo</th>
+        <td mat-cell *matCellDef="let c" style="white-space: nowrap">
+          {{ c.registered | date: 'dd/MM/yyyy' }}
+          <span class="enc-status is-shipping cl-new" *ngIf="isNew(c)">Novo</span>
+        </td>
+      </ng-container>
+      <ng-container matColumnDef="ordersCount">
+        <th mat-header-cell *matHeaderCellDef mat-sort-header class="enc-cell-num">Encomendas</th>
+        <td mat-cell *matCellDef="let c" class="enc-cell-num">{{ full ? c.ordersCount : '—' }}</td>
+      </ng-container>
+      <ng-container matColumnDef="totalSpent">
+        <th mat-header-cell *matHeaderCellDef mat-sort-header class="enc-cell-num">Total gasto</th>
+        <td mat-cell *matCellDef="let c" class="enc-cell-num enc-cell-strong">{{ full ? (c.totalSpent | formatCurrency) : '—' }}</td>
+      </ng-container>
+      <ng-container matColumnDef="lastOrderAt">
+        <th mat-header-cell *matHeaderCellDef mat-sort-header>Última compra</th>
+        <td mat-cell *matCellDef="let c" style="white-space: nowrap">{{ c.lastOrderAt ? (c.lastOrderAt | date: 'dd/MM/yyyy') : '—' }}</td>
       </ng-container>
 
-      <ng-container matColumnDef="expandedDetail">
-        <mat-cell *matCellDef="let customer" [attr.colspan]="7">
-          <div
-          style="width: 100%;"
-            *ngIf="expandedCustomer === customer"
-            class="customer-detail"
-            [@detailExpand]="
-              customer && customer === expandedCustomer ? 'expanded' : 'collapsed'
-            "
-          >
-            <app-customer-detail
-              [customer]="customer"
-              (cancel)="expandedCustomer = null"
-            ></app-customer-detail>
+      <ng-container matColumnDef="detail">
+        <td mat-cell *matCellDef="let c" [attr.colspan]="columns.length">
+          <div class="enc-detail" *ngIf="expandedId === c.id">
+            <div class="enc-detail-inner">
+              <div class="enc-detail-grid">
+                <div>
+                  <span class="enc-label">Contactos</span>
+                  <a [href]="'mailto:' + c.email">{{ c.email }}</a>
+                  <a *ngIf="phone(c)" [href]="'tel:' + phone(c)">{{ phone(c) }}</a>
+                  <span class="enc-cell-sub" *ngIf="!c.defaultPhone && c.lastOrderPhone">Telefone da última encomenda</span>
+                </div>
+                <div>
+                  <span class="enc-label">Morada</span>
+                  <span>{{ c.defaultAddress || '—' }}</span>
+                  <span>{{ city(c) || '' }}</span>
+                </div>
+                <div *ngIf="full">
+                  <span class="enc-label">Compras</span>
+                  <span>{{ c.ordersCount }} encomendas · {{ c.totalSpent | formatCurrency }}</span>
+                  <span class="enc-cell-sub">{{ c.lastOrderAt ? 'Última a ' + (c.lastOrderAt | date: 'dd/MM/yyyy') : 'Ainda não comprou' }}</span>
+                </div>
+                <div>
+                  <span class="enc-label">Conta</span>
+                  <span>#{{ c.id }} · registado a {{ c.registered | date: 'dd/MM/yyyy' }}</span>
+                </div>
+              </div>
+              <div class="enc-detail-actions">
+                <button type="button" class="enc-btn enc-btn-primary" (click)="open(c, $event)">Ver ficha do cliente<mat-icon fontSet="material-icons-outlined">arrow_forward</mat-icon></button>
+              </div>
+            </div>
           </div>
-        </mat-cell>
+        </td>
       </ng-container>
 
-      <mat-header-row
-        *matHeaderRowDef="[
-          'id',
-          'email',
-          'firstName',
-          'lastName',
-          'expand'
-        ]"
-      ></mat-header-row>
-      <mat-row
-        *matRowDef="
-          let customer;
-          columns: ['id', 'email', 'firstName', 'lastName', 'expand']
-        "
-        class="customer-row"
-        [class.customer-expanded-row]="expandedCustomer === customer"
-        (click)="expandedCustomer = expandedCustomer === customer ? null : customer"
-      ></mat-row>
-      <mat-row
-        *matRowDef="let row; columns: ['expandedDetail']"
-        class="customer-detail-row"
-      ></mat-row>
-    </mat-table>
-    <mat-paginator
-      showFirstLastButtons
-      pageSize="30"
-      hidePageSize="true"
-      (page)="expandedCustomer = null"
-    ></mat-paginator>
-  </mat-card-content>
-</mat-card>
+      <tr mat-header-row *matHeaderRowDef="columns; sticky: true"></tr>
+      <tr mat-row *matRowDef="let c; columns: columns" class="enc-row" [class.is-expanded]="expandedId === c.id" (click)="toggle(c)"></tr>
+      <tr mat-row *matRowDef="let c; columns: ['detail']" class="enc-detail-row" [class.is-expanded]="expandedId === c.id"></tr>
+    </table>
+  </div>
+
+  <enc-empty *ngIf="!loading && !error && dataSource.filteredData.length === 0" title="Nenhum cliente encontrado" text="Muda o separador ou a pesquisa."></enc-empty>
+  <mat-paginator [pageSizeOptions]="[10, 25, 50, 100]" [pageSize]="25" showFirstLastButtons aria-label="Páginas de clientes"></mat-paginator>
+</section>

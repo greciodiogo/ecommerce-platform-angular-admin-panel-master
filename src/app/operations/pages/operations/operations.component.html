@@ -1,8 +1,16 @@
-<mat-tab-group>
-  <mat-tab label="Operation Logs">
-    <app-logs-list></app-logs-list>
-  </mat-tab>
-  <mat-tab label="User Session Logs">
-    <app-user-session-logs-list></app-user-session-logs-list>
-  </mat-tab>
-</mat-tab-group> 
+<enc-page-header pretitle="Clientes e equipa" title="Registo de operações" subtitle="O que a equipa fez no painel e quando entrou ou saiu."></enc-page-header>
+
+<section class="enc-card">
+  <div class="enc-list-toolbar op-tabs">
+    <div class="enc-tabs" role="tablist" aria-label="Tipo de registo">
+      <button type="button" role="tab" [class.is-on]="tab === 'ops'" [attr.aria-selected]="tab === 'ops'" (click)="tab = 'ops'">
+        <mat-icon fontSet="material-icons-outlined" aria-hidden="true">history</mat-icon>Operações
+      </button>
+      <button type="button" role="tab" [class.is-on]="tab === 'sessions'" [attr.aria-selected]="tab === 'sessions'" (click)="tab = 'sessions'">
+        <mat-icon fontSet="material-icons-outlined" aria-hidden="true">login</mat-icon>Sessões
+      </button>
+    </div>
+  </div>
+  <app-logs-list *ngIf="tab === 'ops'"></app-logs-list>
+  <app-user-session-logs-list *ngIf="tab === 'sessions'"></app-user-session-logs-list>
+</section>

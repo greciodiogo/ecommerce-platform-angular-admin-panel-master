@@ -1,53 +1,29 @@
-mat-dialog-content {
-  min-width: 500px;
-  padding: 24px;
-}
-
-.full-width {
-  width: 100%;
-  margin-bottom: 16px;
-}
-
-.gps-section {
-  margin: 24px 0;
-  padding: 16px;
-  background-color: #f5f5f5;
-  border-radius: 8px;
-
-  h3 {
-    margin: 0 0 16px 0;
-    font-size: 16px;
-    font-weight: 500;
-    color: rgba(0, 0, 0, 0.87);
-  }
-
-  .gps-fields {
-    display: flex;
-    gap: 16px;
-
-    .half-width {
-      flex: 1;
-    }
-  }
-}
-
-.checkboxes {
+.zf {
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  margin-top: 16px;
+  gap: 16px;
+  min-width: min(600px, 85vw);
 }
 
-mat-dialog-actions {
-  padding: 16px 24px;
-  margin: 0;
+.zf-gps {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 14px;
+  border-radius: var(--enc-radius);
+  background: var(--enc-surface-2);
+}
 
-  button {
-    margin-left: 8px;
+.zf-r {
+  border-radius: var(--enc-radius-sm) 0 0 var(--enc-radius-sm) !important;
+}
 
-    mat-spinner {
-      display: inline-block;
-      margin-right: 8px;
-    }
-  }
+.zf-unit {
+  border-left: 0 !important;
+  border-right: 1px solid var(--enc-border-strong) !important;
+  border-radius: 0 var(--enc-radius-sm) var(--enc-radius-sm) 0 !important;
+}
+
+.zf-map {
+  justify-content: flex-end;
 }

@@ -1,164 +1,126 @@
-<mat-card>
-  <mat-card-title>Sales</mat-card-title>
-  <mat-card-content>
-    <mat-table
-      [dataSource]="dataSource"
-      multiTemplateDataRows
-      matSort
-      matSortActive="id"
-      matSortDirection="asc"
-    >
+<enc-page-header pretitle="Vendas" title="Vendas" subtitle="Encomendas concluídas e o seu valor."></enc-page-header>
+
+<ng-container *ngIf="{ loaded: loaded$ | async } as vm">
+<div class="sl-kpis">
+  <div class="enc-card sl-kpi">
+    <span class="enc-label">Total vendido</span>
+    <strong>{{ vm.loaded ? (kpis.total | formatCurrency) : '—' }}</strong>
+  </div>
+  <div class="enc-card sl-kpi">
+    <span class="enc-label">Vendas</span>
+    <strong>{{ vm.loaded ? kpis.count : '—' }}</strong>
+  </div>
+  <div class="enc-card sl-kpi">
+    <span class="enc-label">Valor médio</span>
+    <strong>{{ vm.loaded ? (kpis.avg | formatCurrency) : '—' }}</strong>
+  </div>
+  <div class="enc-card sl-kpi">
+    <span class="enc-label">Artigos vendidos</span>
+    <strong>{{ vm.loaded ? kpis.items : '—' }}</strong>
+  </div>
+</div>
+
+<section class="enc-card">
+  <div class="enc-list-toolbar">
+    <div class="sl-filters">
+      <label class="enc-search">
+        <mat-icon fontSet="material-icons-outlined" aria-hidden="true">search</mat-icon>
+        <input type="search" placeholder="Nº, cliente ou telefone" aria-label="Pesquisar vendas" [(ngModel)]="search" (input)="applyFilter()" />
+      </label>
+      <select class="enc-input" aria-label="Método de entrega" [(ngModel)]="delivery" (change)="applyFilter()">
+        <option value="">Todas as entregas</option>
+        <option *ngFor="let d of deliveryOptions" [value]="d">{{ d }}</option>
+      </select>
+      <select class="enc-input" aria-label="Método de pagamento" [(ngModel)]="payment" (change)="applyFilter()">
+        <option value="">Todos os pagamentos</option>
+        <option *ngFor="let p of paymentOptions" [value]="p">{{ p }}</option>
+      </select>
+    </div>
+  </div>
+
+  <mat-progress-bar *ngIf="!vm.loaded" mode="indeterminate"></mat-progress-bar>
+  <div class="enc-table-wrap" [hidden]="!vm.loaded">
+    <table mat-table class="enc-table" [dataSource]="dataSource" multiTemplateDataRows matSort matSortActive="updated" matSortDirection="desc">
+      <ng-container matColumnDef="expand">
+        <th mat-header-cell *matHeaderCellDef><span class="cdk-visually-hidden">Detalhes</span></th>
+        <td mat-cell *matCellDef="let s" style="width: 44px">
+          <button type="button" class="enc-expand-btn" [class.is-open]="expandedId === s.id" [attr.aria-expanded]="expandedId === s.id" aria-label="Ver detalhes da venda" (click)="toggle(s, $event)">
+            <mat-icon fontSet="material-icons-outlined">chevron_right</mat-icon>
+          </button>
+        </td>
+      </ng-container>
       <ng-container matColumnDef="id">
-        <mat-header-cell *matHeaderCellDef mat-sort-header="id"
-          >ID</mat-header-cell
-        >
-        <mat-cell *matCellDef="let sale"
-          >{{ sale.id }}
-        </mat-cell>
+        <th mat-header-cell *matHeaderCellDef mat-sort-header>Venda</th>
+        <td mat-cell *matCellDef="let s" class="enc-cell-strong">{{ s.order_number || '#' + s.id }}</td>
       </ng-container>
       <ng-container matColumnDef="updated">
-        <mat-header-cell *matHeaderCellDef mat-sort-header="updated">
-          Sale Date
-        </mat-header-cell>
-        <mat-cell *matCellDef="let sale">
-          {{ sale.updated | date : 'd MMM yyyy, HH:mm' }}
-        </mat-cell>
+        <th mat-header-cell *matHeaderCellDef mat-sort-header>Data</th>
+        <td mat-cell *matCellDef="let s" style="white-space: nowrap">
+          {{ s.updated | date: 'dd/MM/yyyy' }}<span class="enc-cell-sub">{{ s.updated | date: 'HH:mm' }}</span>
+        </td>
       </ng-container>
-      <ng-container matColumnDef="status">
-        <mat-header-cell *matHeaderCellDef mat-sort-header="status">
-          Status
-        </mat-header-cell>
-        <mat-cell *matCellDef="let sale">{{ sale.status }}</mat-cell>
+      <ng-container matColumnDef="customer">
+        <th mat-header-cell *matHeaderCellDef mat-sort-header>Cliente</th>
+        <td mat-cell *matCellDef="let s">{{ s.fullName || '—' }}<span class="enc-cell-sub">{{ s.contactPhone || '' }}</span></td>
       </ng-container>
       <ng-container matColumnDef="itemsCount">
-        <mat-header-cell
-          *matHeaderCellDef
-          mat-sort-header="itemsCount"
-          arrowPosition="before"
-        >
-          Items
-        </mat-header-cell>
-        <mat-cell *matCellDef="let sale">
-          {{ sale.itemsCount }}
-        </mat-cell>
-      </ng-container>
-      <ng-container matColumnDef="itemsTotal">
-        <mat-header-cell
-          *matHeaderCellDef
-          mat-sort-header="itemsTotal"
-          arrowPosition="before"
-        >
-          Total price
-        </mat-header-cell>
-        <mat-cell *matCellDef="let sale">
-          {{
-            sale.itemsTotal +
-              (sale.delivery.price || 0) +
-              (sale.payment.method.price || 0) | formatCurrency
-          }}
-        </mat-cell>
-      </ng-container>
-      <ng-container matColumnDef="fullName">
-        <mat-header-cell *matHeaderCellDef mat-sort-header="fullName">
-          Full name
-        </mat-header-cell>
-        <mat-cell *matCellDef="let sale">{{ sale.fullName }}</mat-cell>
+        <th mat-header-cell *matHeaderCellDef mat-sort-header class="enc-cell-num">Artigos</th>
+        <td mat-cell *matCellDef="let s" class="enc-cell-num">{{ s.itemsCount }}</td>
       </ng-container>
       <ng-container matColumnDef="delivery">
-        <mat-header-cell *matHeaderCellDef mat-sort-header="delivery">
-          Delivery
-        </mat-header-cell>
-        <mat-cell *matCellDef="let sale">
-          {{ sale.delivery.method.name }}
-        </mat-cell>
+        <th mat-header-cell *matHeaderCellDef mat-sort-header>Entrega</th>
+        <td mat-cell *matCellDef="let s">{{ s.delivery?.method?.name || '—' }}</td>
       </ng-container>
       <ng-container matColumnDef="payment">
-        <mat-header-cell *matHeaderCellDef mat-sort-header="payment">
-          Payment
-        </mat-header-cell>
-        <mat-cell *matCellDef="let sale">
-          {{ sale.payment.method.name }}
-        </mat-cell>
+        <th mat-header-cell *matHeaderCellDef mat-sort-header>Pagamento</th>
+        <td mat-cell *matCellDef="let s">{{ s.payment?.method?.name || '—' }}</td>
+      </ng-container>
+      <ng-container matColumnDef="status">
+        <th mat-header-cell *matHeaderCellDef mat-sort-header>Estado</th>
+        <td mat-cell *matCellDef="let s"><enc-status kind="order" [status]="s.status"></enc-status></td>
+      </ng-container>
+      <ng-container matColumnDef="total">
+        <th mat-header-cell *matHeaderCellDef mat-sort-header class="enc-cell-num">Total</th>
+        <td mat-cell *matCellDef="let s" class="enc-cell-num enc-cell-strong">{{ total(s) | formatCurrency }}</td>
       </ng-container>
 
-      <mat-header-row
-        *matHeaderRowDef="[
-          'id',
-          'updated',
-          'status',
-          'itemsCount',
-          'itemsTotal',
-          'fullName',
-          'delivery',
-          'payment'
-        ]"
-      ></mat-header-row>
-      <mat-row
-        *matRowDef="
-          let sale;
-          columns: [
-            'id',
-            'updated',
-            'status',
-            'itemsCount',
-            'itemsTotal',
-            'fullName',
-            'delivery',
-            'payment'
-          ]
-        "
-        class="sale-row"
-      ></mat-row>
-    </mat-table>
-    <span *ngIf="(sales$ | async)?.length === 0" class="empty-placeholder">
-      No sales found
-    </span>
-    <mat-paginator
-      hidePageSize
-      pageSize="30"
-      showFirstLastButtons
-    ></mat-paginator>
-  </mat-card-content>
-</mat-card>
+      <ng-container matColumnDef="detail">
+        <td mat-cell *matCellDef="let s" [attr.colspan]="columns.length">
+          <div class="enc-detail" *ngIf="expandedId === s.id">
+            <div class="enc-detail-inner">
+              <div class="enc-detail-grid">
+                <div>
+                  <span class="enc-label">Artigos</span>
+                  <span *ngFor="let i of s.items">{{ $any(i).quantity }}× {{ $any(i).product?.name || 'Produto' }} · {{ ($any(i).price * $any(i).quantity) | formatCurrency }}</span>
+                </div>
+                <div>
+                  <span class="enc-label">Valores</span>
+                  <span>Artigos: {{ s.itemsTotal | formatCurrency }}</span>
+                  <span>Entrega: {{ (s.delivery?.price || 0) | formatCurrency }}</span>
+                  <span>Taxa de pagamento: {{ (s.payment?.method?.price || 0) | formatCurrency }}</span>
+                </div>
+                <div>
+                  <span class="enc-label">Entrega</span>
+                  <span>{{ s.delivery?.address || '—' }}</span>
+                  <span>{{ s.delivery?.city || '' }}</span>
+                </div>
+              </div>
+              <div class="enc-detail-actions">
+                <button type="button" class="enc-btn enc-btn-primary" (click)="open(s, $event)">Abrir encomenda<mat-icon fontSet="material-icons-outlined">arrow_forward</mat-icon></button>
+              </div>
+            </div>
+          </div>
+        </td>
+      </ng-container>
 
+      <tr mat-header-row *matHeaderRowDef="columns; sticky: true"></tr>
+      <tr mat-row *matRowDef="let s; columns: columns" class="enc-row" [class.is-expanded]="expandedId === s.id" (click)="toggle(s)"></tr>
+      <tr mat-row *matRowDef="let s; columns: ['detail']" class="enc-detail-row" [class.is-expanded]="expandedId === s.id"></tr>
+    </table>
+  </div>
 
-
-<app-filter-helper>
-  <h2>Filter</h2>
-  <mat-form-field appearance="outline" class="faq-visible">
-    <mat-label>Status</mat-label>
-    <mat-select>
-      <mat-option value="pending">Pending</mat-option>
-      <mat-option value="failed">Failed</mat-option>
-      <mat-option value="confirmed">Confirmed</mat-option>
-      <mat-option value="open">Open</mat-option>
-      <mat-option value="cancelled">Cancelled</mat-option>
-      <mat-option value="delivered">Delivered</mat-option>
-      <mat-option value="refunded">Refunded</mat-option>
-    </mat-select>
-  </mat-form-field>
-
-  <mat-form-field appearance="outline" class="faq-visible">
-    <mat-label>Delivery</mat-label>
-    <mat-select>
-      <mat-option
-        *ngFor="let method of deliveryMethods$ | async"
-        [value]="method.id"
-      >
-        {{ method.name }}
-      </mat-option>
-    </mat-select>
-  </mat-form-field>
-
-  <mat-form-field appearance="outline" class="faq-visible">
-    <mat-label>Payment</mat-label>
-    <mat-select>
-      <mat-option
-        *ngFor="let method of paymentMethods$ | async"
-        [value]="method.id"
-      >
-        {{ method.name }}
-      </mat-option>
-    </mat-select>
-  </mat-form-field>
-</app-filter-helper>
+  <enc-empty *ngIf="!vm.loaded" title="A carregar as vendas…"></enc-empty>
+  <enc-empty *ngIf="vm.loaded && dataSource.filteredData.length === 0" title="Nenhuma venda encontrada" text="Muda a pesquisa ou os filtros."></enc-empty>
+  <mat-paginator [pageSizeOptions]="[10, 25, 50]" [pageSize]="25" showFirstLastButtons aria-label="Páginas de vendas"></mat-paginator>
+</section>
+</ng-container>

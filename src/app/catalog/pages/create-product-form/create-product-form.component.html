@@ -1,87 +1,80 @@
-<mat-card>
-  <mat-card-title-group>
-    <mat-card-title>
-      <a mat-button routerLink="/catalog/products">
-        <mat-icon>arrow_back</mat-icon></a
-      >Create new product
-    </mat-card-title>
-  </mat-card-title-group>
-  <mat-card-content>
-    <form [formGroup]="addForm" (submit)="save()">
-      <div class="form-column">
-        <mat-form-field appearance="outline" class="product-name">
-          <mat-label>Product name</mat-label>
-          <input type="text" matInput required formControlName="name" />
-          <mat-error>Invalid product name</mat-error>
-        </mat-form-field>
-        <app-new-product-photos-input></app-new-product-photos-input>
-        <mat-form-field appearance="outline" class="product-description">
-          <mat-label>Product description</mat-label>
-          <textarea matInput formControlName="description"></textarea>
-          <mat-error>Invalid product description</mat-error>
-        </mat-form-field>
-      </div>
-      <div class="form-column">
-        <mat-form-field appearance="outline" class="product-price"  [appAuthRole]="['admin', 'sales']">
-          <mat-label>Price</mat-label>
-          <span matPrefix>{{ 0 | formatCurrency : true }}&nbsp;</span>
-          <input type="number" matInput required formControlName="purchasePrice" />
-          <mat-error>Invalid price</mat-error>
-        </mat-form-field>
-        <mat-form-field appearance="outline" class="product-stock"  [appAuthRole]="['admin', 'manager',  'sales']">
-          <mat-label>Stock</mat-label>
-          <input type="number" matInput required formControlName="stock" />
-          <mat-error>Invalid stock</mat-error>
-        </mat-form-field>
-        
-        <mat-form-field appearance="outline" class="product-unit">
-          <mat-label>Unidade de Medida</mat-label>
-          <mat-select formControlName="unit">
-            <mat-option *ngFor="let unit of availableUnits" [value]="unit.value">
-              {{ unit.label }}
-            </mat-option>
-          </mat-select>
-          <mat-hint>Selecione a unidade de venda do produto</mat-hint>
-        </mat-form-field>
-        
-        <mat-form-field appearance="outline" class="product-minimum-quantity">
-          <mat-label>Quantidade Mínima</mat-label>
-          <input type="number" matInput required formControlName="minimumOrderQuantity" min="1" />
-          <mat-hint>Quantidade mínima que pode ser encomendada</mat-hint>
-          <mat-error>Deve ser no mínimo 1</mat-error>
-        </mat-form-field>
-        
-        <mat-form-field appearance="outline" class="product-visible"  [appAuthRole]="['admin', 'manager', 'sales']">
-          <mat-label>Visibility</mat-label>
-          <mat-select formControlName="visible">
-            <mat-option value="true">Visible</mat-option>
-            <mat-option value="false">Hidden</mat-option>
-          </mat-select>
-        </mat-form-field>
-        <div>
-          <button
-            mat-button
-            type="button"
-            routerLink="/catalog/products"
-            color="primary"
-          >
-            Cancel
-          </button>
-          <button
-            mat-flat-button
-            type="submit"
-            [disabled]="!addForm.valid || !addForm.dirty"
-            color="primary"
-            [ngClass]="{
-              'admin_color': (role$ | async) === 'admin',
-              'sales_color': (role$ | async) === 'sales',
-              'manager_color': (role$ | async) === 'manager',
-          }"
-          >
-            Save
-          </button>
+<enc-page-header pretitle="Produtos" title="Novo produto" backLink="/catalog/products" subtitle="Preenche a informação, adiciona as fotos e guarda."></enc-page-header>
+
+<form class="cp" [formGroup]="addForm" (submit)="save()">
+  <div class="cp-main">
+    <section class="enc-card">
+      <div class="enc-card-head"><h3>Informação do produto</h3></div>
+      <div class="enc-card-body enc-form-grid">
+        <div class="enc-field is-full" [class.is-invalid]="invalid('name')">
+          <label for="cp-name">Nome do produto<span class="enc-req">*</span></label>
+          <input id="cp-name" type="text" formControlName="name" required />
+          <span class="enc-error" *ngIf="invalid('name')">Indica o nome do produto.</span>
+        </div>
+        <div class="enc-field is-full">
+          <label for="cp-desc">Descrição</label>
+          <textarea id="cp-desc" formControlName="description" rows="5"></textarea>
         </div>
       </div>
-    </form>
-  </mat-card-content>
-</mat-card>
+    </section>
+
+    <section class="enc-card">
+      <div class="enc-card-head"><h3>Imagens</h3></div>
+      <div class="enc-card-body">
+        <app-new-product-photos-input></app-new-product-photos-input>
+      </div>
+    </section>
+  </div>
+
+  <div class="cp-side">
+    <section class="enc-card">
+      <div class="enc-card-head"><h3>Visibilidade</h3></div>
+      <div class="enc-card-body">
+        <label class="enc-switch">
+          <input type="checkbox" [checked]="addForm.value.visible === 'true'" (change)="setVisible($any($event.target).checked)" />
+          <span>
+            {{ addForm.value.visible === 'true' ? 'Visível na loja' : 'Oculto' }}
+            <small>{{ addForm.value.visible === 'true' ? 'Fica à venda logo depois de guardar.' : 'Guarda sem mostrar aos clientes.' }}</small>
+          </span>
+        </label>
+      </div>
+    </section>
+
+    <section class="enc-card">
+      <div class="enc-card-head"><h3>Preço e stock</h3></div>
+      <div class="enc-card-body cp-fields">
+        <div class="enc-field" [class.is-invalid]="invalid('purchasePrice')">
+          <label for="cp-price">Preço<span class="enc-req">*</span></label>
+          <div class="enc-input-group">
+            <span class="enc-addon">Kz</span>
+            <input id="cp-price" type="number" formControlName="purchasePrice" min="100" required />
+          </div>
+          <span class="enc-error" *ngIf="invalid('purchasePrice')">Mínimo 100 Kz.</span>
+        </div>
+        <div class="enc-field" [class.is-invalid]="invalid('stock')">
+          <label for="cp-stock">Stock<span class="enc-req">*</span></label>
+          <input id="cp-stock" type="number" formControlName="stock" min="1" required />
+          <span class="enc-error" *ngIf="invalid('stock')">Mínimo 1 unidade.</span>
+        </div>
+        <div class="enc-field">
+          <label for="cp-unit">Unidade de medida</label>
+          <select id="cp-unit" formControlName="unit">
+            <option *ngFor="let unit of availableUnits" [value]="unit.value">{{ unit.label }}</option>
+          </select>
+        </div>
+        <div class="enc-field" [class.is-invalid]="invalid('minimumOrderQuantity')">
+          <label for="cp-min">Quantidade mínima<span class="enc-req">*</span></label>
+          <input id="cp-min" type="number" formControlName="minimumOrderQuantity" min="1" required />
+          <span class="enc-hint" *ngIf="!invalid('minimumOrderQuantity')">Quantidade mínima por encomenda.</span>
+          <span class="enc-error" *ngIf="invalid('minimumOrderQuantity')">Deve ser no mínimo 1.</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="enc-card cp-save">
+      <div class="enc-card-body enc-form-actions">
+        <a class="enc-btn" routerLink="/catalog/products">Cancelar</a>
+        <button type="submit" class="enc-btn enc-btn-primary" [disabled]="!addForm.valid || !addForm.dirty">Criar produto</button>
+      </div>
+    </section>
+  </div>
+</form>

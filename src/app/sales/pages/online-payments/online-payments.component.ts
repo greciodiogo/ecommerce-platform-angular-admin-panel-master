@@ -16,7 +16,7 @@ import {
   styleUrls: ['./online-payments.component.scss'],
 })
 export class OnlinePaymentsComponent implements OnInit, OnDestroy {
-  readonly columns = ['created', 'order', 'reference', 'processor', 'amount', 'status', 'review'];
+  readonly columns = ['expand', 'created', 'order', 'reference', 'processor', 'amount', 'status', 'review'];
   readonly statuses = Object.entries(STATUS_LABELS) as [OnlinePaymentStatus, string][];
   readonly statusLabels = STATUS_LABELS;
 
@@ -118,6 +118,16 @@ export class OnlinePaymentsComponent implements OnInit, OnDestroy {
         this.saveError = 'Não foi possível guardar. Tente novamente.';
       },
     });
+  }
+
+  /** Variante visual do badge (design system). */
+  tone(status: OnlinePaymentStatus): string {
+    return { created: 'neutral', pending: 'pending', accepted: 'paid', rejected: 'cancelled', expired: 'done', error: 'cancelled' }[status] || 'neutral';
+  }
+
+  setStatus(s: OnlinePaymentStatus | '') {
+    this.status = s;
+    this.onFilter();
   }
 
   processor(row: OnlinePaymentTransaction) {

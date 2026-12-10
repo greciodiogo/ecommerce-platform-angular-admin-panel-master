@@ -1,82 +1,38 @@
-<mat-card>
-  <mat-card-header>
-    <mat-card-title>Gestão de Splash Screens</mat-card-title>
-  </mat-card-header>
-  <mat-card-content>
-    <div class="actions-bar">
-      <button mat-raised-button color="primary" (click)="createNew()">
-        <mat-icon>add</mat-icon>
-        Novo Splash Screen
-      </button>
-    </div>
+<enc-page-header pretitle="Configuração" title="Splash screens" [subtitle]="'Ecrãs de apresentação da app, mostrados por ordem. ' + activeCount + ' ativos · ' + (totalSeconds | number: '1.0-1') + ' s no total.'">
+  <a class="enc-btn" routerLink="/settings">Cor, animação e versão</a>
+  <button type="button" class="enc-btn enc-btn-primary" (click)="createNew()"><mat-icon fontSet="material-icons-outlined">add</mat-icon>Novo ecrã</button>
+</enc-page-header>
 
-    <div class="splash-screens-container" cdkDropList (cdkDropListDropped)="drop($event)">
-      <div
-        *ngFor="let screen of splashScreens"
-        class="splash-screen-item"
-        cdkDrag
-      >
-        <div class="drag-handle" cdkDragHandle>
-          <mat-icon>drag_indicator</mat-icon>
-        </div>
-        
-        <div class="screen-image">
-          <img [src]="getImageUrl(screen)" [alt]="screen.title" *ngIf="getImageUrl(screen)" />
-          <div class="no-image" *ngIf="!getImageUrl(screen)">
-            <mat-icon>image</mat-icon>
-          </div>
-        </div>
+<section class="enc-card">
+  <div class="ss-help">
+    <mat-icon fontSet="material-icons-outlined" aria-hidden="true">drag_indicator</mat-icon>
+    Arrasta os ecrãs para mudar a ordem. A app guarda-os em cache: as mudanças aparecem quando a app voltar a sincronizar.
+  </div>
+  <mat-progress-bar *ngIf="loading" mode="indeterminate"></mat-progress-bar>
 
-        <div class="screen-info">
-          <h3>{{ screen.title }}</h3>
-          <p *ngIf="screen.description">{{ screen.description }}</p>
-          <div class="screen-meta">
-            <span>Duração: {{ screen.duration }}ms</span>
-            <span>Ordem: {{ screen.order }}</span>
-          </div>
-        </div>
-
-        <div class="screen-actions">
-          <button
-            mat-icon-button
-            [color]="screen.isActive ? 'primary' : 'warn'"
-            (click)="toggleActive(screen)"
-            [matTooltip]="screen.isActive ? 'Desativar' : 'Ativar'"
-          >
-            <mat-icon>{{ screen.isActive ? 'visibility' : 'visibility_off' }}</mat-icon>
-          </button>
-          
-          <button
-            mat-icon-button
-            color="primary"
-            (click)="edit(screen.id)"
-            matTooltip="Editar"
-          >
-            <mat-icon>edit</mat-icon>
-          </button>
-          
-          <button
-            mat-icon-button
-            color="warn"
-            (click)="delete(screen.id)"
-            matTooltip="Excluir"
-          >
-            <mat-icon>delete</mat-icon>
-          </button>
-        </div>
+  <div class="ss-grid" *ngIf="!loading && splashScreens.length" cdkDropList cdkDropListOrientation="horizontal" (cdkDropListDropped)="drop($event)">
+    <div class="ss-card" *ngFor="let s of splashScreens; let i = index" cdkDrag [class.is-off]="!s.isActive">
+      <div class="ss-phone">
+        <img *ngIf="getImageUrl(s)" [src]="getImageUrl(s)" [alt]="s.title" loading="lazy" />
+        <span class="ss-pos">{{ i + 1 }}</span>
+        <span class="ss-dur">{{ s.duration / 1000 | number: '1.0-1' }} s</span>
       </div>
+      <div class="ss-info">
+        <strong>{{ s.title }}</strong>
+        <span class="enc-cell-sub">{{ s.description || 'Sem descrição' }}</span>
+      </div>
+      <div class="ss-actions">
+        <label class="enc-switch ss-switch">
+          <input type="checkbox" [checked]="s.isActive" (change)="toggleActive(s)" [attr.aria-label]="'Ativar ' + s.title" />
+          <span>{{ s.isActive ? 'Ativo' : 'Inativo' }}</span>
+        </label>
+        <span class="ss-spacer"></span>
+        <button type="button" class="enc-btn enc-btn-sm" (click)="edit(s.id)">Editar</button>
+        <button type="button" class="enc-btn enc-btn-sm enc-btn-danger" (click)="delete(s.id)" [attr.aria-label]="'Eliminar ' + s.title"><mat-icon fontSet="material-icons-outlined">delete</mat-icon></button>
+      </div>
+      <div class="ss-placeholder" *cdkDragPlaceholder></div>
     </div>
+  </div>
 
-    <div *ngIf="splashScreens.length === 0 && !loading" class="empty-state">
-      <mat-icon>image</mat-icon>
-      <p>Nenhum splash screen cadastrado</p>
-      <button mat-raised-button color="primary" (click)="createNew()">
-        Criar primeiro splash screen
-      </button>
-    </div>
-
-    <div *ngIf="loading" class="loading-state">
-      <p>Carregando...</p>
-    </div>
-  </mat-card-content>
-</mat-card>
+  <enc-empty *ngIf="!loading && !splashScreens.length" title="Ainda não há ecrãs" text="Cria o primeiro em «Novo ecrã»."></enc-empty>
+</section>

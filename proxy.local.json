@@ -1,0 +1,10 @@
+{
+  "/__api": {
+    "target": "https://staging-api.encontrarshopping.com",
+    "secure": true,
+    "changeOrigin": true,
+    "pathRewrite": { "^/__api": "" },
+    "cookieDomainRewrite": "localhost",
+    "logLevel": "warn"
+  }
+}

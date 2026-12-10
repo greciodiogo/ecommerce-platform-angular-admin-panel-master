@@ -1,6 +1,43 @@
-.tab-content {
-  padding: 24px;
-  background: #fafbfc;
-  border-radius: 12px;
-  margin-top: 16px;
-} 
+:host {
+  display: block;
+}
+
+.st-kpis {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 16px;
+  margin-bottom: 20px;
+}
+
+.st-kpi {
+  padding: 16px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+
+  strong {
+    font-size: 22px;
+    font-weight: 700;
+  }
+
+  .st-warn {
+    color: var(--enc-danger-text);
+  }
+}
+
+.st-data {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(280px, 1fr);
+  gap: 20px;
+  align-items: start;
+
+  @media (max-width: 1100px) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.st-note {
+  margin: 14px 0 0;
+  font-size: 13px;
+  color: var(--enc-text-2);
+}

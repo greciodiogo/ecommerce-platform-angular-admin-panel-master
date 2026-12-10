@@ -1,4 +1,18 @@
-/* You can add global styles to this file, and also import other style files */
+/* Estilos globais. Tokens e componentes base do design system em _theme.scss */
+@use '@angular/material' as mat;
+@import 'theme';
+
+/* Tema do Material com a cor da marca (substitui o indigo-pink, que deixava azuis por todo o lado) */
+$enc-primary: mat.define-palette(mat.$amber-palette, 700, 300, 900);
+$enc-accent: mat.define-palette(mat.$blue-grey-palette, 800);
+$enc-warn: mat.define-palette(mat.$red-palette, 700);
+$enc-theme: mat.define-light-theme((
+  color: (primary: $enc-primary, accent: $enc-accent, warn: $enc-warn),
+  typography: mat.define-typography-config($font-family: 'Inter, system-ui, sans-serif'),
+  density: 0,
+));
+@include mat.core();
+@include mat.all-component-themes($enc-theme);
 
 html,
 body {
@@ -6,16 +20,12 @@ body {
 }
 body {
   margin: 0;
-  font-family: Roboto, "Helvetica Neue", 'Noto Color Emoji', sans-serif;
 }
 
 * {
   box-sizing: border-box;
 }
 
-.mat-button, .mat-flat-button, .mat-raised-button {
-  text-transform: uppercase;
-}
 
 .admin_color {
   background-color: #3f51b5 !important;

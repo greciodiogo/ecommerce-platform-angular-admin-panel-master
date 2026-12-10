@@ -1,117 +1,103 @@
-<div>
-  <section *ngIf="order">
-    <h2>Account</h2>
-    <p *ngIf="!order.user">Guest account</p>
-    <p *ngIf="order.user">
-      <strong>{{ order.user.email }}</strong
-      ><br />
-      <strong>{{ order.user.firstName }} {{ order.user.lastName }}</strong>
-    </p>
-  </section>
-  <section *ngIf="order">
-    <h2>General info</h2>
-    <p>
-      Order Number: <strong>{{ order.order_number }}</strong> <br />
-      Order created date: <strong>{{ order.created | date : 'medium' }} </strong
-      ><br />
-      Order updated date:
-      <strong>{{ order.updated | date : 'medium' }} </strong>
-    </p>
-  </section>
-  <section *ngIf="order">
-    <h2>Status</h2>
-    <p>
-      <strong>{{ order.status }}</strong>
-    </p>
-  </section>
-  <section *ngIf="order">
-    <h2>Origem do Pedido</h2>
-    <p>
-      <mat-chip [style.background-color]="getSourceColor(order.source)" [style.color]="'#000'">
-        <mat-icon [style.font-size]="'18px'" [style.width]="'18px'" [style.height]="'18px'">{{ getSourceIcon(order.source) }}</mat-icon>
-        <span style="margin-left: 6px;">{{ getSourceLabel(order.source) }}</span>
-      </mat-chip>
-    </p>
-    <div *ngIf="getSourceDetails()" style="margin-top: 12px; padding: 12px; background: #f5f5f5; border-radius: 4px;">
-      <p style="margin: 4px 0;"><strong>Plataforma:</strong> {{ getSourceDetails()?.platform_type || '-' }}</p>
-      <p style="margin: 4px 0;" *ngIf="getSourceDetails()?.app_version && getSourceDetails()?.app_version !== 'unknown'">
-        <strong>Versão do App:</strong> {{ getSourceDetails()?.app_version }}
-      </p>
-      <p style="margin: 4px 0;" *ngIf="getSourceDetails()?.user_agent">
-        <strong>User-Agent:</strong> <span style="font-size: 11px; word-break: break-all;">{{ getSourceDetails()?.user_agent }}</span>
-      </p>
-      <p style="margin: 4px 0;" *ngIf="getSourceDetails()?.ip_address">
-        <strong>IP:</strong> {{ getSourceDetails()?.ip_address }}
-      </p>
+<ng-container *ngIf="order">
+  <section class="enc-card">
+    <div class="enc-card-head"><h3>Cliente</h3></div>
+    <div class="enc-card-body">
+      <dl class="enc-dl">
+        <dt>Conta</dt>
+        <dd>{{ order.user ? (order.user.firstName || '') + ' ' + (order.user.lastName || '') : 'Sem conta (convidado)' }}</dd>
+        <ng-container *ngIf="order.user">
+          <dt>Email da conta</dt>
+          <dd>{{ order.user.email }}</dd>
+        </ng-container>
+        <dt>Nome</dt>
+        <dd>{{ order.fullName || '—' }}</dd>
+        <dt>Telefone</dt>
+        <dd>
+          <a *ngIf="order.contactPhone; else noPhone" [href]="'tel:' + order.contactPhone">{{ order.contactPhone }}</a>
+          <ng-template #noPhone>—</ng-template>
+        </dd>
+        <dt>Email</dt>
+        <dd>{{ order.contactEmail || '—' }}</dd>
+      </dl>
     </div>
   </section>
-  <section *ngIf="order">
-    <h2>Message</h2>
-    <p>
-      {{ order.message || '-' }}
-    </p>
-  </section>
-  <section *ngIf="order">
-    <button
-      *ngIf="order.return === null"
-      mat-flat-button
-      color="primary"
-      (click)="addReturn()"
-    >
-      Add return
-    </button>
-  </section>
-</div>
 
-<div>
-  <section *ngIf="order">
-    <h2>Contact Info</h2>
-    <p>
-      Name: <strong>{{ order.fullName || '-' }}</strong
-      ><br />
-      E-mail: <strong>{{ order.contactEmail || '-' }}</strong
-      ><br />
-      Phone number: <strong>{{ order.contactPhone || '-' }}</strong>
-    </p>
-  </section>
-  <section *ngIf="order">
-    <h2>Payment</h2>
-    <p>
-      Status: <strong>{{ order.payment.paymentStatus }}</strong> <br />
-      Method: <strong>{{ order.payment.method.name }} </strong><br />
-      Price: <strong>{{ order.payment.method.price | formatCurrency }} </strong
-      ><br />
-    </p>
-  </section>
-  <app-order-online-payment *ngIf="order" [orderId]="order.id"></app-order-online-payment>
-  <section *ngIf="order">
-    <h2>Delivery</h2>
-    <p>
-      Status: <strong>{{ order.delivery.deliveryStatus }}</strong> <br />
-      Method: <strong>{{ order.delivery.method.name }}</strong> <br />
-      Price:
-      <strong>{{ order.delivery.price | formatCurrency }}</strong> <br />
-      
-      <!-- Informações de agendamento -->
-      <ng-container *ngIf="order.delivery.delivery_option === 'scheduled' && (order.delivery.scheduled_date || order.delivery.scheduled_time)">
-        <span style="display: inline-block; margin-top: 12px; padding: 12px 16px; background: #fff3cd; border-radius: 8px; border-left: 4px solid #ffc107;">
-          <strong style="color: #856404;">📅 Entrega Agendada</strong><br/>
-          <span style="color: #856404; margin-top: 4px; display: block;">
-            <ng-container *ngIf="order.delivery.scheduled_date">
-              <strong>Data:</strong> {{ formatScheduledDate(order.delivery.scheduled_date) }}<br/>
-            </ng-container>
-            <ng-container *ngIf="order.delivery.scheduled_time">
-              <strong>Horário:</strong> {{ order.delivery.scheduled_time }}
-            </ng-container>
-          </span>
+  <section class="enc-card">
+    <div class="enc-card-head">
+      <h3>Entrega</h3>
+      <enc-status [status]="order.delivery?.deliveryStatus"></enc-status>
+    </div>
+    <div class="enc-card-body">
+      <div class="details-scheduled" *ngIf="order.delivery?.delivery_option === 'scheduled' && (order.delivery?.scheduled_date || order.delivery?.scheduled_time)">
+        <mat-icon fontSet="material-icons-outlined" aria-hidden="true">event</mat-icon>
+        <span>
+          <strong>Entrega agendada</strong>
+          {{ formatScheduledDate(order.delivery.scheduled_date) }}<ng-container *ngIf="order.delivery.scheduled_time">, {{ order.delivery.scheduled_time }}</ng-container>
         </span>
-        <br/><br/>
-      </ng-container>
-      
-      Address: <strong>{{ order.delivery.address }}</strong> <br />
-      City: <strong>{{ order.delivery.city }}</strong> <br />
-      Zip code: <strong>{{ order.delivery.postalCode }}</strong> <br />
-      Country: <strong>{{ order.delivery.country }} </strong><br />
-    </p>
+      </div>
+      <dl class="enc-dl">
+        <dt>Método</dt>
+        <dd>{{ order.delivery?.method?.name || '—' }}</dd>
+        <dt>Preço</dt>
+        <dd>{{ (order.delivery?.price || 0) | formatCurrency }}</dd>
+        <dt>Morada</dt>
+        <dd>{{ order.delivery?.address || '—' }}</dd>
+        <dt>Cidade</dt>
+        <dd>{{ order.delivery?.city || '—' }}</dd>
+        <ng-container *ngIf="order.delivery?.postalCode">
+          <dt>Código postal</dt>
+          <dd>{{ order.delivery.postalCode }}</dd>
+        </ng-container>
+        <dt>País</dt>
+        <dd>{{ order.delivery?.country || '—' }}</dd>
+      </dl>
+    </div>
   </section>
-</div>
+
+  <section class="enc-card">
+    <div class="enc-card-head">
+      <h3>Pagamento</h3>
+      <enc-status [status]="order.payment?.paymentStatus"></enc-status>
+    </div>
+    <div class="enc-card-body">
+      <dl class="enc-dl">
+        <dt>Método</dt>
+        <dd>{{ order.payment?.method?.name || '—' }}</dd>
+        <dt>Taxa</dt>
+        <dd>{{ (order.payment?.method?.price || 0) | formatCurrency }}</dd>
+      </dl>
+    </div>
+  </section>
+
+  <section class="enc-card" *ngIf="order.message">
+    <div class="enc-card-head"><h3>Mensagem do cliente</h3></div>
+    <div class="enc-card-body details-message">{{ order.message }}</div>
+  </section>
+
+  <section class="enc-card">
+    <div class="enc-card-head"><h3>Origem do pedido</h3></div>
+    <div class="enc-card-body">
+      <span class="details-source">
+        <mat-icon fontSet="material-icons-outlined" aria-hidden="true" [style.color]="source.color">{{ source.icon }}</mat-icon>{{ source.label }}
+      </span>
+      <dl class="enc-dl details-source-dl" *ngIf="getSourceDetails() as d">
+        <ng-container *ngIf="d.platform_type">
+          <dt>Plataforma</dt>
+          <dd>{{ d.platform_type }}</dd>
+        </ng-container>
+        <ng-container *ngIf="d.app_version && d.app_version !== 'unknown'">
+          <dt>Versão da app</dt>
+          <dd>{{ d.app_version }}</dd>
+        </ng-container>
+        <ng-container *ngIf="d.ip_address">
+          <dt>IP</dt>
+          <dd>{{ d.ip_address }}</dd>
+        </ng-container>
+        <ng-container *ngIf="d.user_agent">
+          <dt>Navegador</dt>
+          <dd class="details-ua">{{ d.user_agent }}</dd>
+        </ng-container>
+      </dl>
+    </div>
+  </section>
+</ng-container>

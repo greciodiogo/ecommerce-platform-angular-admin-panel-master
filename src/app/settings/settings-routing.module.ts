@@ -10,7 +10,7 @@ import RoleEnum = User.RoleEnum;
 
 const routes: Routes = [
   {
-    title: 'Settings',
+    title: 'Definições',
     path: '',
     canActivate: [AuthRoleGuard],
     data: { roles: [RoleEnum.Admin] },
@@ -31,7 +31,7 @@ const routes: Routes = [
     component: DeliveryZonesPageComponent,
   },
   {
-    title: 'Search Tags',
+    title: 'Tags de pesquisa',
     path: 'search-tags',
     canActivate: [AuthRoleGuard],
     data: { roles: [RoleEnum.Admin] },

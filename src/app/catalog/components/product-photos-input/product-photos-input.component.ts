@@ -87,6 +87,13 @@ export class ProductPhotosInputComponent implements OnChanges, OnInit {
     }
   }
 
+  /** Ficheiros vindos da dropzone: juntam-se aos que já estavam escolhidos. */
+  addFiles(files: File[]) {
+    const current = this.photosToSave.value.files.filter((f) => !files.some((n) => n.name === f.name));
+    this.photosToSave.setValue(new FileInput([...current, ...files]));
+    this.updatePhotosToDisplay();
+  }
+
   removePhoto(name: string) {
     this.photosToSave.setValue(
       new FileInput(

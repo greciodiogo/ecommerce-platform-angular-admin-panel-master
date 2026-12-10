@@ -10,7 +10,7 @@ import { CreatePageFormComponent } from './pages/create-page-form/create-page-fo
 
 const routes: Routes = [
   {
-    title: 'Pages',
+    title: 'Páginas',
     path: '',
     canActivate: [AuthRoleGuard],
     data: { roles: [RoleEnum.Admin] },
@@ -22,12 +22,12 @@ const routes: Routes = [
         component: CreatePageFormComponent,
       },
       {
-        title: 'Page',
+        title: 'Página',
         path: ':id',
         component: PageComponent,
       },
       {
-        title: 'Pages',
+        title: 'Páginas',
         path: '',
         component: PagesListComponent,
       },

@@ -1,112 +1,67 @@
-<mat-card>
-  <mat-card-header>
-    <mat-card-title>
-      {{ isEditMode ? 'Editar Splash Screen' : 'Novo Splash Screen' }}
-    </mat-card-title>
-  </mat-card-header>
-  <mat-card-content>
-    <form [formGroup]="form" (ngSubmit)="onSubmit()">
-      <div class="form-grid">
-        <mat-form-field appearance="outline" class="full-width">
-          <mat-label>Título</mat-label>
-          <input matInput formControlName="title" required />
-          <mat-error *ngIf="form.get('title')?.hasError('required')">
-            Título é obrigatório
-          </mat-error>
-          <mat-error *ngIf="form.get('title')?.hasError('maxlength')">
-            Máximo de 255 caracteres
-          </mat-error>
-        </mat-form-field>
+<enc-page-header pretitle="Splash screens" [title]="isEditMode ? 'Editar ecrã' : 'Novo ecrã'" backLink="/splash-screens"></enc-page-header>
+<mat-progress-bar *ngIf="loading" mode="indeterminate"></mat-progress-bar>
 
-        <mat-form-field appearance="outline" class="full-width">
-          <mat-label>Descrição</mat-label>
-          <textarea matInput formControlName="description" rows="3"></textarea>
-        </mat-form-field>
-
-        <div class="image-upload-section">
-          <h3>Imagem</h3>
-          <input
-            type="file"
-            accept="image/*"
-            (change)="onImageSelected($event)"
-            #imageInput
-            style="display: none"
-          />
-          <div class="image-actions">
-            <button
-              mat-raised-button
-              type="button"
-              color="primary"
-              (click)="imageInput.click()"
-            >
-              <mat-icon>upload</mat-icon>
-              {{ imagePreview ? 'Alterar Imagem' : 'Carregar Imagem' }}
-            </button>
-            <button
-              mat-raised-button
-              type="button"
-              color="warn"
-              (click)="removeImage()"
-              *ngIf="imageFile"
-            >
-              <mat-icon>undo</mat-icon>
-              Desfazer
-            </button>
-          </div>
-          <div class="image-preview" *ngIf="imagePreview">
-            <img [src]="imagePreview" alt="Preview" />
-          </div>
+<form class="sf" [formGroup]="form" (ngSubmit)="onSubmit()">
+  <div class="sf-main">
+    <section class="enc-card">
+      <div class="enc-card-head"><h3>Conteúdo</h3></div>
+      <div class="enc-card-body enc-form-grid">
+        <div class="enc-field is-full" [class.is-invalid]="invalid('title')">
+          <label for="sf-title">Título<span class="enc-req">*</span></label>
+          <input id="sf-title" type="text" formControlName="title" maxlength="80" required />
+          <span class="enc-error" *ngIf="invalid('title')">Indica o título.</span>
         </div>
-
-        <div class="form-row">
-          <mat-form-field appearance="outline">
-            <mat-label>Ordem</mat-label>
-            <input matInput type="number" formControlName="order" required />
-            <mat-hint>Ordem de exibição (menor aparece primeiro)</mat-hint>
-            <mat-error *ngIf="form.get('order')?.hasError('required')">
-              Ordem é obrigatória
-            </mat-error>
-            <mat-error *ngIf="form.get('order')?.hasError('min')">
-              Ordem deve ser maior ou igual a 0
-            </mat-error>
-          </mat-form-field>
-
-          <mat-form-field appearance="outline">
-            <mat-label>Duração (ms)</mat-label>
-            <input matInput type="number" formControlName="duration" required />
-            <mat-hint>Tempo de exibição em milissegundos</mat-hint>
-            <mat-error *ngIf="form.get('duration')?.hasError('required')">
-              Duração é obrigatória
-            </mat-error>
-            <mat-error *ngIf="form.get('duration')?.hasError('min')">
-              Duração mínima é 1000ms (1 segundo)
-            </mat-error>
-          </mat-form-field>
+        <div class="enc-field is-full">
+          <label for="sf-desc">Descrição</label>
+          <textarea id="sf-desc" formControlName="description" rows="3" maxlength="200"></textarea>
         </div>
-
-        <div class="toggle-field">
-          <mat-slide-toggle formControlName="isActive">
-            Ativo
-          </mat-slide-toggle>
-          <span class="toggle-hint">
-            Apenas splash screens ativos serão exibidos no aplicativo
-          </span>
+        <div class="enc-field" [class.is-invalid]="invalid('duration')">
+          <label for="sf-dur">Duração</label>
+          <div class="enc-input-group">
+            <input id="sf-dur" type="number" min="1" max="15" step="0.5" [value]="seconds" (input)="setSeconds($any($event.target).value)" class="sf-num" />
+            <span class="enc-addon sf-unit">segundos</span>
+          </div>
+          <span class="enc-error" *ngIf="invalid('duration')">Entre 1 e 15 segundos.</span>
+        </div>
+        <div class="enc-field">
+          <label for="sf-order">Ordem</label>
+          <input id="sf-order" type="number" min="0" formControlName="order" />
+          <span class="enc-hint">Também podes arrastar na lista.</span>
         </div>
       </div>
+    </section>
 
-      <div class="form-actions">
-        <button mat-button type="button" (click)="cancel()" [disabled]="loading">
-          Cancelar
-        </button>
-        <button
-          mat-raised-button
-          color="primary"
-          type="submit"
-          [disabled]="form.invalid || loading"
-        >
-          {{ loading ? 'Salvando...' : 'Salvar' }}
-        </button>
+    <section class="enc-card">
+      <div class="enc-card-head"><h3>Imagem<span class="enc-req">*</span></h3></div>
+      <div class="enc-card-body">
+        <enc-dropzone title="Arrasta a imagem do ecrã para aqui" hint="vertical (9:16), JPG ou PNG" accept="image/*" [multiple]="false" (files)="onDropFiles($event)"></enc-dropzone>
+        <button type="button" class="enc-link-btn sf-undo" *ngIf="imageFile" (click)="removeImage()">Desfazer a imagem escolhida</button>
       </div>
-    </form>
-  </mat-card-content>
-</mat-card>
+    </section>
+  </div>
+
+  <div class="sf-side">
+    <section class="enc-card">
+      <div class="enc-card-head"><h3>Pré-visualização</h3></div>
+      <div class="enc-card-body sf-preview">
+        <div class="sf-phone">
+          <img *ngIf="imagePreview" [src]="imagePreview" alt="Pré-visualização do ecrã" />
+          <span *ngIf="!imagePreview" class="enc-cell-sub">Sem imagem</span>
+        </div>
+        <label class="enc-switch">
+          <input type="checkbox" formControlName="isActive" />
+          <span>{{ form.value.isActive ? 'Ativo' : 'Inativo' }} <small>Só os ativos aparecem na app.</small></span>
+        </label>
+      </div>
+    </section>
+    <section class="enc-card sf-save">
+      <div class="enc-card-body">
+        <div class="sf-error" *ngIf="error" role="alert">{{ error }}</div>
+        <div class="enc-form-actions">
+          <a class="enc-btn" routerLink="/splash-screens">Cancelar</a>
+          <button type="submit" class="enc-btn enc-btn-primary" [disabled]="loading">{{ isEditMode ? 'Guardar' : 'Criar ecrã' }}</button>
+        </div>
+      </div>
+    </section>
+  </div>
+</form>

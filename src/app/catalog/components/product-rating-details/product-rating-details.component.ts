@@ -1,3 +1,5 @@
+import { MatDialog } from '@angular/material/dialog';
+import { ConfirmDialogComponent } from '../../../shared/components/confirm-dialog/confirm-dialog.component';
 import { Component, EventEmitter, Input, Output } from '@angular/core';
 import { ProductRating } from '../../../core/api';
 import { Store } from '@ngrx/store';
@@ -14,14 +16,23 @@ export class ProductRatingDetailsComponent {
 
   @Output() cancel = new EventEmitter<void>();
 
-  constructor(private store: Store) {}
+  constructor(private store: Store, private dialog: MatDialog) {}
 
   delete() {
-    this.store.dispatch(
-      ProductRatingsActions.deleteProductRating({
-        productId: this.productId,
-        id: this.rating.id,
-      }),
-    );
+    this.dialog
+      .open(ConfirmDialogComponent, {
+        data: { title: 'Eliminar avaliação', message: 'Eliminar esta avaliação do cliente? Esta ação não se pode desfazer.', confirmButton: 'Eliminar' },
+      })
+      .afterClosed()
+      .subscribe((ok) => {
+        if (ok) {
+          this.store.dispatch(
+            ProductRatingsActions.deleteProductRating({
+              productId: this.productId,
+              id: this.rating.id,
+            }),
+          );
+        }
+      });
   }
 }

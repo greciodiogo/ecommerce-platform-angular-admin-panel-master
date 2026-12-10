@@ -1,27 +1,43 @@
-
-.attribute-item {
-  height: 64px;
+:host {
+  display: block;
+  border-bottom: 1px solid #eef0f4;
 }
 
-span {
-  margin-right: 12px;
-  flex-basis: 186px;
-  text-align: right;
+.attr-row {
+  display: grid;
+  grid-template-columns: minmax(140px, 220px) minmax(0, 1fr) auto;
+  gap: 16px;
+  align-items: center;
+  padding: 12px 20px;
+
+  @media (max-width: 599px) {
+    grid-template-columns: minmax(0, 1fr) auto;
+
+    .attr-value {
+      grid-column: 1 / -1;
+      grid-row: 2;
+    }
+  }
 }
 
-mat-form-field {
-  flex: 1;
+.attr-name {
   font-size: 14px;
-  height: 64px;
-  mat-label {
-    font-size: 16px;
-  }
-  input {
-    font-size: 16px;
-  }
+  font-weight: 600;
 }
 
-button {
-  margin-left: 12px;
-}
+.attr-color {
+  display: flex;
+  align-items: center;
+  gap: 10px;
 
+  input[type='color'] {
+    width: 48px;
+    padding: 2px;
+    cursor: pointer;
+  }
+
+  code {
+    font-size: 13px;
+    color: var(--enc-text-2);
+  }
+}

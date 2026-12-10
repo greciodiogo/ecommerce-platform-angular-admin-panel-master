@@ -11,8 +11,9 @@ import {
 @Component({
   selector: 'app-order-online-payment',
   template: `
-    <section *ngIf="loaded && transactions.length">
-      <h2>Pagamento online</h2>
+    <section class="enc-card" *ngIf="loaded && transactions.length">
+      <div class="enc-card-head"><h3>Pagamento online</h3></div>
+      <div class="enc-card-body">
       <p *ngIf="needsReview" class="alert">
         Esta encomenda tem um pagamento que precisa de revisão.
         <a routerLink="/sales/online-payments">Ver em Pagamentos online</a>
@@ -35,16 +36,18 @@ import {
           </tr>
         </tbody>
       </table>
+      </div>
     </section>
     <p *ngIf="error" class="muted">{{ error }}</p>
   `,
   styles: [
     `
       .tx { width: 100%; border-collapse: collapse; font-size: 14px; }
-      .tx th, .tx td { text-align: left; padding: 6px 8px; border-bottom: 1px solid rgba(0, 0, 0, 0.12); }
+      .tx th, .tx td { text-align: left; padding: 8px; border-bottom: 1px solid var(--enc-border); }
+      .tx th { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .05em; color: var(--enc-muted); }
       .tx .num { text-align: right; white-space: nowrap; }
       .muted { color: rgba(0, 0, 0, 0.6); }
-      .alert { background: #fdecea; color: #b3261e; padding: 8px 12px; border-radius: 4px; }
+      .alert { background: #fdecec; color: #a52222; padding: 10px 12px; border-radius: 6px; margin: 0 0 12px; }
       code { font-size: 12px; }
     `,
   ],

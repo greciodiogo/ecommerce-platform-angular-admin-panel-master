@@ -24,6 +24,13 @@ import { AsideRightComponent } from './components/aside-right/aside-right.compon
 import { MatChipsModule } from '@angular/material/chips';
 import { MatAutocompleteModule } from '@angular/material/autocomplete';
 import { MatInputModule } from '@angular/material/input';
+import { RouterModule } from '@angular/router';
+import { EncStatusComponent } from './ui/enc-status.component';
+import { EncPageHeaderComponent } from './ui/enc-page-header.component';
+import { EncEmptyComponent } from './ui/enc-empty.component';
+import { EncDropzoneComponent } from './ui/enc-dropzone.component';
+import { EncTreeComponent } from './ui/enc-tree.component';
+import { EncCodeSelectComponent } from './ui/enc-code-select.component';
 
 @NgModule({
   declarations: [
@@ -40,9 +47,16 @@ import { MatInputModule } from '@angular/material/input';
     RatingStarsComponent,
     CheckboxTreeComponent,
     AsideRightComponent,
-    FilterHelper
+    FilterHelper,
+    EncStatusComponent,
+    EncPageHeaderComponent,
+    EncEmptyComponent,
+    EncDropzoneComponent,
+    EncTreeComponent,
+    EncCodeSelectComponent,
   ],
   imports: [
+    RouterModule,
     CommonModule,
     MatDialogModule,
     MatButtonModule,
@@ -69,6 +83,12 @@ import { MatInputModule } from '@angular/material/input';
     CheckboxTreeComponent,
     AsideRightComponent,
     FilterHelper,
+    EncStatusComponent,
+    EncPageHeaderComponent,
+    EncEmptyComponent,
+    EncDropzoneComponent,
+    EncTreeComponent,
+    EncCodeSelectComponent,
     MatChipsModule,
     MatAutocompleteModule,
     MatInputModule,
