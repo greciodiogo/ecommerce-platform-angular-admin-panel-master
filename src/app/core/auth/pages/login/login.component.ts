@@ -4,6 +4,7 @@ import { Store } from '@ngrx/store';
 import { firstValueFrom } from 'rxjs';
 import { LoginActions } from '../../store';
 import { environment } from '../../../../../environments/environment';
+import { APP_ENV } from '../../../env/app-env';
 
 @Component({
   selector: 'app-login',
@@ -11,6 +12,8 @@ import { environment } from '../../../../../environments/environment';
   styleUrls: ['./login.component.scss'],
 })
 export class LoginComponent implements OnInit {
+  readonly envLabel = APP_ENV === 'production' ? 'PRODUÇÃO' : APP_ENV === 'local' ? 'LOCAL' : 'TESTE';
+
   constructor(private route: ActivatedRoute, private store: Store) {}
 
   async ngOnInit() {
