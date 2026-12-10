@@ -77,3 +77,8 @@
     grid-column: auto;
   }
 }
+
+.pl-approve-btn.has-pending {
+  border-color: var(--enc-accent-strong);
+  color: var(--enc-text);
+}

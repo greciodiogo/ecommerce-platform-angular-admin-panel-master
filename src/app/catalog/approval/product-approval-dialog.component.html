@@ -1,0 +1,75 @@
+<div class="pa">
+  <header class="pa-head">
+    <div>
+      <h2 mat-dialog-title>Aprovação de produtos</h2>
+      <p>Os produtos criados pelos lojistas só aparecem no website e nas apps depois de aprovados.</p>
+    </div>
+    <button type="button" class="pa-x" (click)="close()" aria-label="Fechar"><mat-icon>close</mat-icon></button>
+  </header>
+
+  <div class="pa-toolbar">
+    <div class="enc-tabs" role="group" aria-label="Estado">
+      <button type="button" [class.is-on]="tab === 'pending'" (click)="setTab('pending')">Por aprovar <span class="enc-count">{{ api.pending$ | async }}</span></button>
+      <button type="button" [class.is-on]="tab === 'rejected'" (click)="setTab('rejected')">Rejeitados</button>
+    </div>
+    <label class="enc-search">
+      <mat-icon fontSet="material-icons-outlined" aria-hidden="true">search</mat-icon>
+      <input type="search" placeholder="Produto, loja ou ID" aria-label="Pesquisar" [(ngModel)]="search" (ngModelChange)="applySearch()" />
+    </label>
+  </div>
+
+  <mat-progress-bar *ngIf="loading || saving" mode="indeterminate"></mat-progress-bar>
+  <div class="pa-error" *ngIf="error" role="alert">{{ error }}</div>
+
+  <div class="pa-list" *ngIf="!loading">
+    <div class="pa-row pa-row-head" *ngIf="visibleItems.length">
+      <label class="pa-check">
+        <input type="checkbox" [checked]="allSelected" [indeterminate]="someSelected" (change)="toggleAll($any($event.target).checked)" aria-label="Selecionar todos" />
+      </label>
+      <span>Selecionar todos ({{ visibleItems.length }})</span>
+    </div>
+
+    <label class="pa-row" *ngFor="let p of visibleItems; trackBy: trackId" [class.is-on]="selected.has(p.id)">
+      <span class="pa-check"><input type="checkbox" [checked]="selected.has(p.id)" (change)="toggle(p)" [attr.aria-label]="'Selecionar ' + p.name" /></span>
+      <span class="pa-photo">
+        <img *ngIf="api.photoUrl(p)" [src]="api.photoUrl(p)" [alt]="p.name" loading="lazy" />
+        <mat-icon *ngIf="!api.photoUrl(p)" fontSet="material-icons-outlined" aria-hidden="true">image_not_supported</mat-icon>
+      </span>
+      <span class="pa-info">
+        <strong>{{ p.name }}</strong>
+        <span class="enc-cell-sub">#{{ p.id }} · {{ p.shop?.name || 'Sem loja' }} · {{ p.created | date: 'dd/MM/yy HH:mm' }}<ng-container *ngIf="!p.photoId"> · sem foto</ng-container></span>
+        <span class="pa-reason" *ngIf="p.rejectionReason">Motivo: {{ p.rejectionReason }}</span>
+      </span>
+      <span class="pa-price">
+        <strong>{{ p.price | formatCurrency }}</strong>
+        <span class="enc-cell-sub">compra {{ p.purchasePrice | formatCurrency }}</span>
+      </span>
+      <a class="pa-open" [routerLink]="['/catalog/products', p.id]" (click)="close()" [attr.aria-label]="'Abrir ' + p.name" title="Abrir produto">
+        <mat-icon fontSet="material-icons-outlined">open_in_new</mat-icon>
+      </a>
+    </label>
+
+    <enc-empty *ngIf="!visibleItems.length" [title]="tab === 'pending' ? 'Nada por aprovar' : 'Sem rejeitados'" [text]="tab === 'pending' ? 'Quando os lojistas criarem produtos, aparecem aqui.' : 'Os produtos rejeitados aparecem aqui com o motivo.'"></enc-empty>
+  </div>
+
+  <div class="pa-reject" *ngIf="rejecting">
+    <label for="pa-reason">Motivo da rejeição <span class="enc-req">*</span></label>
+    <textarea id="pa-reason" class="enc-input" rows="2" maxlength="500" [(ngModel)]="reason" placeholder="Ex.: foto pouco clara, preço errado, produto proibido…"></textarea>
+    <span class="enc-cell-sub">O lojista vai poder ver este motivo.</span>
+  </div>
+
+  <footer class="pa-foot">
+    <span class="pa-sel">{{ selected.size }} {{ selected.size === 1 ? 'selecionado' : 'selecionados' }}</span>
+    <span class="pa-spacer"></span>
+    <ng-container *ngIf="!rejecting">
+      <button type="button" class="enc-btn enc-btn-danger" (click)="rejecting = true" [disabled]="!selected.size || saving || tab === 'rejected'">Rejeitar</button>
+      <button type="button" class="enc-btn enc-btn-primary" (click)="approve()" [disabled]="!selected.size || saving">
+        <mat-icon fontSet="material-icons-outlined">check</mat-icon>Aprovar{{ selected.size ? ' (' + selected.size + ')' : '' }}
+      </button>
+    </ng-container>
+    <ng-container *ngIf="rejecting">
+      <button type="button" class="enc-btn" (click)="rejecting = false">Cancelar</button>
+      <button type="button" class="enc-btn enc-btn-danger" (click)="reject()" [disabled]="!selected.size || !reason.trim() || saving">Rejeitar {{ selected.size }}</button>
+    </ng-container>
+  </footer>
+</div>

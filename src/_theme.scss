@@ -921,3 +921,9 @@ table.enc-table {
   font-family: var(--enc-font);
   font-weight: 700;
 }
+
+/* Diálogos com conteúdo encostado às margens (ex.: aprovação de produtos) */
+.enc-dialog-flush .mat-mdc-dialog-surface {
+  padding: 0;
+  overflow: hidden;
+}

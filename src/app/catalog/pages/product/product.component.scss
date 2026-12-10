@@ -1,3 +1,21 @@
 :host {
   display: block;
 }
+
+.pr-approval {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  margin: 0 0 16px;
+  padding: 12px 14px;
+  border-radius: var(--enc-radius-sm);
+  background: var(--enc-accent-soft);
+  color: var(--enc-text);
+  font-size: 14px;
+  line-height: 1.45;
+
+  .mat-icon {
+    color: var(--enc-accent-strong);
+    flex: 0 0 auto;
+  }
+}

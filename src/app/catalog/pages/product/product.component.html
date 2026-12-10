@@ -7,7 +7,15 @@
   >
     <enc-status encTitleExtra [status]="product.visible ? 'visible' : 'hidden'"></enc-status>
     <span encTitleExtra class="enc-status is-pending" *ngIf="product.hasActivePromotion">Em promoção</span>
+    <enc-status encTitleExtra *ngIf="$any(product).approvalStatus === 'pending'" status="awaiting_approval"></enc-status>
+    <enc-status encTitleExtra *ngIf="$any(product).approvalStatus === 'rejected'" status="rejected"></enc-status>
   </enc-page-header>
+
+  <div class="pr-approval" *ngIf="$any(product).approvalStatus && $any(product).approvalStatus !== 'approved'" role="status">
+    <mat-icon fontSet="material-icons-outlined" aria-hidden="true">{{ $any(product).approvalStatus === 'pending' ? 'hourglass_top' : 'block' }}</mat-icon>
+    <span *ngIf="$any(product).approvalStatus === 'pending'">Este produto <strong>ainda não foi aprovado</strong> e não aparece no website nem nas apps. Aprova-o em Produtos → Por aprovar.</span>
+    <span *ngIf="$any(product).approvalStatus === 'rejected'">Produto <strong>rejeitado</strong>: {{ $any(product).rejectionReason || 'sem motivo indicado' }}. Não aparece no website nem nas apps.</span>
+  </div>
 
   <mat-tab-group class="enc-mat-tabs" animationDuration="0ms" mat-stretch-tabs="false" mat-align-tabs="start">
     <mat-tab label="Geral">

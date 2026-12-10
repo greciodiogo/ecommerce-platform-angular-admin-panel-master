@@ -1,3 +1,4 @@
+import { ProductApprovalDialogComponent } from './approval/product-approval-dialog.component';
 import { PromotionFormComponent } from './components/promotion-form/promotion-form.component';
 import { NgModule } from '@angular/core';
 import { CommonModule } from '@angular/common';
@@ -100,6 +101,7 @@ import { EditPromotionFormComponent } from './pages/edit-promotion-form/edit-pro
 
 @NgModule({
   declarations: [
+    ProductApprovalDialogComponent,
     CategoriesComponent,
     ProductsComponent,
     CreateFaqFormComponent,

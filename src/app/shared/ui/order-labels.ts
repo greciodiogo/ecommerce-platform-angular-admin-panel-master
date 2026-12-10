@@ -27,6 +27,8 @@ const GENERIC_STATUS: Record<string, { label: string; tone: StatusTone }> = {
   hidden: { label: 'Oculto', tone: 'neutral' },
   active: { label: 'Ativo', tone: 'paid' },
   inactive: { label: 'Inativo', tone: 'neutral' },
+  awaiting_approval: { label: 'Por aprovar', tone: 'pending' },
+  rejected: { label: 'Rejeitado', tone: 'cancelled' },
 };
 
 export function orderStatus(status: string | null | undefined) {
