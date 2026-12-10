@@ -1,129 +1,57 @@
-import { Component, OnDestroy, OnInit } from '@angular/core';
-import { Category } from '../../../core/api';
-import { NestedTreeControl } from '@angular/cdk/tree';
-import { MatTreeNestedDataSource } from '@angular/material/tree';
-import { FormControl, FormGroup, Validators } from '@angular/forms';
+import { Component } from '@angular/core';
 import { Store } from '@ngrx/store';
-import { CategoriesActions, selectCategoriesList } from '../../store';
 import { map } from 'rxjs/operators';
-import { Subscription } from 'rxjs';
+import { Category } from '../../../core/api';
 import { selectUserRole } from 'src/app/core/auth/store';
+import { EncTreeAdd, EncTreeNode } from 'src/app/shared/ui/enc-tree.component';
+import { CategoriesActions, selectCategoriesList } from '../../store';
+
+/** Categorias internas que não se mostram na árvore (têm páginas próprias). */
+const HIDDEN = ['trending', 'promotions'];
 
 @Component({
   selector: 'app-categories-tree',
   templateUrl: './categories-tree.component.html',
   styleUrls: ['./categories-tree.component.scss'],
 })
-export class CategoriesTreeComponent implements OnInit, OnDestroy {
-  categories$ = this.store.select(selectCategoriesList);
+export class CategoriesTreeComponent {
   role$ = this.store.select(selectUserRole);
-  categoriesTree$ = this.categories$.pipe(
-    map((categories) => {
-      const filtered = categories.filter(cat => cat.name !== 'Trending' && cat.name !== 'Promotions');
-      return CategoriesTreeComponent.createTree(filtered);
-    }),
+  tree$ = this.store.select(selectCategoriesList).pipe(
+    map((cats) => CategoriesTreeComponent.toTree((cats || []).filter((c) => !HIDDEN.includes((c.name || '').toLowerCase())))),
   );
-  private subscription!: Subscription;
-
-  tree: Category[] = [];
-  treeControl = new NestedTreeControl<Category, number>(
-    (node) => node.childCategories,
-    { trackBy: (node) => node.id },
-  );
-  dataSource = new MatTreeNestedDataSource<Category>();
-  newNode: { name: string; parentCategory: null | Category } = {
-    name: '',
-    parentCategory: null,
-  };
-
-  // formGroup: FormGroup
-  formGroup = new FormGroup({
-    newName: new FormControl('', {
-      nonNullable: true,
-      validators: [Validators.required],
-    }),
-    newSeoSlug: new FormControl('', {
-      nonNullable: false,
-    }),
-  });
+  loaded$ = this.store.select(selectCategoriesList).pipe(map((c) => !!c?.length));
 
   constructor(private store: Store) {}
 
-  static createTree(categories: Category[]): Category[] {
-    const hashTable = Object.create(null);
-    categories.forEach(
-      (category) =>
-        (hashTable[category.id] = { ...category, childCategories: [] }),
-    );
-    const dataTree: Category[] = [];
-    categories.forEach((category) => {
-      if (category.parentCategory?.id) {
-        hashTable[category.parentCategory.id].childCategories.push(
-          hashTable[category.id],
-        );
-      } else {
-        dataTree.push(hashTable[category.id]);
-      }
+  static toTree(categories: Category[]): EncTreeNode[] {
+    const byId = new Map<number, EncTreeNode>();
+    categories.forEach((c) => byId.set(c.id, { id: c.id, name: c.name, children: [], link: ['/catalog/categories', c.id], meta: c.seo_slug ? '/' + c.seo_slug : undefined }));
+    const roots: EncTreeNode[] = [];
+    categories.forEach((c) => {
+      const node = byId.get(c.id)!;
+      const parent = c.parentCategory?.id ? byId.get(c.parentCategory.id) : undefined;
+      parent ? parent.children.push(node) : roots.push(node);
     });
-    return dataTree;
+    const sort = (l: EncTreeNode[]) => (l.sort((a, b) => a.name.localeCompare(b.name)), l.forEach((n) => sort(n.children)));
+    sort(roots);
+    return roots;
   }
 
-  ngOnInit() {
-    this.subscription = this.categoriesTree$.subscribe((categories) => {
-      this.tree = [...categories, this.newNode as Category];
-      this.newNode.parentCategory = null;
-      this.dataSource.data = this.tree;
-    });
+  /** SEO slug sem espaços nem acentos ("Moda Vestuário" → "moda-vestuario"). */
+  static slug(v: string): string {
+    return (v || '')
+      .toLowerCase()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/(^-|-$)/g, '');
   }
 
-  ngOnDestroy() {
-    this.subscription.unsubscribe();
-  }
-
-  hasChild = (_: number, node: Category) =>
-    !!node.childCategories && node.childCategories.length > 0;
-
-  hasNoContent = (_: number, node: Category) => !node.name;
-
-  addCategory(category?: Category) {
-    if (this.newNode.parentCategory) {
-      this.newNode.parentCategory.childCategories =
-        this.newNode.parentCategory.childCategories.filter(
-          (c) => c !== this.newNode,
-        );
-    }
-    this.newNode.parentCategory = category ?? null;
-    this.tree = this.tree.filter((c) => c !== this.newNode);
-    if (category) {
-      category.childCategories = [
-        ...category.childCategories,
-        this.newNode as Category,
-      ];
-    } else {
-      this.tree = [...this.tree, this.newNode as Category];
-    }
-    this.dataSource.data = [];
-    this.dataSource.data = this.tree;
-    if (category) {
-      this.treeControl.expand(category);
-    }
-    this.formGroup.reset();
-  }
-
-  add() {
-    if (this.formGroup.invalid) {
-      return;
-    }
+  add(e: EncTreeAdd) {
     this.store.dispatch(
       CategoriesActions.addCategory({
-        data: {
-          name: this.formGroup.value.newName,
-          description: '',
-          seo_slug: this.formGroup.value.newSeoSlug || undefined,
-          parentCategoryId: this.newNode.parentCategory?.id,
-        },
+        data: { name: e.name, description: '', seo_slug: CategoriesTreeComponent.slug(e.extra) || undefined, parentCategoryId: e.parentId ?? undefined },
       }),
     );
-    this.formGroup.reset();
   }
 }

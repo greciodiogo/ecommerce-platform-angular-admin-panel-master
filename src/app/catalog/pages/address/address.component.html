@@ -1,23 +1,9 @@
-<mat-card>
-  <mat-card-title-group>
-    <mat-card-title>
-      <a mat-button routerLink="/catalog/addresses">
-        <mat-icon>arrow_back</mat-icon></a
-      >{{ (address$ | async)?.name }}
-    </mat-card-title>
-  </mat-card-title-group>
-  <mat-tab-group dynamicHeight>
-    <mat-tab>
-      <ng-template mat-tab-label>
-        <mat-icon class="mat-tab-icon">info</mat-icon>
-        General
-      </ng-template>
-      <mat-card-content>
-        <app-address-details
-          *ngIf="address$ | async"
-          [address]="(address$ | async) ?? null"
-        ></app-address-details>
-      </mat-card-content>
-    </mat-tab>
-  </mat-tab-group>
-</mat-card> 
+<ng-container *ngIf="address$ | async as a; else loading">
+  <enc-page-header pretitle="Moradas" [title]="a.name" backLink="/catalog/addresses" [subtitle]="(a.parentAddress ? 'Dentro de «' + a.parentAddress.name + '»' : 'Nível de topo') + (a.childAddresses?.length ? ' · ' + a.childAddresses.length + ' moradas dentro' : '')">
+    <span encTitleExtra class="enc-status is-neutral" *ngIf="a.visible === false">Oculta</span>
+  </enc-page-header>
+  <app-address-details [address]="a"></app-address-details>
+</ng-container>
+<ng-template #loading>
+  <enc-empty title="A carregar a morada…"></enc-empty>
+</ng-template>

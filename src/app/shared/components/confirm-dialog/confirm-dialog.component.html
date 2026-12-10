@@ -1,15 +1,10 @@
-<h1 mat-dialog-title>{{ data.title }}</h1>
+<h1 mat-dialog-title>{{ data.title || 'Confirmar' }}</h1>
 <div mat-dialog-content>
   <p>{{ data.message }}</p>
 </div>
-<div mat-dialog-actions>
-  <button mat-button (click)="onNoClick()" color="primary">Cancel</button>
-  <button
-    mat-flat-button
-    [mat-dialog-close]="true"
-    cdkFocusInitial
-    color="primary"
-  >
-    {{ data.confirmButton ?? 'Confirm' }}
+<div mat-dialog-actions align="end">
+  <button type="button" class="enc-btn" (click)="onNoClick()">Cancelar</button>
+  <button type="button" class="enc-btn enc-btn-primary" [mat-dialog-close]="true" cdkFocusInitial>
+    {{ data.confirmButton ?? 'Confirmar' }}
   </button>
 </div>

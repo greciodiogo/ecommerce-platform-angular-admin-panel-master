@@ -10,6 +10,8 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { ReactiveFormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatInputModule } from '@angular/material/input';
+import { MatIconModule } from '@angular/material/icon';
+import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { AuthRoutingModule } from './auth-routing.module';
 import { LoginComponent } from './pages/login/login.component';
 import { AuthRoleDirective } from './directives/auth-role.directive';
@@ -27,6 +29,8 @@ import { SharedModule } from '../../shared/shared.module';
     ReactiveFormsModule,
     MatButtonModule,
     MatInputModule,
+    MatIconModule,
+    MatProgressSpinnerModule,
     AuthRoutingModule,
     SharedModule,
   ],

@@ -1,43 +1,39 @@
-<mat-card>
-  <form (submit)="add()" [formGroup]="addForm">
-    <mat-card-title>Add user</mat-card-title>
-    <mat-card-content>
-      <mat-form-field appearance="outline">
-        <mat-label>Email</mat-label>
-        <input matInput type="email" formControlName="email" required />
-        <mat-error *ngIf="addForm.controls.email.invalid">
-          <ng-container *ngIf="addForm.controls.email.hasError('conflict')">
-            Email is already taken
-          </ng-container>
-          <ng-container *ngIf="!addForm.controls.email.hasError('conflict')">
-            Invalid email
-          </ng-container>
-        </mat-error>
-      </mat-form-field>
-      <mat-form-field appearance="outline">
-        <mat-label>Password</mat-label>
-        <input matInput type="password" formControlName="password" required />
-        <mat-error *ngIf="addForm.controls.password.invalid">
-          Invalid password
-        </mat-error>
-      </mat-form-field>
-      <mat-form-field appearance="outline">
-        <mat-label>First name</mat-label>
-        <input matInput type="text" formControlName="firstName" />
-        <mat-error *ngIf="addForm.controls.firstName.invalid">
-          Invalid first name
-        </mat-error>
-      </mat-form-field>
-      <mat-form-field appearance="outline">
-        <mat-label>Last name</mat-label>
-        <input matInput type="text" formControlName="lastName" />
-        <mat-error *ngIf="addForm.controls.lastName.invalid">
-          Invalid last name
-        </mat-error>
-      </mat-form-field>
-    </mat-card-content>
-    <mat-card-actions align="end">
-      <button mat-flat-button color="primary" type="submit">Add</button>
-    </mat-card-actions>
-  </form>
-</mat-card>
+<form class="enc-card-body" (submit)="add()" [formGroup]="addForm">
+  <div class="enc-form-grid">
+    <div class="enc-field" [class.is-invalid]="invalid('email')">
+      <label for="ua-email">Email<span class="enc-req">*</span></label>
+      <input id="ua-email" type="email" formControlName="email" autocomplete="off" required />
+      <span class="enc-error" *ngIf="addForm.controls.email.hasError('conflict')">Já existe uma conta com este email.</span>
+      <span class="enc-error" *ngIf="invalid('email') && !addForm.controls.email.hasError('conflict')">Email inválido.</span>
+    </div>
+    <div class="enc-field" [class.is-invalid]="invalid('password')">
+      <label for="ua-pass">Password inicial<span class="enc-req">*</span></label>
+      <div class="enc-input-group ua-pass">
+        <input id="ua-pass" [type]="showPassword ? 'text' : 'password'" formControlName="password" autocomplete="new-password" required />
+        <button type="button" class="enc-btn" (click)="showPassword = !showPassword" [attr.aria-label]="showPassword ? 'Esconder password' : 'Mostrar password'">
+          <mat-icon fontSet="material-icons-outlined">{{ showPassword ? 'visibility_off' : 'visibility' }}</mat-icon>
+        </button>
+      </div>
+      <span class="enc-hint" *ngIf="!invalid('password')">Mínimo 8 caracteres. Pede à pessoa para a mudar no primeiro acesso.</span>
+      <span class="enc-error" *ngIf="invalid('password')">Mínimo 8 caracteres.</span>
+    </div>
+    <div class="enc-field">
+      <label for="ua-first">Primeiro nome</label>
+      <input id="ua-first" type="text" formControlName="firstName" />
+    </div>
+    <div class="enc-field">
+      <label for="ua-last">Último nome</label>
+      <input id="ua-last" type="text" formControlName="lastName" />
+    </div>
+    <div class="enc-field">
+      <label for="ua-role">Perfil<span class="enc-req">*</span></label>
+      <select id="ua-role" formControlName="role">
+        <option value="manager">Manager: gestão, encomendas e relatórios</option>
+        <option value="admin">Admin: acesso total</option>
+      </select>
+    </div>
+  </div>
+  <div class="enc-form-actions ua-actions">
+    <button type="submit" class="enc-btn enc-btn-primary">Criar utilizador</button>
+  </div>
+</form>

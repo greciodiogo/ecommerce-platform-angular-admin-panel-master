@@ -1,70 +1,169 @@
-<div class="analytics-dashboard">
-  <!-- Page Header -->
-  <div class="dashboard-header">
-    <h1>
-      <mat-icon>analytics</mat-icon>
-      App Analytics
-    </h1>
-    <div class="dashboard-actions">
-      <!-- Data Source Badge -->
-      <mat-chip *ngIf="analyticsData" [style.background-color]="getDataSourceColor()">
-        {{ getDataSourceLabel() }}
-      </mat-chip>
-
-      <!-- Period Selector -->
-      <mat-button-toggle-group [value]="selectedPeriod" (change)="onPeriodChange($event.value)">
-        <mat-button-toggle *ngFor="let period of periods" [value]="period.value">
-          {{ period.label }}
-        </mat-button-toggle>
-      </mat-button-toggle-group>
-
-      <!-- Refresh Button -->
-      <button mat-raised-button color="primary" (click)="refreshData()" [disabled]="loading">
-        <mat-icon [class.spinning]="loading">refresh</mat-icon>
-        Refresh
-      </button>
-    </div>
+<enc-page-header pretitle="Apps" title="App Analytics" subtitle="Google Play e App Store. As lojas publicam os dados com 1 a 2 dias de atraso.">
+  <div class="enc-tabs" role="group" aria-label="Período">
+    <button type="button" *ngFor="let p of periods" [class.is-on]="days === p.days" (click)="setDays(p.days)">{{ p.label }}</button>
   </div>
+  <button type="button" class="enc-btn" (click)="sync()" [disabled]="!deployed || !anyConnected || syncing" [title]="deployed ? 'Ir buscar os dados às lojas agora' : 'Disponível quando o servidor estiver ligado às lojas'">
+    <mat-icon fontSet="material-icons-outlined" [class.aa-spin]="syncing">sync</mat-icon>{{ syncing ? 'A sincronizar…' : 'Sincronizar' }}
+  </button>
+</enc-page-header>
 
-  <!-- Loading State -->
-  <div *ngIf="loading && !analyticsData" class="loading-container">
-    <mat-spinner></mat-spinner>
-    <p>Loading analytics data...</p>
-  </div>
+<mat-progress-bar *ngIf="loading" mode="indeterminate"></mat-progress-bar>
+<div class="aa-error" *ngIf="error" role="alert">{{ error }} <button type="button" class="enc-link-btn" (click)="load()">Tentar de novo</button></div>
 
-  <!-- Error State -->
-  <mat-card *ngIf="error" class="error-card">
-    <mat-card-content>
-      <div class="error-content">
-        <mat-icon color="warn">error</mat-icon>
-        <span>{{ error }}</span>
-        <button mat-icon-button (click)="error = null">
-          <mat-icon>close</mat-icon>
-        </button>
+<ng-container *ngIf="!loading && !error">
+  <!-- Ligação às lojas -->
+  <div class="aa-stores">
+    <section class="enc-card aa-store" *ngFor="let m of [data.android, data.ios]">
+      <div class="aa-store-head">
+        <span class="aa-store-logo" [class.is-android]="m.status.platform === 'android'" aria-hidden="true">
+          <mat-icon fontSet="material-icons-outlined">{{ m.status.platform === 'android' ? 'android' : 'phone_iphone' }}</mat-icon>
+        </span>
+        <div class="aa-store-title">
+          <strong>{{ m.status.platform === 'android' ? 'Google Play' : 'App Store' }}</strong>
+          <span class="enc-cell-sub" *ngIf="m.status.connected">Sincronizado {{ ago(m.status.lastSyncAt) }}</span>
+          <span class="enc-cell-sub" *ngIf="!m.status.connected">Não ligado</span>
+        </div>
+        <span class="enc-status" [ngClass]="!m.status.connected ? 'is-neutral' : isWarning(m) ? 'is-warning' : m.status.lastError ? 'is-danger' : 'is-success'">
+          {{ !m.status.connected ? 'Por configurar' : isWarning(m) ? 'Parcial' : m.status.lastError ? 'Erro' : 'Ligado' }}
+        </span>
       </div>
-    </mat-card-content>
-  </mat-card>
 
-  <!-- Analytics Content -->
-  <div *ngIf="analyticsData && !loading">
-    <!-- Last Updated -->
-    <mat-card class="info-card">
-      <mat-card-content>
-        <mat-icon>info</mat-icon>
-        Last updated: {{ analyticsData.lastUpdated | date: 'medium' }}
-      </mat-card-content>
-    </mat-card>
+      <div class="aa-store-body" *ngIf="m.status.connected && (m.status.liveVersion || m.status.releaseState)">
+        <div><span class="enc-cell-sub">Versão na loja</span><strong>{{ m.status.liveVersion || '—' }}</strong></div>
+        <div><span class="enc-cell-sub">Estado</span><strong>{{ m.status.releaseState || '—' }}</strong></div>
+      </div>
+      <p class="aa-store-err" *ngIf="m.status.lastError" [class.is-warn]="isWarning(m)" [attr.role]="isWarning(m) ? 'status' : 'alert'">{{ errorText(m) }}</p>
 
-    <!-- Overview Cards -->
-    <app-overview-cards [metrics]="analyticsData.overview"></app-overview-cards>
-
-    <!-- Downloads Charts -->
-    <app-downloads-chart [downloads]="analyticsData.downloads"></app-downloads-chart>
-
-    <!-- Ratings and Reviews -->
-    <app-ratings-chart [ratings]="analyticsData.ratings"></app-ratings-chart>
-
-    <!-- Version Distribution -->
-    <app-version-distribution [versions]="analyticsData.versions"></app-version-distribution>
+      <div class="aa-store-missing" *ngIf="!m.status.connected">
+        <span>Falta:</span>
+        <ul>
+          <li *ngFor="let x of m.status.missing"><mat-icon fontSet="material-icons-outlined" aria-hidden="true">radio_button_unchecked</mat-icon>{{ x }}</li>
+        </ul>
+      </div>
+    </section>
   </div>
-</div>
+
+  <!-- Nada ligado ainda -->
+  <section class="enc-card aa-empty" *ngIf="!anyConnected">
+    <mat-icon fontSet="material-icons-outlined" aria-hidden="true">insights</mat-icon>
+    <h3>Ainda sem dados das lojas</h3>
+    <p>
+      Quando a Play Console e o App Store Connect estiverem ligados, esta página mostra instalações, desinstalações, dispositivos ativos, crashes, versões, países e as avaliações, com resposta
+      direta daqui.
+    </p>
+    <p class="enc-cell-sub">Os números antigos desta página eram gerados de forma aleatória pelo servidor e foram removidos.</p>
+  </section>
+
+  <ng-container *ngIf="anyConnected">
+    <!-- KPIs -->
+    <div class="aa-kpis">
+      <div class="enc-card aa-kpi" *ngFor="let k of kpis; trackBy: trackKpi">
+        <span class="aa-kpi-label">{{ k.label }}</span>
+        <strong class="aa-kpi-value">{{ k.value }}</strong>
+        <span class="aa-health" *ngIf="k.state" [ngClass]="'is-' + k.state">
+          <mat-icon aria-hidden="true">{{ k.state === 'ok' ? 'check_circle' : k.state === 'warn' ? 'error' : 'cancel' }}</mat-icon>{{ k.stateLabel }}
+        </span>
+        <span class="aa-delta" *ngIf="k.delta !== null && k.delta !== undefined" [class.is-good]="k.inverse ? k.delta < 0 : k.delta > 0" [class.is-bad]="k.inverse ? k.delta > 0 : k.delta < 0">
+          <mat-icon aria-hidden="true">{{ k.delta > 0 ? 'arrow_upward' : k.delta < 0 ? 'arrow_downward' : 'remove' }}</mat-icon>{{ k.delta | percent: '1.0-0' }} <span>vs anterior</span>
+        </span>
+        <span class="aa-kpi-sub" *ngIf="k.sub">{{ k.sub }}</span>
+      </div>
+    </div>
+
+    <!-- Instalações -->
+    <div class="aa-grid2">
+      <section class="enc-card">
+        <div class="enc-card-head"><h3>Instalações por dia · Google Play</h3></div>
+        <div class="enc-card-body">
+          <rep-trend *ngIf="data.android.status.connected; else offA" [labels]="trendA.labels" [values]="trendA.values" name="Instalações Android"></rep-trend>
+          <ng-template #offA><p class="aa-off">Google Play não ligado.</p></ng-template>
+        </div>
+      </section>
+      <section class="enc-card">
+        <div class="enc-card-head"><h3>Downloads por dia · App Store</h3></div>
+        <div class="enc-card-body">
+          <rep-trend *ngIf="data.ios.status.connected; else offI" [labels]="trendI.labels" [values]="trendI.values" name="Downloads iOS"></rep-trend>
+          <ng-template #offI><p class="aa-off">App Store não ligada.</p></ng-template>
+        </div>
+      </section>
+    </div>
+
+    <!-- Saúde Android -->
+    <section class="enc-card aa-block" *ngIf="data.android.status.connected && crashTrend.values.length">
+      <div class="enc-card-head">
+        <h3>Taxa de crashes por dia · Android</h3>
+        <span class="enc-cell-sub">Acima de {{ crashLimit | percent: '1.2-2' }} a Google reduz a visibilidade da app na loja.</span>
+      </div>
+      <div class="enc-card-body"><rep-trend [labels]="crashTrend.labels" [values]="crashTrend.values" name="Crashes" [pct]="true" type="area"></rep-trend></div>
+    </section>
+
+    <!-- Repartições -->
+    <div class="aa-split-head">
+      <h3>Detalhe por loja</h3>
+      <div class="enc-tabs" role="group" aria-label="Loja">
+        <button type="button" [class.is-on]="breakdown === 'android'" (click)="setBreakdown('android')" [disabled]="!data.android.status.connected">Google Play</button>
+        <button type="button" [class.is-on]="breakdown === 'ios'" (click)="setBreakdown('ios')" [disabled]="!data.ios.status.connected">App Store</button>
+      </div>
+    </div>
+    <div class="aa-grid3">
+      <section class="enc-card"><div class="enc-card-head"><h3>Países</h3><span class="enc-cell-sub">instalações</span></div><div class="enc-card-body"><rep-bars [rows]="countries" caption="Instalações por país"></rep-bars></div></section>
+      <section class="enc-card"><div class="enc-card-head"><h3>Versões em uso</h3><span class="enc-cell-sub">dispositivos</span></div><div class="enc-card-body"><rep-bars [rows]="versions" caption="Dispositivos por versão"></rep-bars></div></section>
+      <section class="enc-card"><div class="enc-card-head"><h3>Avaliações</h3><span class="enc-cell-sub">por estrelas</span></div><div class="enc-card-body"><rep-bars [rows]="ratingRows" caption="Avaliações por estrelas"></rep-bars></div></section>
+    </div>
+
+    <!-- Avaliações -->
+    <section class="enc-card">
+      <div class="enc-list-toolbar">
+        <div class="enc-tabs" role="group" aria-label="Estado da resposta">
+          <button type="button" [class.is-on]="revUnanswered" (click)="setRevUnanswered(true)">Por responder</button>
+          <button type="button" [class.is-on]="!revUnanswered" (click)="setRevUnanswered(false)">Todas</button>
+        </div>
+        <div class="enc-tabs" role="group" aria-label="Loja">
+          <button type="button" [class.is-on]="revPlatform === ''" (click)="setRevPlatform('')">Ambas</button>
+          <button type="button" [class.is-on]="revPlatform === 'android'" (click)="setRevPlatform('android')">Google Play</button>
+          <button type="button" [class.is-on]="revPlatform === 'ios'" (click)="setRevPlatform('ios')">App Store</button>
+        </div>
+        <div class="aa-starfilter" role="group" aria-label="Estrelas">
+          <button type="button" *ngFor="let n of [1, 2, 3, 4, 5]" [class.is-on]="revRating === n" (click)="setRevRating(n)" [attr.aria-pressed]="revRating === n">{{ n }}★</button>
+        </div>
+      </div>
+      <mat-progress-bar *ngIf="reviewsLoading" mode="indeterminate"></mat-progress-bar>
+
+      <article class="aa-review" *ngFor="let r of reviews; trackBy: trackReview">
+        <header>
+          <span class="aa-stars" [attr.aria-label]="r.rating + ' estrelas'">{{ stars(r.rating) }}</span>
+          <strong>{{ r.title || r.author }}</strong>
+          <span class="enc-cell-sub">
+            {{ r.title ? r.author + ' · ' : '' }}{{ r.platform === 'android' ? 'Google Play' : 'App Store' }} · {{ r.date | date: 'dd/MM/yy' }}<ng-container *ngIf="r.appVersion"> · v{{ r.appVersion }}</ng-container><ng-container *ngIf="r.device"> · {{ r.device }}</ng-container>
+          </span>
+        </header>
+        <p class="aa-review-text">{{ r.text }}</p>
+
+        <div class="aa-reply" *ngIf="r.reply">
+          <span class="enc-cell-sub">Resposta · {{ r.reply.date | date: 'dd/MM/yy' }}</span>
+          <p>{{ r.reply.text }}</p>
+        </div>
+
+        <ng-container *ngIf="!r.reply">
+          <button type="button" class="enc-btn enc-btn-sm" *ngIf="replying[r.id] === undefined" (click)="startReply(r)">
+            <mat-icon fontSet="material-icons-outlined">reply</mat-icon>Responder
+          </button>
+          <div class="aa-reply-form" *ngIf="replying[r.id] !== undefined">
+            <textarea class="enc-input" rows="3" [(ngModel)]="replying[r.id]" [attr.maxlength]="replyLimit(r)" [attr.aria-label]="'Resposta a ' + r.author" placeholder="Resposta pública, visível na loja"></textarea>
+            <div class="aa-reply-actions">
+              <span class="enc-cell-sub">{{ (replying[r.id] || '').length }}/{{ replyLimit(r) }}</span>
+              <span class="aa-reply-err" *ngIf="replyError[r.id]" role="alert">{{ replyError[r.id] }}</span>
+              <span class="aa-spacer"></span>
+              <button type="button" class="enc-btn enc-btn-sm" (click)="cancelReply(r)">Cancelar</button>
+              <button type="button" class="enc-btn enc-btn-sm enc-btn-primary" (click)="sendReply(r)" [disabled]="sending[r.id] || !(replying[r.id] || '').trim()">
+                {{ sending[r.id] ? 'A enviar…' : 'Publicar resposta' }}
+              </button>
+            </div>
+          </div>
+        </ng-container>
+      </article>
+
+      <enc-empty *ngIf="!reviewsLoading && !reviews.length" [title]="revUnanswered ? 'Nada por responder' : 'Sem avaliações'" text="As avaliações novas aparecem aqui depois da sincronização diária."></enc-empty>
+    </section>
+  </ng-container>
+</ng-container>

@@ -1,70 +1,99 @@
-<mat-card>
-  <mat-card-header>
-    <mat-card-title>Configurações de Entrega</mat-card-title>
-    <mat-card-subtitle>Gerencie as configurações globais do sistema de entrega</mat-card-subtitle>
-  </mat-card-header>
+<enc-page-header pretitle="Configuração" title="Entregas" subtitle="Como se calcula a taxa de entrega quando o cliente marca o local no mapa (app), e os valores usados."></enc-page-header>
 
-  <mat-card-content>
-    <div *ngIf="loading" class="loading-container">
-      <mat-spinner diameter="50"></mat-spinner>
-    </div>
+<mat-progress-bar *ngIf="loading" mode="indeterminate"></mat-progress-bar>
 
-    <table mat-table [dataSource]="settings" *ngIf="!loading" class="settings-table">
-      <!-- Coluna: Configuração -->
-      <ng-container matColumnDef="key">
-        <th mat-header-cell *matHeaderCellDef>Configuração</th>
-        <td mat-cell *matCellDef="let setting">
-          <strong>{{ getKeyLabel(setting.key) }}</strong>
-        </td>
-      </ng-container>
+<div class="ds" *ngIf="!loading">
+  <div class="ds-main">
+    <section class="enc-card">
+      <div class="enc-card-head"><h3>Como a taxa é calculada</h3></div>
+      <div class="enc-card-body">
+        <ol class="ds-rule">
+          <li><strong>O cliente marca o local no mapa.</strong> O sistema procura as zonas de entrega com GPS ({{ zones.length }} zonas).</li>
+          <li><strong>Se o local está dentro do raio de uma zona</strong> → paga o preço dessa zona (a mais próxima).</li>
+          <li><strong>Se está fora de todas</strong> → paga a zona mais próxima + <b>{{ cfg.extraKmFee | number }} Kz</b> por cada km além do raio.</li>
+          <li><strong>Se não houver zonas</strong> → paga a taxa padrão de <b>{{ cfg.defaultFee | number }} Kz</b>.</li>
+        </ol>
+      </div>
+    </section>
 
-      <!-- Coluna: Valor Atual -->
-      <ng-container matColumnDef="value">
-        <th mat-header-cell *matHeaderCellDef>Valor Atual</th>
-        <td mat-cell *matCellDef="let setting">
-          <span class="value-display">{{ getDisplayValue(setting) }}</span>
-          <span class="value-unit" *ngIf="setting.key === 'delivery.default_fee'">Kz</span>
-          <span class="value-unit" *ngIf="setting.key === 'delivery.extra_km_fee'">Kz/km</span>
-          <span class="value-unit" *ngIf="setting.key === 'delivery.default_radius_km'">km</span>
-          <span class="value-unit" *ngIf="setting.key === 'delivery.min_order_for_free_delivery'">Kz</span>
-        </td>
-      </ng-container>
+    <section class="enc-card">
+      <div class="enc-card-head"><h3>Definições</h3></div>
+      <div class="enc-card-body enc-form-grid">
+        <div class="enc-field" *ngFor="let f of fields" [class.is-invalid]="invalid(f.key)">
+          <label [for]="'ds-' + f.key">{{ f.label }}</label>
+          <div class="enc-input-group">
+            <input [id]="'ds-' + f.key" type="number" [step]="f.step" [(ngModel)]="values[f.key]" class="ds-num" (ngModelChange)="simulate()" />
+            <span class="enc-addon ds-unit">{{ f.unit }}</span>
+          </div>
+          <span class="enc-error" *ngIf="invalid(f.key)">Valor inválido.</span>
+          <span class="enc-hint" *ngIf="!invalid(f.key)">{{ f.hint }}</span>
+        </div>
+        <div class="enc-field is-full">
+          <a class="enc-link-btn" [href]="mapLink(values['delivery.base_location_lat'], values['delivery.base_location_lng'])" target="_blank" rel="noopener">Ver a base no Google Maps</a>
+        </div>
+        <div class="enc-field is-full ds-free">
+          <span class="enc-field-label">Entrega grátis a partir de</span>
+          <div class="ds-free-row">
+            <span class="enc-status is-cancelled">Desativado</span>
+            <span>{{ freeDelivery | number }} Kz</span>
+          </div>
+          <span class="enc-hint">Este valor está guardado, mas <b>nenhuma app nem o website o aplicam</b> hoje. Fica desativado aqui até a regra ser implementada.</span>
+        </div>
+      </div>
+      <div class="enc-card-body ds-actions">
+        <button type="button" class="enc-btn" (click)="discard()" [disabled]="!dirty">Descartar</button>
+        <button type="button" class="enc-btn enc-btn-primary" (click)="save()" [disabled]="!dirty || hasInvalid || saving">{{ saving ? 'A guardar…' : 'Guardar' }}</button>
+      </div>
+    </section>
+  </div>
 
-      <!-- Coluna: Tipo -->
-      <ng-container matColumnDef="type">
-        <th mat-header-cell *matHeaderCellDef>Tipo</th>
-        <td mat-cell *matCellDef="let setting">
-          <mat-chip [color]="setting.type === 'number' ? 'primary' : 'accent'" selected>
-            {{ setting.type }}
-          </mat-chip>
-        </td>
-      </ng-container>
+  <div class="ds-side">
+    <section class="enc-card">
+      <div class="enc-card-head"><h3>Simulador</h3></div>
+      <div class="enc-card-body ds-sim">
+        <p class="enc-cell-sub">Usa a mesma regra da app, com os valores deste ecrã (mesmo antes de guardar).</p>
+        <div class="enc-field">
+          <label for="ds-zone">Partir de uma zona</label>
+          <select id="ds-zone" [(ngModel)]="simZoneId" (change)="pickZone()">
+            <option [ngValue]="null">Escolhe…</option>
+            <option *ngFor="let z of zones" [ngValue]="z.id">{{ z.name }} ({{ z.price | number }} Kz)</option>
+          </select>
+        </div>
+        <div class="ds-coords">
+          <div class="enc-field">
+            <label for="ds-lat">Latitude</label>
+            <input id="ds-lat" type="number" step="0.0001" [(ngModel)]="simLat" (ngModelChange)="simulate()" />
+          </div>
+          <div class="enc-field">
+            <label for="ds-lng">Longitude</label>
+            <input id="ds-lng" type="number" step="0.0001" [(ngModel)]="simLng" (ngModelChange)="simulate()" />
+          </div>
+        </div>
+        <button type="button" class="enc-link-btn" (click)="useBase()">Usar a localização base</button>
 
-      <!-- Coluna: Descrição -->
-      <ng-container matColumnDef="description">
-        <th mat-header-cell *matHeaderCellDef>Descrição</th>
-        <td mat-cell *matCellDef="let setting">
-          <small class="description-text">{{ setting.description }}</small>
-        </td>
-      </ng-container>
+        <div class="ds-result" *ngIf="sim">
+          <span class="enc-label">Taxa calculada</span>
+          <strong>{{ sim.fee | number }} Kz</strong>
+          <span *ngIf="sim.method === 'zone_match'">Dentro da zona «{{ sim.zone?.name }}» ({{ sim.distanceKm | number: '1.1-2' }} km do centro).</span>
+          <span *ngIf="sim.method === 'distance_based'">Fora das zonas. Mais próxima: «{{ sim.zone?.name }}» a {{ sim.distanceKm | number: '1.1-1' }} km → {{ sim.zone?.price | number }} Kz + {{ sim.extraKm | number: '1.1-1' }} km × {{ cfg.extraKmFee | number }} Kz.</span>
+          <span *ngIf="sim.method === 'default'">Sem zonas com GPS: taxa padrão.</span>
+          <span class="ds-warn" *ngIf="sim.method === 'distance_based'">⚠️ Hoje a encomenda grava só {{ sim.zone?.price | number }} Kz (o extra por km não é cobrado).</span>
+        </div>
+      </div>
+    </section>
 
-      <!-- Coluna: Ações -->
-      <ng-container matColumnDef="actions">
-        <th mat-header-cell *matHeaderCellDef>Ações</th>
-        <td mat-cell *matCellDef="let setting">
-          <button mat-icon-button color="primary" (click)="editSetting(setting)" matTooltip="Editar">
-            <mat-icon>edit</mat-icon>
-          </button>
-        </td>
-      </ng-container>
-
-      <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
-      <tr mat-row *matRowDef="let row; columns: displayedColumns;"></tr>
-    </table>
-
-    <div *ngIf="!loading && settings.length === 0" class="no-data">
-      <mat-icon>settings</mat-icon>
-      <p>Nenhuma configuração encontrada</p>
-    </div>
-  </mat-card-content>
-</mat-card>
+    <section class="enc-card">
+      <div class="enc-card-head">
+        <h3>Verificação dos dados</h3>
+        <span class="enc-status" [class.is-paid]="!issues.length" [class.is-cancelled]="issues.length">{{ issues.length ? issues.length + ' alertas' : 'Tudo certo' }}</span>
+      </div>
+      <div class="enc-card-body">
+        <ul class="ds-issues" *ngIf="issues.length; else ok">
+          <li *ngFor="let i of issues" [class.is-error]="i.level === 'error'">{{ i.text }}</li>
+        </ul>
+        <ng-template #ok><p class="enc-cell-sub">As zonas têm GPS, raio e preço válidos.</p></ng-template>
+        <a class="enc-link-btn" routerLink="/settings/delivery-zones">Corrigir em Zonas de entrega</a>
+      </div>
+    </section>
+  </div>
+</div>

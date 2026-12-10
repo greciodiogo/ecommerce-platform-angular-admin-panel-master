@@ -12,6 +12,8 @@ import { MatCardModule } from '@angular/material/card';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { CustomerDetailComponent } from './components/customer-detail/customer-detail.component';
+import { CustomerProfileComponent } from './pages/customer-profile/customer-profile.component';
+import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { ReactiveFormsModule } from '@angular/forms';
@@ -27,10 +29,12 @@ import { UsersEffects } from '../users/store/effects';
     CustomersComponent,
     CustomersListComponent,
     CustomerDetailComponent,
+    CustomerProfileComponent,
   ],
   imports: [
     CommonModule,
     CustomersRoutingModule,
+    MatProgressBarModule,
     MatTableModule,
     StoreModule.forFeature(fromUsers.usersFeatureKey, fromUsers.reducers),
     EffectsModule.forFeature([UsersEffects]),

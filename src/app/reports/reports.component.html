@@ -1,0 +1,177 @@
+<enc-page-header pretitle="Relatórios" [title]="tabLabel" [subtitle]="periodLabel ? periodLabel + (preset !== 'all' ? ' · comparado com o período anterior' : '') : 'A carregar…'">
+  <button type="button" class="enc-btn" (click)="load(true)" [disabled]="loading" title="Voltar a carregar os dados">
+    <mat-icon fontSet="material-icons-outlined">refresh</mat-icon>Atualizar
+  </button>
+  <button type="button" class="enc-btn enc-btn-primary" (click)="exportXlsx()" [disabled]="loading || exporting || !data">
+    <mat-icon fontSet="material-icons-outlined">download</mat-icon>{{ exporting ? 'A exportar…' : 'Exportar Excel' }}
+  </button>
+</enc-page-header>
+
+<nav class="rp-tabs" aria-label="Relatórios">
+  <button type="button" *ngFor="let t of tabs" [class.is-on]="tab === t.key" (click)="setTab(t.key)" [attr.aria-current]="tab === t.key ? 'page' : null">
+    <mat-icon fontSet="material-icons-outlined" aria-hidden="true">{{ t.icon }}</mat-icon>{{ t.label }}
+  </button>
+</nav>
+
+<div class="rp-filters">
+  <div class="enc-tabs" role="group" aria-label="Período">
+    <button type="button" *ngFor="let p of presets" [class.is-on]="preset === p.key" (click)="setPreset(p.key)">{{ p.label }}</button>
+    <button type="button" [class.is-on]="preset === 'custom'" (click)="setPreset('custom')">Personalizado</button>
+  </div>
+  <div class="rp-custom" *ngIf="preset === 'custom'">
+    <label>De <input type="date" class="enc-input" [(ngModel)]="customStart" (change)="setCustom()" /></label>
+    <label>até <input type="date" class="enc-input" [(ngModel)]="customEnd" (change)="setCustom()" /></label>
+  </div>
+</div>
+
+<mat-progress-bar *ngIf="loading" mode="indeterminate"></mat-progress-bar>
+<div class="rp-error" *ngIf="error" role="alert">{{ error }} <button type="button" class="enc-link-btn" (click)="load(true)">Tentar de novo</button></div>
+
+<ng-container *ngIf="!loading && data">
+  <!-- KPIs -->
+  <div class="rp-kpis">
+    <div class="enc-card rp-kpi" *ngFor="let k of kpis; trackBy: trackKpi">
+      <span class="rp-kpi-label">{{ k.label }}</span>
+      <strong class="rp-kpi-value">
+        <ng-container *ngIf="k.money">{{ k.value | formatCurrency }}</ng-container>
+        <ng-container *ngIf="k.pct">{{ k.value | percent: '1.0-1' }}</ng-container>
+        <ng-container *ngIf="!k.money && !k.pct && k.label !== 'Tempo até cancelar'">{{ k.value | number: '1.0-0' }}</ng-container>
+        <ng-container *ngIf="k.label === 'Tempo até cancelar'">{{ k.value ? hoursLabel(k.value) : '—' }}</ng-container>
+      </strong>
+      <span class="rp-delta" *ngIf="k.delta !== null && k.delta !== undefined" [class.is-good]="k.inverse ? k.delta < 0 : k.delta > 0" [class.is-bad]="k.inverse ? k.delta > 0 : k.delta < 0">
+        <mat-icon aria-hidden="true">{{ k.delta > 0 ? 'arrow_upward' : k.delta < 0 ? 'arrow_downward' : 'remove' }}</mat-icon>
+        {{ k.delta | percent: '1.0-0' }} <span>vs anterior</span>
+      </span>
+      <span class="rp-kpi-hint" *ngIf="k.hint">{{ k.hint }}</span>
+    </div>
+  </div>
+
+  <div class="rp-notes" *ngIf="notes.length">
+    <p *ngFor="let n of notes"><mat-icon fontSet="material-icons-outlined" aria-hidden="true">info</mat-icon>{{ n }}</p>
+  </div>
+
+  <!-- VENDAS -->
+  <ng-container *ngIf="tab === 'sales'">
+    <section class="enc-card rp-chart">
+      <div class="enc-card-head"><h3>Receita {{ bucketLabel }}</h3></div>
+      <div class="enc-card-body"><rep-trend [labels]="trend.labels" [values]="trend.values" name="Receita" [money]="true"></rep-trend></div>
+    </section>
+    <div class="rp-grid3">
+      <section class="enc-card"><div class="enc-card-head"><h3>Por canal</h3></div><div class="enc-card-body"><rep-bars [rows]="rowsA" [money]="true" [sub]="subCount" caption="Receita por canal"></rep-bars></div></section>
+      <section class="enc-card"><div class="enc-card-head"><h3>Por forma de pagamento</h3></div><div class="enc-card-body"><rep-bars [rows]="rowsB" [money]="true" [sub]="subCount" caption="Receita por pagamento"></rep-bars></div></section>
+      <section class="enc-card"><div class="enc-card-head"><h3>Produtos vs entregas</h3></div><div class="enc-card-body"><rep-bars [rows]="rowsC" [money]="true" caption="Composição da receita"></rep-bars></div></section>
+    </div>
+  </ng-container>
+
+  <!-- CANCELAMENTOS -->
+  <ng-container *ngIf="tab === 'cancel'">
+    <div class="rp-grid2">
+      <section class="enc-card rp-chart">
+        <div class="enc-card-head"><h3>Taxa de cancelamento {{ bucketLabel }}</h3></div>
+        <div class="enc-card-body"><rep-trend [labels]="trend.labels" [values]="trend.values" name="Taxa" [pct]="true" type="area"></rep-trend></div>
+      </section>
+      <section class="enc-card rp-chart">
+        <div class="enc-card-head"><h3>Encomendas canceladas {{ bucketLabel }}</h3></div>
+        <div class="enc-card-body"><rep-trend [labels]="trend2.labels" [values]="trend2.values" name="Canceladas"></rep-trend></div>
+      </section>
+    </div>
+    <div class="rp-grid3">
+      <section class="enc-card"><div class="enc-card-head"><h3>Por canal</h3></div><div class="enc-card-body"><rep-bars [rows]="rowsA" [pct]="true" [sub]="subRate" caption="Taxa por canal"></rep-bars></div></section>
+      <section class="enc-card"><div class="enc-card-head"><h3>Por forma de pagamento</h3></div><div class="enc-card-body"><rep-bars [rows]="rowsB" [pct]="true" [sub]="subRate" caption="Taxa por pagamento"></rep-bars></div></section>
+      <section class="enc-card"><div class="enc-card-head"><h3>Por cidade</h3></div><div class="enc-card-body"><rep-bars [rows]="rowsC" [pct]="true" [sub]="subRate" caption="Taxa por cidade"></rep-bars></div></section>
+    </div>
+    <section class="enc-card">
+      <div class="enc-card-head"><h3>Últimas canceladas</h3></div>
+      <div class="enc-table-wrap">
+        <table class="rp-table">
+          <thead><tr><th>Encomenda</th><th>Data</th><th>Cliente</th><th>Canal</th><th>Pagamento</th><th>Cidade</th><th class="num">Total</th></tr></thead>
+          <tbody>
+            <tr *ngFor="let r of table">
+              <td><a [routerLink]="['/sales/orders', r.id]">{{ r.number }}</a></td>
+              <td>{{ r.created | date: 'dd/MM/yy HH:mm' }}</td>
+              <td>{{ r.name }}</td>
+              <td>{{ r.channel }}</td>
+              <td>{{ r.payment }}</td>
+              <td>{{ r.city }}</td>
+              <td class="num">{{ r.total | formatCurrency }}</td>
+            </tr>
+          </tbody>
+        </table>
+        <enc-empty *ngIf="!table.length" title="Nenhuma cancelada" text="Não houve cancelamentos neste período."></enc-empty>
+      </div>
+    </section>
+  </ng-container>
+
+  <!-- PRODUTOS E LOJAS -->
+  <ng-container *ngIf="tab === 'products'">
+    <div class="rp-grid3">
+      <section class="enc-card"><div class="enc-card-head"><h3>Mais vendidos</h3><span class="enc-cell-sub">unidades</span></div><div class="enc-card-body"><rep-bars [rows]="rowsA" [limit]="10" caption="Mais vendidos por unidades"></rep-bars></div></section>
+      <section class="enc-card"><div class="enc-card-head"><h3>Mais receita</h3></div><div class="enc-card-body"><rep-bars [rows]="rowsB" [money]="true" [limit]="10" [sub]="subUnits" caption="Produtos por receita"></rep-bars></div></section>
+      <section class="enc-card"><div class="enc-card-head"><h3>A pagar às lojas</h3></div><div class="enc-card-body"><rep-bars [rows]="rowsC" [money]="true" [limit]="10" [sub]="subShop" caption="Valor a pagar por loja"></rep-bars></div></section>
+    </div>
+    <section class="enc-card">
+      <div class="enc-card-head"><h3>Produtos visíveis que nunca venderam</h3><span class="enc-cell-sub">{{ extraList.length }} · os mais antigos primeiro</span></div>
+      <div class="enc-table-wrap">
+        <table class="rp-table">
+          <thead><tr><th>Produto</th><th>Loja</th><th class="num">Preço</th><th class="num">Stock</th><th>Criado</th></tr></thead>
+          <tbody>
+            <tr *ngFor="let p of extraList | slice: 0:15">
+              <td><a [routerLink]="['/catalog/products', p.id]">{{ p.name }}</a></td>
+              <td>{{ p.shop }}</td>
+              <td class="num">{{ p.price | formatCurrency }}</td>
+              <td class="num">{{ p.stock }}</td>
+              <td>{{ p.created | date: 'dd/MM/yy' }}</td>
+            </tr>
+          </tbody>
+        </table>
+        <p class="rp-more" *ngIf="extraList.length > 15">Mostrar os {{ extraList.length }}: exporta para Excel.</p>
+      </div>
+    </section>
+  </ng-container>
+
+  <!-- CLIENTES -->
+  <ng-container *ngIf="tab === 'customers'">
+    <div class="rp-grid2">
+      <section class="enc-card rp-chart">
+        <div class="enc-card-head"><h3>Novos registos {{ bucketLabel }}</h3></div>
+        <div class="enc-card-body"><rep-trend [labels]="trend.labels" [values]="trend.values" name="Registos"></rep-trend></div>
+      </section>
+      <section class="enc-card"><div class="enc-card-head"><h3>Melhores clientes</h3><span class="enc-cell-sub">gasto no período</span></div><div class="enc-card-body"><rep-bars [rows]="rowsA" [money]="true" [limit]="10" [sub]="subCount" caption="Melhores clientes"></rep-bars></div></section>
+    </div>
+    <section class="enc-card">
+      <div class="enc-card-head"><h3>Registados que nunca compraram</h3><span class="enc-cell-sub">{{ extraList.length }} · bom público para uma campanha</span></div>
+      <div class="enc-table-wrap">
+        <table class="rp-table">
+          <thead><tr><th>Nome</th><th>Email</th><th>Telefone</th><th>Registo</th></tr></thead>
+          <tbody>
+            <tr *ngFor="let c of extraList | slice: 0:15">
+              <td><a [routerLink]="['/customers', c.id]">{{ c.name }}</a></td>
+              <td>{{ c.email }}</td>
+              <td>{{ c.phone || '—' }}</td>
+              <td>{{ c.registered | date: 'dd/MM/yy' }}</td>
+            </tr>
+          </tbody>
+        </table>
+        <p class="rp-more" *ngIf="extraList.length > 15">Lista completa ({{ extraList.length }}) no Excel.</p>
+      </div>
+    </section>
+  </ng-container>
+
+  <!-- ENTREGAS -->
+  <ng-container *ngIf="tab === 'delivery'">
+    <section class="enc-card rp-chart">
+      <div class="enc-card-head"><h3>Entregas {{ bucketLabel }}</h3></div>
+      <div class="enc-card-body"><rep-trend [labels]="trend.labels" [values]="trend.values" name="Entregas"></rep-trend></div>
+    </section>
+    <div class="rp-grid2">
+      <section class="enc-card"><div class="enc-card-head"><h3>Encomendas por cidade</h3></div><div class="enc-card-body"><rep-bars [rows]="rowsA" [limit]="10" caption="Encomendas por cidade"></rep-bars></div></section>
+      <section class="enc-card"><div class="enc-card-head"><h3>Receita de entrega por cidade</h3></div><div class="enc-card-body"><rep-bars [rows]="rowsB" [money]="true" [limit]="10" [sub]="subFee" caption="Receita de entrega por cidade"></rep-bars></div></section>
+    </div>
+    <div class="rp-grid2">
+      <section class="enc-card"><div class="enc-card-head"><h3>Método de entrega</h3></div><div class="enc-card-body"><rep-bars [rows]="rowsC" caption="Método de entrega"></rep-bars></div></section>
+      <section class="enc-card"><div class="enc-card-head"><h3>Estado da entrega</h3></div><div class="enc-card-body"><rep-bars [rows]="rowsD" caption="Estado da entrega"></rep-bars></div></section>
+    </div>
+  </ng-container>
+
+  <enc-empty *ngIf="!data.orders.length" title="Ainda não há encomendas" text="Os relatórios aparecem quando houver encomendas."></enc-empty>
+</ng-container>

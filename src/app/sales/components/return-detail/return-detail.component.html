@@ -1,35 +1,23 @@
-<form (submit)="save()" [formGroup]="editForm">
-  <div class="return-form">
-    <mat-form-field appearance="outline">
-      <mat-label>Status</mat-label>
-      <mat-select formControlName="status">
-        <mat-option value="open">Open</mat-option>
-        <mat-option value="accepted">Accepted</mat-option>
-        <mat-option value="rejected">Rejected</mat-option>
-        <mat-option value="cancelled">Cancelled</mat-option>
-        <mat-option value="completed">Completed</mat-option>
-      </mat-select>
-      <mat-error *ngIf="editForm.controls.status.invalid"
-        >Invalid status</mat-error
-      >
-    </mat-form-field>
-    <mat-form-field appearance="outline">
-      <mat-label>Message</mat-label>
-      <textarea matInput formControlName="message"></textarea>
-      <mat-error *ngIf="editForm.controls.message.invalid"
-        >Invalid message</mat-error
-      >
-    </mat-form-field>
-    <div class="return-actions">
-      <button
-        mat-button
-        color="primary"
-        (click)="cancel.emit(); resetValues()"
-        type="button"
-      >
-        Cancel
-      </button>
-      <button type="submit" mat-flat-button color="primary">Save</button>
+<form class="enc-detail-inner" (submit)="save()" [formGroup]="editForm">
+  <div class="enc-form-grid rd-form">
+    <div class="enc-field">
+      <label [for]="'rd-status-' + return.id">Estado</label>
+      <select [id]="'rd-status-' + return.id" formControlName="status">
+        <option value="open">Aberta</option>
+        <option value="accepted">Aceite</option>
+        <option value="rejected">Rejeitada</option>
+        <option value="cancelled">Cancelada</option>
+        <option value="completed">Concluída</option>
+      </select>
     </div>
+    <div class="enc-field is-full" [class.is-invalid]="editForm.controls.message.invalid && editForm.controls.message.touched">
+      <label [for]="'rd-msg-' + return.id">Mensagem</label>
+      <textarea [id]="'rd-msg-' + return.id" formControlName="message" rows="3"></textarea>
+      <span class="enc-error" *ngIf="editForm.controls.message.invalid && editForm.controls.message.touched">Mensagem inválida.</span>
+    </div>
+  </div>
+  <div class="enc-detail-actions">
+    <button type="button" class="enc-btn" (click)="cancel.emit(); resetValues()">Fechar</button>
+    <button type="submit" class="enc-btn enc-btn-primary">Guardar</button>
   </div>
 </form>

@@ -13,32 +13,11 @@ import { MatTableDataSource } from '@angular/material/table';
 import { MatSort } from '@angular/material/sort';
 import { firstValueFrom, Subscription } from 'rxjs';
 import { MatPaginator } from '@angular/material/paginator';
-import {
-  animate,
-  state,
-  style,
-  transition,
-  trigger,
-} from '@angular/animations';
 
 @Component({
   selector: 'app-product-ratings',
   templateUrl: './product-ratings.component.html',
   styleUrls: ['./product-ratings.component.scss'],
-  animations: [
-    trigger('detailExpand', [
-      state('collapsed, void', style({ height: '0px', minHeight: '0' })),
-      state('expanded', style({ height: '*' })),
-      transition(
-        'expanded <=> collapsed',
-        animate('225ms cubic-bezier(0.4, 0.0, 0.2, 1)'),
-      ),
-      transition(
-        'expanded <=> void',
-        animate('225ms cubic-bezier(0.4, 0.0, 0.2, 1)'),
-      ),
-    ]),
-  ],
 })
 export class ProductRatingsComponent
   implements OnInit, OnDestroy, AfterViewInit
@@ -52,6 +31,19 @@ export class ProductRatingsComponent
   @ViewChild(MatPaginator) paginator!: MatPaginator;
 
   expandedRating: ProductRating | null = null;
+  readonly columns = ['expand', 'created', 'user', 'rating', 'comment'];
+  total = 0;
+  average = 0;
+  distribution: { stars: number; count: number; pct: number }[] = [];
+
+  private summarize(ratings: ProductRating[]) {
+    this.total = ratings.length;
+    this.average = this.total ? ratings.reduce((a, r) => a + (r.rating || 0), 0) / this.total : 0;
+    this.distribution = [5, 4, 3, 2, 1].map((stars) => {
+      const count = ratings.filter((r) => Math.round(r.rating) === stars).length;
+      return { stars, count, pct: this.total ? (count / this.total) * 100 : 0 };
+    });
+  }
 
   constructor(private store: Store) {}
 
@@ -72,8 +64,10 @@ export class ProductRatingsComponent
 
   async ngAfterViewInit() {
     this.dataSource.data = await firstValueFrom(this.ratings$);
+    this.summarize(this.dataSource.data);
     this.subscription = this.ratings$.subscribe((ratings) => {
       this.dataSource.data = ratings;
+      this.summarize(ratings);
     });
     this.dataSource.sort = this.sort;
     this.dataSource.paginator = this.paginator;

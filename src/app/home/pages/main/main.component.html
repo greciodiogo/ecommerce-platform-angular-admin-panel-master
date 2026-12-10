@@ -1,198 +1,158 @@
-<div class="dashboard">
-    <div class="dashboard-header">
-      <h2 class="dashboard_title">Dashboard</h2>
-      <mat-form-field appearance="fill">
-        <mat-label>Period</mat-label>
-        <mat-select [formControl]="periodControl">
-          <mat-option value="weekly">Weekly</mat-option>
-          <mat-option value="monthly">Monthly</mat-option>
-          <mat-option value="yearly">Yearly</mat-option>
-        </mat-select>
-      </mat-form-field>
+<div class="dash" *ngIf="role$ | async as role">
+  <!-- Cabeçalho da página -->
+  <div class="dash-header">
+    <div>
+      <div class="enc-label">Visão geral</div>
+      <h1 class="dash-title">Dashboard</h1>
     </div>
-    <div class="dashboard_item_container" *ngIf="(role$ | async) === 'admin'">
-      <div class="box_item">
-        <h3 class="title">Hi🖐🏿, {{ ( username$ | async ) || 'Guess'}}</h3>
-      </div>
-      <div class="box_item">
-        <h4>Weekly billing</h4>
-        <span>
-          <i class="fa-duotone fa-credit-card"></i>
-          {{configService.numberFormat(0)}} Kz</span>
-      </div>
-      <div class="box_item">
-        <h4>total shops</h4>
-        <a href="#">
-          <span class="mt-1"> {{configService.formatarQuantidade(dashboard_.totalShops)}}</span>
-          <mat-icon mat-list-icon>inventory_2</mat-icon>
-        </a>
-      </div>
-      <div class="box_item">
-        <h4>total active orders</h4>
-        <a href="#">
-          <span class="mt-1"> {{configService.formatarQuantidade(dashboard_.totalOrders)}}</span>
-          <mat-icon mat-list-icon>receipt</mat-icon>
-        </a>
-      </div>
-      <div class="box_item">
-        <h4>total active products</h4>
-        <a href="#">
-          <span class="mt-1"> {{configService.formatarQuantidade(dashboard_.totalProducts)}}</span>
-          <mat-icon mat-list-icon>inventory_2</mat-icon>
-        </a>
-      </div>
-    </div>
-
-    <div class="dashboard_item_container" *ngIf="(role$ | async) === 'manager'">
-      <div class="box_item" [ngClass]="{
-        'manager_color': (role$ | async) === 'manager'
-      }">
-        <h3 class="title">Hi🖐🏿, {{ ( username$ | async ) || 'Guess'}}</h3>
-    </div>
-      <div class="box_item">
-        <h4>Weekly billing</h4>
-        <span>
-          <i class="fa-duotone fa-credit-card"></i>
-          {{configService.numberFormat(0)}} Kz</span>
-      </div>
-      <div class="box_item">
-        <h4>total shops</h4>
-        <a href="#">
-          <span> {{configService.formatarQuantidade(dashboard_.totalShops)}}</span>
-        </a>
-      </div>
-      <div class="box_item">
-        <h4>total active orders</h4>
-        <a href="#">
-          <span> {{configService.formatarQuantidade(dashboard_.totalOrders)}}</span>
-        </a>
-      </div>
-      <div class="box_item">
-        <h4>total active products</h4>
-        <a href="#">
-          <span> {{configService.formatarQuantidade(dashboard_.totalProducts)}}</span>
-        </a>
-      </div>
-    </div>
-
-    <div class="dashboard_item_container" *ngIf="(role$ | async) === 'sales'">
-      <div class="box_item" [ngClass]="{
-        'sales_color': (role$ | async) === 'sales'
-      }">
-      <h3 class="title">Hi🖐🏿, {{ ( username$ | async ) || 'Guess'}}</h3>
-    </div>
-      <div class="box_item">
-        <h4>products in stock</h4>
-        <span>
-          <i class="fa-duotone fa-credit-card"></i>
-          {{configService.formatarQuantidade(dashboard.totalProductsInStock)}}</span>
-      </div>
-      <div class="box_item">
-        <h4>Value in products</h4>
-        <a href="#">
-          <span [ngClass]="{
-            'sales_text_color': (role$ | async) === 'sales',
-            'manager_text_color': (role$ | async) === 'manager',
-        }"> {{configService.numberFormat(dashboard.totalProductsSoldValue)}}</span>
-        </a>
-      </div>
-      <div class="box_item">
-        <h4>valor products sold</h4>
-        <a href="#">
-          <span [ngClass]="{
-            'sales_text_color': (role$ | async) === 'sales',
-            'manager_text_color': (role$ | async) === 'manager',
-        }"> {{configService.numberFormat(0)}} kz</span>
-        </a>
-      </div>
-      <div class="box_item">
-        <h4>total active products</h4>
-        <a href="#">
-          <span [ngClass]="{
-            'sales_text_color': (role$ | async) === 'sales',
-            'manager_text_color': (role$ | async) === 'manager',
-        }"> {{configService.formatarQuantidade(dashboard.totalActiveProducts)}}</span>
-        </a>
-      </div>
-    </div>
-    <div class="dashboard_container" *ngIf="(role$ | async) !== 'sales'">
-      <h2 class="dashboard_title" style="margin-top: 2rem;">Statistic</h2>
-      <div class="wrapper">
-        <div class="box_item">
-          <grafico-bar-chart
-            [series]="barChartSeries"
-            [labels]="barChartLabels"
-            title="Order Count by Period"
-          ></grafico-bar-chart>
-        </div>
-        <div class="box_item" [ngClass]="{
-          'admin_color': (role$ | async) === 'admin',
-          'sales_color': (role$ | async) === 'sales',
-          'manager_color': (role$ | async) === 'manager',
-      }">
-          <h2>Weekly summary</h2>
-
-          <ul>
-            <li *ngIf="(role$ | async) !== 'sales'">
-              <a href="#" class="single_item">
-                <span>
-                  <i style="color: white;" class="fa-solid fa-flask-round-potion mr-2"></i>
-                  Total sales
-                </span>
-                <i style="color: white;" class="fa-solid fa-arrow-up-right"></i>
-              </a>
-              <span>{{configService.numberFormat(summary.totalSales)}}</span>
-            </li>
-            <li *ngIf="(role$ | async) !== 'sales'">
-              <a href="#" class="single_item">
-                <span>
-                  <i style="color: white;" class="fa-solid fa-flask-round-potion mr-2"></i>
-                  Confirmed Orders
-                </span>
-                <i style="color: white;" class="fa-solid fa-arrow-up-right"></i>
-              </a>
-              <span>{{configService.formatarQuantidade(summary.confirmedOrderWeek)}}</span>
-            </li>
-            <li *ngIf="(role$ | async) !== 'sales'">
-              <a href="#" class="single_item">
-                <span>
-                  <i style="color: white;" class="fa-solid fa-flask-round-potion mr-2"></i>
-                  Completed deliveries
-                </span>
-                <i style="color: white;" class="fa-solid fa-arrow-up-right"></i>
-              </a>
-              <span>{{configService.formatarQuantidade(summary.completedDeliveriesWeek)}}</span>
-            </li>
-            <li *ngIf="(role$ | async) !== 'sales'">
-              <a href="#" class="single_item">
-                <span>
-                  <i style="color: white;" class="fa-solid fa-flask-round-potion mr-2"></i>
-                  New registered customers
-                </span>
-                <i style="color: white;" class="fa-solid fa-arrow-up-right"></i>
-              </a>
-              <span>{{configService.formatarQuantidade(summary.newUsers)}}</span>
-            </li>
-            <li>
-              <a href="#" class="single_item">
-                <span>
-                  <i style="color: white;" class="fa-solid fa-flask-round-potion mr-2"></i>
-                  Products in low stock
-                </span>
-                <i style="color: white;" class="fa-solid fa-arrow-up-right"></i>
-              </a>
-              <span>{{configService.formatarQuantidade(summary.lowStockProductsCount)}}</span>
-            </li>
-          </ul>
-          
-        </div>
-        <div class="box_item" *ngIf="(role$ | async) !== 'sales' && orderStatusSeries.length > 0 && orderStatusLabels[0] !== 'No Data'">
-          <grafico-pie-chart
-            [series]="orderStatusSeries"
-            [labels]="orderStatusLabels"
-            title="Order Status Distribution"
-          ></grafico-pie-chart>
-        </div>
-      </div>
+    <div class="dash-period" role="group" aria-label="Período" *ngIf="role !== 'sales'">
+      <button
+        type="button"
+        *ngFor="let p of periods"
+        [class.is-on]="periodControl.value === p.value"
+        [attr.aria-pressed]="periodControl.value === p.value"
+        (click)="setPeriod(p.value)"
+      >
+        {{ p.label }}
+      </button>
     </div>
   </div>
+
+  <!-- Linha 1: boas-vindas + destaque -->
+  <div class="dash-grid">
+    <section class="enc-card dash-welcome">
+      <div class="dash-welcome-text">
+        <h2>{{ greeting }}, {{ (username$ | async) || 'bem-vindo' }}</h2>
+        <p *ngIf="role !== 'sales'">
+          Tens <strong>{{ configService.formatarQuantidade(summary.confirmedToday) }}</strong> encomendas confirmadas hoje e
+          <strong>{{ configService.formatarQuantidade(summary.lowStockProductsCount) }}</strong> produtos com stock baixo.
+        </p>
+        <p *ngIf="role === 'sales'">
+          Tens <strong>{{ configService.formatarQuantidade(dashboard.totalActiveProducts) }}</strong> produtos ativos na tua loja.
+        </p>
+        <div class="dash-welcome-stats" *ngIf="role !== 'sales'">
+          <div>
+            <span class="enc-label">Vendas {{ periodLabel }}</span>
+            <span class="dash-mini-value">{{ configService.numberFormat(summary.totalSales) }} Kz</span>
+          </div>
+          <div>
+            <span class="enc-label">Encomendas confirmadas</span>
+            <span class="dash-mini-value">{{ configService.formatarQuantidade(summary.confirmedOrderWeek) }}</span>
+          </div>
+        </div>
+        <div class="dash-welcome-stats" *ngIf="role === 'sales'">
+          <div>
+            <span class="enc-label">Unidades em stock</span>
+            <span class="dash-mini-value">{{ configService.formatarQuantidade(dashboard.totalProductsInStock) }}</span>
+          </div>
+          <div>
+            <span class="enc-label">Valor em stock</span>
+            <span class="dash-mini-value">{{ configService.numberFormat(dashboard.totalProductsValue) }} Kz</span>
+          </div>
+        </div>
+      </div>
+      <svg class="dash-illustration" width="230" height="170" viewBox="0 0 230 170" role="img" aria-label="Ilustração: caixas de encomendas prontas a enviar">
+        <ellipse cx="118" cy="86" rx="104" ry="72" fill="#F4F6FA" />
+        <ellipse cx="118" cy="152" rx="86" ry="6" fill="#E4E7EC" />
+        <rect x="44" y="92" width="64" height="58" rx="4" fill="#E9B949" />
+        <path d="M44 106h64" stroke="#C99A2E" stroke-width="2" />
+        <rect x="68" y="92" width="16" height="22" fill="#F7E3B0" />
+        <rect x="100" y="70" width="78" height="80" rx="4" fill="#F2C94C" />
+        <path d="M100 88h78" stroke="#D4A62A" stroke-width="2" />
+        <rect x="129" y="70" width="20" height="28" fill="#FBEFC8" />
+        <rect x="68" y="56" width="44" height="38" rx="4" fill="#fff" stroke="#D0D5DD" stroke-width="2" />
+        <path d="M76 68h22M76 76h28M76 84h16" stroke="#98A2B3" stroke-width="2" stroke-linecap="round" />
+        <circle cx="178" cy="46" r="20" fill="#2FB344" />
+        <path d="m169 46 6 6 12-12" stroke="#fff" stroke-width="3.5" fill="none" stroke-linecap="round" stroke-linejoin="round" />
+        <path d="M30 40l6 6M36 40l-6 6" stroke="#98A2B3" stroke-width="2" stroke-linecap="round" />
+        <circle cx="204" cy="104" r="4" fill="#E9B949" />
+        <circle cx="52" cy="70" r="3" fill="#98A2B3" />
+      </svg>
+    </section>
+
+    <section class="enc-card dash-kpi" *ngIf="role !== 'sales'">
+      <span class="enc-label">Entregas concluídas</span>
+      <span class="dash-kpi-value">{{ configService.formatarQuantidade(summary.completedDeliveriesWeek) }}</span>
+      <span class="dash-kpi-sub">{{ periodLabel | titlecase }}</span>
+      <div class="dash-kpi-split">
+        <div>
+          <span class="enc-label">Clientes novos</span>
+          <strong>{{ configService.formatarQuantidade(summary.newUsers) }}</strong>
+        </div>
+        <div>
+          <span class="enc-label">Stock baixo</span>
+          <strong>{{ configService.formatarQuantidade(summary.lowStockProductsCount) }}</strong>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- Linha 2: cards com ícone -->
+  <div class="dash-stats">
+    <ng-container *ngIf="role !== 'sales'">
+      <a class="enc-card dash-stat" routerLink="/sales/orders">
+        <span class="dash-stat-icon is-blue"><mat-icon fontSet="material-icons-outlined">receipt_long</mat-icon></span>
+        <span><strong>{{ configService.formatarQuantidade(totals.orders) }}</strong> Encomendas<small>ver todas</small></span>
+      </a>
+      <a class="enc-card dash-stat" routerLink="/catalog/products">
+        <span class="dash-stat-icon is-gold"><mat-icon fontSet="material-icons-outlined">inventory_2</mat-icon></span>
+        <span><strong>{{ configService.formatarQuantidade(totals.products) }}</strong> Produtos<small>{{ configService.formatarQuantidade(summary.lowStockProductsCount) }} com stock baixo</small></span>
+      </a>
+      <a class="enc-card dash-stat" routerLink="/catalog/shops">
+        <span class="dash-stat-icon is-green"><mat-icon fontSet="material-icons-outlined">storefront</mat-icon></span>
+        <span><strong>{{ configService.formatarQuantidade(totals.shops) }}</strong> Lojas<small>ver lojas</small></span>
+      </a>
+      <a class="enc-card dash-stat" routerLink="/customers">
+        <span class="dash-stat-icon is-gray"><mat-icon fontSet="material-icons-outlined">person</mat-icon></span>
+        <span><strong>{{ configService.formatarQuantidade(summary.newUsers) }}</strong> Clientes novos<small>{{ periodLabel }}</small></span>
+      </a>
+    </ng-container>
+    <ng-container *ngIf="role === 'sales'">
+      <a class="enc-card dash-stat" routerLink="/catalog/products">
+        <span class="dash-stat-icon is-gold"><mat-icon fontSet="material-icons-outlined">inventory_2</mat-icon></span>
+        <span><strong>{{ configService.formatarQuantidade(dashboard.totalActiveProducts) }}</strong> Produtos ativos<small>ver produtos</small></span>
+      </a>
+      <a class="enc-card dash-stat" routerLink="/catalog/products">
+        <span class="dash-stat-icon is-blue"><mat-icon fontSet="material-icons-outlined">warehouse</mat-icon></span>
+        <span><strong>{{ configService.formatarQuantidade(dashboard.totalProductsInStock) }}</strong> Unidades em stock<small>todas as lojas</small></span>
+      </a>
+      <a class="enc-card dash-stat" routerLink="/sales/sales-report">
+        <span class="dash-stat-icon is-green"><mat-icon fontSet="material-icons-outlined">assessment</mat-icon></span>
+        <span><strong>Relatório</strong> de vendas<small>abrir relatório</small></span>
+      </a>
+    </ng-container>
+  </div>
+
+  <!-- Linha 3: gráficos -->
+  <div class="dash-charts" *ngIf="role !== 'sales'">
+    <section class="enc-card dash-chart">
+      <header>
+        <h3>Encomendas {{ periodLabel }}</h3>
+      </header>
+      <grafico-bar-chart *ngIf="hasOrdersInPeriod; else noOrders" [series]="barChartSeries" [labels]="barChartLabels"></grafico-bar-chart>
+      <ng-template #noOrders>
+        <div class="dash-empty">
+          <svg width="84" height="70" viewBox="0 0 84 70" role="img" aria-label="Ilustração: caixa vazia">
+            <ellipse cx="42" cy="64" rx="32" ry="4" fill="#E4E7EC" />
+            <path d="M14 26 42 14l28 12v30L42 66 14 56z" fill="#F4F6FA" stroke="#98A2B3" stroke-width="2" stroke-linejoin="round" />
+            <path d="M14 26l28 12 28-12M42 38v28" stroke="#98A2B3" stroke-width="2" fill="none" />
+            <circle cx="66" cy="12" r="4" fill="#E9B949" />
+          </svg>
+          <strong>Sem encomendas {{ periodLabel }}</strong>
+          <span>Quando houver encomendas, o gráfico aparece aqui.</span>
+        </div>
+      </ng-template>
+    </section>
+    <section class="enc-card dash-chart">
+      <header>
+        <h3>Estado das encomendas</h3>
+      </header>
+      <grafico-pie-chart *ngIf="orderStatusSeries.length > 0; else noStatus" [series]="orderStatusSeries" [labels]="orderStatusLabels"></grafico-pie-chart>
+      <ng-template #noStatus>
+        <div class="dash-empty">
+          <strong>Ainda não há encomendas</strong>
+        </div>
+      </ng-template>
+    </section>
+  </div>
+</div>

@@ -3,7 +3,19 @@ import * as LoginActions from '../../store/actions/login.actions';
 import { Store } from '@ngrx/store';
 import { FormControl, FormGroup, Validators } from '@angular/forms';
 import { Observable, Subscription } from 'rxjs';
-import { selectLoginError } from '../../store';
+import { map } from 'rxjs/operators';
+import { selectLoginError, selectLoginLoading } from '../../store';
+
+/** Traduz o erro da API para uma mensagem útil (sem revelar se o email existe). */
+function friendly(msg: unknown): string | null {
+  if (msg == null) return null;
+  // a API devolve message como lista (ex.: ['unauthorized'])
+  const m = (Array.isArray(msg) ? msg.join(' ') : String(msg)).toLowerCase();
+  if (m.includes('disabled') || m.includes('desativ')) return 'Esta conta está desativada. Fala com um administrador.';
+  if (m.includes('too many') || m.includes('throttl')) return 'Demasiadas tentativas. Espera um minuto e tenta de novo.';
+  if (m.includes('http failure') || m.includes('unknown error') || m.includes('network')) return 'Sem ligação ao servidor. Verifica a internet e tenta de novo.';
+  return 'Email ou palavra-passe incorretos.';
+}
 
 @Component({
   selector: 'app-login-form',
@@ -21,24 +33,40 @@ export class LoginFormComponent implements OnDestroy {
       validators: [Validators.required],
     }),
   });
-  error$: Observable<string | null> = this.store.select(selectLoginError);
-  errorSubscription: Subscription;
+  error$: Observable<string | null> = this.store.select(selectLoginError).pipe(map(friendly));
+  loading$: Observable<boolean> = this.store.select(selectLoginLoading);
+  showPassword = false;
+  tried = false;
+  capsLock = false;
+  private sub: Subscription;
 
   constructor(private store: Store) {
-    this.errorSubscription = this.error$.subscribe(() => {
-      this.loginForm.controls.password.setErrors({ incorrect: true });
+    // ao falhar, limpa a palavra-passe para se voltar a escrever
+    this.sub = this.store.select(selectLoginError).subscribe((e) => {
+      if (e != null) this.loginForm.controls.password.reset('');
     });
   }
 
   ngOnDestroy() {
-    this.errorSubscription.unsubscribe();
+    this.sub.unsubscribe();
   }
 
-  async login() {
-    this.store.dispatch(
-      LoginActions.login({
-        data: this.loginForm.getRawValue(),
-      }),
-    );
+  invalid(name: 'email' | 'password') {
+    const c = this.loginForm.controls[name];
+    return c.invalid && (c.touched || this.tried);
+  }
+
+  checkCaps(e: KeyboardEvent) {
+    this.capsLock = !!e.getModifierState && e.getModifierState('CapsLock');
+  }
+
+  login() {
+    this.tried = true;
+    if (this.loginForm.invalid) {
+      this.loginForm.markAllAsTouched();
+      return;
+    }
+    const v = this.loginForm.getRawValue();
+    this.store.dispatch(LoginActions.login({ data: { email: v.email.trim().toLowerCase(), password: v.password } }));
   }
 }

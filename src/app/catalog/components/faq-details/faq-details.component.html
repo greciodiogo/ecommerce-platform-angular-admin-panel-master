@@ -1,143 +1,72 @@
-<form [formGroup]="editForm" (submit)="save()" class="faq-edit-form">
-  
-  <!-- Portuguese Section -->
-  <div class="language-section">
-    <div class="section-header">
-      <mat-icon class="language-icon">language</mat-icon>
-      <h3>Portuguese (PT)</h3>
-      <mat-chip class="required-chip">Required</mat-chip>
-    </div>
-    
-    <div class="form-row">
-      <mat-form-field appearance="outline" class="full-width">
-        <mat-label>Question (PT)</mat-label>
-        <input type="text" matInput required formControlName="question" placeholder="Enter the question in Portuguese" />
-        <mat-icon matPrefix>help_outline</mat-icon>
-        <mat-error>Question is required</mat-error>
-      </mat-form-field>
-    </div>
-    
-    <div class="form-row">
-      <mat-form-field appearance="outline" class="full-width">
-        <mat-label>Answer (PT)</mat-label>
-        <textarea matInput required formControlName="answer" rows="5" placeholder="Enter the answer in Portuguese"></textarea>
-        <mat-icon matPrefix>description</mat-icon>
-        <mat-error>Answer is required</mat-error>
-      </mat-form-field>
-    </div>
+<form class="ff" [formGroup]="editForm" (submit)="save()">
+  <div class="ff-main">
+    <section class="enc-card">
+      <div class="enc-card-head"><h3>Português</h3></div>
+      <div class="enc-card-body ff-fields">
+        <div class="enc-field" [class.is-invalid]="invalid('question')">
+          <label for="ff-q">Pergunta<span class="enc-req">*</span></label>
+          <input id="ff-q" type="text" formControlName="question" maxlength="200" required />
+          <span class="enc-error" *ngIf="invalid('question')">Escreve a pergunta.</span>
+        </div>
+        <div class="enc-field" [class.is-invalid]="invalid('answer')">
+          <label for="ff-a">Resposta<span class="enc-req">*</span></label>
+          <textarea id="ff-a" formControlName="answer" rows="6" required></textarea>
+          <span class="enc-error" *ngIf="invalid('answer')">Escreve a resposta.</span>
+        </div>
+      </div>
+    </section>
+    <section class="enc-card">
+      <div class="enc-card-head"><h3>Inglês <span class="enc-cell-sub">(opcional)</span></h3></div>
+      <div class="enc-card-body ff-fields">
+        <div class="enc-field">
+          <label for="ff-qen">Question</label>
+          <input id="ff-qen" type="text" formControlName="question_en" maxlength="200" />
+        </div>
+        <div class="enc-field">
+          <label for="ff-aen">Answer</label>
+          <textarea id="ff-aen" formControlName="answer_en" rows="6"></textarea>
+          <span class="enc-hint">Se ficar vazio, a app em inglês mostra a versão em português.</span>
+        </div>
+      </div>
+    </section>
   </div>
-
-  <mat-divider></mat-divider>
-
-  <!-- English Section -->
-  <div class="language-section">
-    <div class="section-header">
-      <mat-icon class="language-icon">language</mat-icon>
-      <h3>English (EN)</h3>
-      <mat-chip class="optional-chip">Optional</mat-chip>
-    </div>
-    
-    <div class="form-row">
-      <mat-form-field appearance="outline" class="full-width">
-        <mat-label>Question (EN)</mat-label>
-        <input type="text" matInput formControlName="question_en" placeholder="Enter the question in English" />
-        <mat-icon matPrefix>help_outline</mat-icon>
-      </mat-form-field>
-    </div>
-    
-    <div class="form-row">
-      <mat-form-field appearance="outline" class="full-width">
-        <mat-label>Answer (EN)</mat-label>
-        <textarea matInput formControlName="answer_en" rows="5" placeholder="Enter the answer in English"></textarea>
-        <mat-icon matPrefix>description</mat-icon>
-      </mat-form-field>
-    </div>
-  </div>
-
-  <mat-divider></mat-divider>
-
-  <!-- Settings Section -->
-  <div class="settings-section">
-    <div class="section-header">
-      <mat-icon class="settings-icon">settings</mat-icon>
-      <h3>Settings</h3>
-    </div>
-    
-    <div class="form-row-grid">
-      <mat-form-field appearance="outline">
-        <mat-label>Category</mat-label>
-        <mat-select formControlName="category">
-          <mat-option *ngFor="let cat of categories" [value]="cat.value">
-            <mat-icon class="category-icon">{{ getCategoryIcon(cat.value) }}</mat-icon>
-            {{ cat.label }}
-          </mat-option>
-        </mat-select>
-        <mat-icon matPrefix>category</mat-icon>
-      </mat-form-field>
-      
-      <mat-form-field appearance="outline">
-        <mat-label>Display Order</mat-label>
-        <input type="number" matInput formControlName="order" min="0" />
-        <mat-icon matPrefix>sort</mat-icon>
-        <mat-hint>Lower numbers appear first</mat-hint>
-      </mat-form-field>
-      
-      <mat-form-field appearance="outline">
-        <mat-label>Status</mat-label>
-        <mat-select formControlName="is_active">
-          <mat-option value="true">
-            <mat-icon class="status-icon active">check_circle</mat-icon>
-            Active
-          </mat-option>
-          <mat-option value="false">
-            <mat-icon class="status-icon inactive">cancel</mat-icon>
-            Inactive
-          </mat-option>
-        </mat-select>
-        <mat-icon matPrefix>toggle_on</mat-icon>
-      </mat-form-field>
-    </div>
-  </div>
-
-  <!-- Action Buttons -->
-  <div class="action-buttons">
-    <button
-      mat-stroked-button
-      type="button"
-      (click)="delete()"
-      color="warn"
-      class="delete-button"
-    >
-      <mat-icon>delete</mat-icon>
-      Delete FAQ
-    </button>
-    
-    <div class="right-buttons">
-      <button
-        mat-stroked-button
-        type="button"
-        (click)="resetValues()"
-        color="primary"
-        class="cancel-button"
-      >
-        <mat-icon>close</mat-icon>
-        Cancel
-      </button>
-      <button
-        mat-flat-button
-        type="submit"
-        [disabled]="!editForm.valid || !editForm.dirty"
-        color="primary"
-        class="save-button"
-        [ngClass]="{
-          'admin_color': (role$ | async) === 'admin',
-          'sales_color': (role$ | async) === 'sales',
-          'manager_color': (role$ | async) === 'manager',
-        }"
-      >
-        <mat-icon>save</mat-icon>
-        Save Changes
-      </button>
-    </div>
+  <div class="ff-side">
+    <section class="enc-card">
+      <div class="enc-card-head"><h3>Organização</h3></div>
+      <div class="enc-card-body ff-fields">
+        <div class="enc-field">
+          <span class="enc-field-label">Categoria</span>
+          <div class="ff-cats">
+            <label class="ff-cat" *ngFor="let c of categories" [class.is-on]="editForm.value.category === c.value">
+              <input type="radio" formControlName="category" [value]="c.value" />
+              <mat-icon fontSet="material-icons-outlined" aria-hidden="true">{{ c.icon }}</mat-icon>{{ c.label }}
+            </label>
+          </div>
+        </div>
+        <div class="enc-field" [class.is-invalid]="invalid('order')">
+          <label for="ff-order">Ordem</label>
+          <input id="ff-order" type="number" min="0" formControlName="order" />
+          <span class="enc-hint">Números mais baixos aparecem primeiro.</span>
+        </div>
+        <div class="enc-field">
+          <span class="enc-field-label">Estado</span>
+          <select formControlName="is_active" aria-label="Estado">
+            <option value="true">Ativa (aparece para os clientes)</option>
+            <option value="false">Inativa (escondida)</option>
+          </select>
+        </div>
+      </div>
+    </section>
+    <section class="enc-card ff-save">
+      <div class="enc-card-body enc-form-actions">
+        <button type="button" class="enc-btn" (click)="resetValues()" [disabled]="!editForm.dirty">Descartar</button>
+        <button type="submit" class="enc-btn enc-btn-primary" [disabled]="!editForm.valid || !editForm.dirty">Guardar</button>
+      </div>
+    </section>
+    <section class="enc-card">
+      <div class="enc-card-body">
+        <button type="button" class="enc-btn enc-btn-danger" (click)="delete()"><mat-icon fontSet="material-icons-outlined">delete</mat-icon>Eliminar pergunta</button>
+      </div>
+    </section>
   </div>
 </form>

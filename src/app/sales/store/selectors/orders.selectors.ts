@@ -27,16 +27,19 @@ export const selectOrdersListWithItems = createSelector(
     })),
 );
 
+export const selectSalesList = createSelector(selectOrdersState, (state) => state.sales);
+
+export const selectOrdersLoaded = createSelector(selectOrdersState, (state) => state.ordersLoaded);
+
+export const selectSalesLoaded = createSelector(selectOrdersState, (state) => state.salesLoaded);
+
 export const selectSalesListWithItems = createSelector(
-  selectOrdersList,
+  selectSalesList,
   (sales): (Order & { itemsCount: number; itemsTotal: number })[] =>
     sales.map((order) => ({
       ...order,
       itemsCount: order.items.reduce((acc, item) => acc + item.quantity, 0),
-      itemsTotal: order.items.reduce(
-        (acc, item) => acc + item.quantity * item.price,
-        0,
-      ),
+      itemsTotal: order.items.reduce((acc, item) => acc + item.quantity * item.price, 0),
     })),
 );
 

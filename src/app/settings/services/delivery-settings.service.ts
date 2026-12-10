@@ -8,7 +8,7 @@ import { DeliverySetting, DeliverySettingResponse } from '../models/delivery-set
   providedIn: 'root'
 })
 export class DeliverySettingsService {
-  private apiUrl = 'https://api.encontrarshopping.com/delivery-settings';
+  private apiUrl = `${environment.apiUrl}/delivery-settings`;
 
   constructor(private http: HttpClient) {}
 

@@ -1,102 +1,57 @@
-import { ChangeDetectorRef, Component, Input, NgZone, OnInit, ViewChild } from '@angular/core';
+import { Component, Input, OnChanges, OnInit } from '@angular/core';
 
-import {
-  ChartComponent,
-  ApexAxisChartSeries,
-  ApexChart,
-  ApexFill,
-  ApexYAxis,
-  ApexTooltip,
-  ApexTitleSubtitle,
-  ApexXAxis,
-} from "ng-apexcharts";
-
-export type ChartOptions = {
-  series: ApexAxisChartSeries;
-  chart: ApexChart;
-  xaxis: ApexXAxis;
-  yaxis: ApexYAxis | ApexYAxis[];
-  title: ApexTitleSubtitle;
-  labels: string[];
-  stroke: any; // ApexStroke;
-  dataLabels: any; // ApexDataLabels;
-  fill: ApexFill;
-  tooltip: ApexTooltip;
-};
+/** Lê um token do design system (CSS variable) com valor de reserva. */
+export function cssToken(name: string, fallback: string): string {
+  const v = getComputedStyle(document.body).getPropertyValue(name).trim();
+  return v || fallback;
+}
 
 @Component({
   selector: 'grafico-bar-chart',
   templateUrl: './bar-chart.component.html',
-  styleUrls: ['./bar-chart.component.scss']
+  styleUrls: ['./bar-chart.component.scss'],
 })
-export class BarChartComponent implements OnInit {
-  public movimentos: any
-  @ViewChild("chart") chart: ChartComponent;
-  public chartOptions: Partial<ChartOptions>;
-
-  @Input() title: string = "Order Count by Period";
+export class BarChartComponent implements OnInit, OnChanges {
+  @Input() title = 'Encomendas por período';
   @Input() series: number[] = [0];
-  @Input() labels: string[] = ["No Data"];
+  @Input() labels: string[] = [];
+  @Input() height = 280;
 
-  constructor(
-    private ngZone: NgZone,
-    private cdr: ChangeDetectorRef,
-  ) {}
+  chartOptions: any;
 
-  public ngOnInit(){
+  ngOnInit() {
     this.initConfig();
-  }
-
-  public initConfig(){
-    this.chartOptions = {
-      series: [{
-        name: 'Orders',
-        data: this.series,
-        color: '#3f51b5'
-      }],
-      chart: {
-        type: 'bar',
-        height: 270
-      },
-      dataLabels: {
-        enabled: false,
-        style: {
-          colors: ['#15283c', '#ff5722', '#214162'],
-        },
-      },
-      stroke: {
-        show: true,
-        width: 2,
-        colors: ['transparent']
-      },
-      xaxis: {
-        categories: this.labels,
-      },
-      yaxis: {
-        title: {
-          text: 'Orders'
-        }
-      },
-      fill: {
-        colors: ['#15283c', '#ff5722', '#214162'],
-        opacity: 1
-      },
-      tooltip: {
-        y: {
-          formatter: function (val) {
-            return val.toString() + " Orders"
-          }
-        }
-      }
-    };
   }
 
   ngOnChanges() {
     this.initConfig();
   }
 
-  public totais: any = []
-  public months: any = []
-  public areaPercentual: any = []
-
+  initConfig() {
+    const color = cssToken('--enc-chart', '#206bc4');
+    const font = cssToken('--enc-font', 'Inter, sans-serif');
+    this.chartOptions = {
+      series: [{ name: 'Encomendas', data: this.series }],
+      chart: {
+        type: 'bar',
+        height: this.height,
+        fontFamily: font,
+        toolbar: { show: false },
+        parentHeightOffset: 0,
+        animations: { enabled: false },
+      },
+      colors: [color],
+      plotOptions: { bar: { columnWidth: '50%', borderRadius: 3 } },
+      dataLabels: { enabled: false },
+      grid: { borderColor: '#eef0f4', strokeDashArray: 4, padding: { top: -10, left: 4, right: 4 } },
+      xaxis: {
+        categories: this.labels,
+        axisBorder: { show: false },
+        axisTicks: { show: false },
+        labels: { style: { colors: '#667085', fontSize: '12px' } },
+      },
+      yaxis: { labels: { style: { colors: '#667085', fontSize: '12px' }, formatter: (v: number) => Math.round(v).toString() } },
+      tooltip: { y: { formatter: (v: number) => `${v} encomendas` } },
+    };
+  }
 }

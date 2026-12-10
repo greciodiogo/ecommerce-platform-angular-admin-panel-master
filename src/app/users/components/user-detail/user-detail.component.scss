@@ -1,28 +1,11 @@
-:host {
-  padding-top: 12px;
-  padding-bottom: 18px;
-  overflow: hidden;
-  width: 100%;
+.ud-form {
+  max-width: 760px;
 }
 
-.user-form {
-  display: flex;
-  flex-direction: row;
-  column-gap: 12px;
-  flex-wrap: wrap;
-  mat-form-field {
-    flex: 1;
-    min-width: 120px;
-    max-width: 240px;
-  }
+.ud-actions {
+  max-width: 760px;
 }
 
-.user-actions {
-  display: flex;
-  flex-direction: row;
-  column-gap: 12px;
-  flex-wrap: wrap;
-  .user-actions-spacer {
-    flex: 1
-  }
+.ud-spacer {
+  flex: 1;
 }

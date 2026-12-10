@@ -1,69 +1,74 @@
-.form-grid {
+:host {
+  display: block;
+}
+
+.sf {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(280px, 1fr);
+  gap: 20px;
+  align-items: start;
+
+  @media (max-width: 1100px) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.sf-main,
+.sf-side {
   display: flex;
   flex-direction: column;
-  gap: 16px;
-  max-width: 800px;
+  gap: 20px;
+  min-width: 0;
 }
 
-.full-width {
-  width: 100%;
+.sf-num {
+  border-radius: var(--enc-radius-sm) 0 0 var(--enc-radius-sm) !important;
 }
 
-.form-row {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 16px;
+.sf-unit {
+  border-left: 0 !important;
+  border-right: 1px solid var(--enc-border-strong) !important;
+  border-radius: 0 var(--enc-radius-sm) var(--enc-radius-sm) 0 !important;
 }
 
-.image-upload-section {
-  margin: 16px 0;
-  
-  h3 {
-    margin: 0 0 12px 0;
-    font-size: 16px;
-    font-weight: 500;
-    color: #333;
-  }
-  
-  .image-actions {
-    display: flex;
-    gap: 12px;
-    margin-bottom: 16px;
-  }
+.sf-undo {
+  margin-top: 10px;
 }
 
-.image-preview {
-  width: 100%;
-  max-width: 400px;
-  border: 1px solid #e0e0e0;
-  border-radius: 8px;
+.sf-preview {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+}
+
+.sf-phone {
+  width: 200px;
+  aspect-ratio: 9 / 16;
+  border: 6px solid #1d2430;
+  border-radius: 24px;
   overflow: hidden;
-  margin: 16px 0;
+  background: var(--enc-surface-2);
+  display: grid;
+  place-items: center;
 
   img {
     width: 100%;
-    height: auto;
-    display: block;
+    height: 100%;
+    object-fit: cover;
   }
 }
 
-.toggle-field {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-
-  .toggle-hint {
-    font-size: 12px;
-    color: #666;
-    margin-left: 4px;
-  }
+.sf-save {
+  position: sticky;
+  bottom: 16px;
 }
 
-.form-actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: 16px;
-  margin-top: 24px;
-  padding-top: 16px;
-  border-top: 1px solid #e0e0e0;
+.sf-error {
+  margin-bottom: 12px;
+  padding: 10px 12px;
+  border-radius: var(--enc-radius-sm);
+  background: #fdecec;
+  color: #a52222;
+  font-size: 13px;
 }

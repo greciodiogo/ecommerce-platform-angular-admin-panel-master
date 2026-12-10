@@ -1,3 +1,4 @@
+import { ConfirmDialogComponent } from '../../../../shared/components/confirm-dialog/confirm-dialog.component';
 import { Component, OnInit } from '@angular/core';
 import { MatDialog } from '@angular/material/dialog';
 import { MatSnackBar } from '@angular/material/snack-bar';
@@ -69,18 +70,35 @@ export class SearchTagsListComponent implements OnInit {
     });
   }
 
+  get maxClicks(): number {
+    return Math.max(1, ...this.tags.map((t) => t.click_count || 0));
+  }
+
+  get activeCount(): number {
+    return this.tags.filter((t) => t.active).length;
+  }
+
   deleteTag(tag: SearchTag): void {
-    if (confirm(`Tem certeza que deseja deletar a tag "${tag.tag}"?`)) {
+    this.dialog
+      .open(ConfirmDialogComponent, {
+        data: { title: 'Apagar tag', message: `Apagar a tag «${tag.tag}»? Deixa de aparecer nas sugestões da app.`, confirmButton: 'Apagar' },
+      })
+      .afterClosed()
+      .subscribe((ok) => ok && this.doDelete(tag));
+  }
+
+  private doDelete(tag: SearchTag): void {
+    {
       this.searchTagsService.delete(tag.id).subscribe({
         next: (response) => {
           if (response.success) {
-            this.snackBar.open('Tag deletada com sucesso!', 'Fechar', { duration: 3000 });
+            this.snackBar.open('Tag apagada', '', { duration: 2500 });
             this.loadTags();
           }
         },
         error: (error) => {
           console.error('Erro ao deletar tag:', error);
-          this.snackBar.open('Erro ao deletar tag', 'Fechar', { duration: 3000 });
+          this.snackBar.open('Não foi possível apagar a tag', '', { duration: 3000 });
         }
       });
     }
@@ -91,7 +109,7 @@ export class SearchTagsListComponent implements OnInit {
       next: (response) => {
         if (response.success) {
           tag.active = !tag.active;
-          this.snackBar.open('Status atualizado!', 'Fechar', { duration: 2000 });
+          this.snackBar.open(tag.active ? 'Tag ativada' : 'Tag desativada', '', { duration: 2000 });
         }
       },
       error: (error) => {

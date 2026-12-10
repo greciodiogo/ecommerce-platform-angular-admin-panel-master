@@ -27,7 +27,7 @@ export class SplashScreenFormComponent implements OnInit {
       title: ['', [Validators.required, Validators.maxLength(255)]],
       description: [''],
       order: [0, [Validators.required, Validators.min(0)]],
-      duration: [3000, [Validators.required, Validators.min(1000)]],
+      duration: [3000, [Validators.required, Validators.min(1000), Validators.max(15000)]],
       isActive: [true],
     });
   }
@@ -58,6 +58,33 @@ export class SplashScreenFormComponent implements OnInit {
         this.router.navigate(['/splash-screens']);
       },
     });
+  }
+
+  error = '';
+
+  /** Ficheiro vindo da dropzone. */
+  onDropFiles(files: File[]): void {
+    const f = files[0];
+    if (!f) return;
+    this.imageFile = f;
+    const reader = new FileReader();
+    reader.onload = (e) => (this.imagePreview = e.target?.result as string);
+    reader.readAsDataURL(f);
+  }
+
+  invalid(name: string): boolean {
+    const c = this.form.get(name)!;
+    return c.invalid && (c.touched || c.dirty);
+  }
+
+  /** A duração é guardada em milissegundos; no ecrã mostra-se em segundos. */
+  get seconds(): number {
+    return Number(this.form.value.duration || 0) / 1000;
+  }
+
+  setSeconds(v: string) {
+    this.form.patchValue({ duration: Math.round(Number(v) * 1000) });
+    this.form.markAsDirty();
   }
 
   onImageSelected(event: Event): void {
@@ -115,7 +142,7 @@ export class SplashScreenFormComponent implements OnInit {
       error: (error) => {
         console.error('Erro ao salvar:', error);
         this.loading = false;
-        alert('Erro ao salvar splash screen. Verifique os dados e tente novamente.');
+        this.error = 'Não foi possível guardar. Verifica os dados e tenta novamente.';
       },
     });
   }

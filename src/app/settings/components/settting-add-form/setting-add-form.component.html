@@ -1,59 +1,43 @@
-<mat-form-field appearance="outline">
-  <mat-label>Type</mat-label>
-  <mat-select
-    [(ngModel)]="type"
-    required
-    (selectionChange)="changeType($event.value)"
-  >
-    <mat-option *ngFor="let type of types" [value]="type">
-      {{ type | settingTypeName }}
-    </mat-option>
-  </mat-select>
-</mat-form-field>
-<mat-form-field appearance="outline">
-  <mat-label>Name</mat-label>
-  <input matInput [(ngModel)]="name" required />
-</mat-form-field>
-<mat-form-field appearance="outline">
-  <mat-label>Description</mat-label>
-  <input matInput [(ngModel)]="description" />
-</mat-form-field>
-
-<mat-form-field
-  appearance="outline"
-  *ngIf="type === 'number' || type === 'string'"
->
-  <mat-label> Value </mat-label>
-  <input
-    [type]="type === 'number' ? 'number' : 'text'"
-    matInput
-    required
-    [(ngModel)]="defaultValue"
-  />
-</mat-form-field>
-<mat-form-field appearance="outline" *ngIf="type === 'boolean'">
-  <mat-label>Value</mat-label>
-  <mat-select [(ngModel)]="defaultValue" required>
-    <mat-option value="true">True</mat-option>
-    <mat-option value="false">False</mat-option>
-  </mat-select>
-</mat-form-field>
-<app-country-select
-  *ngIf="type === 'countriesList' || type === 'currenciesList'"
-  [type]="type"
-  [(ngModel)]="defaultValue"
-></app-country-select>
-
-<app-country-select
-  *ngIf="type === 'country' || type === 'currencyCode'"
-  [type]="type"
-  [(ngModel)]="defaultValue"
-></app-country-select>
-<button
-  mat-flat-button
-  color="primary"
-  (click)="save()"
-  [disabled]="!type || !name || !defaultValue"
->
-  Add
-</button>
+<form class="enc-form-grid" (ngSubmit)="save()">
+  <div class="enc-field">
+    <label for="sa-type">Tipo</label>
+    <select id="sa-type" class="enc-input" [ngModel]="type" name="type" (ngModelChange)="changeType($event)">
+      <option *ngFor="let t of types" [value]="t.value">{{ t.label }}</option>
+    </select>
+  </div>
+  <div class="enc-field" [class.is-invalid]="tried && !name.trim()">
+    <label for="sa-name">Nome<span class="enc-req">*</span></label>
+    <input id="sa-name" class="enc-input" type="text" [(ngModel)]="name" name="name" maxlength="60" placeholder="Ex.: Valor mínimo de encomenda" />
+    <span class="enc-error" *ngIf="tried && !name.trim()">Indica o nome.</span>
+  </div>
+  <div class="enc-field is-full">
+    <label for="sa-desc">Descrição</label>
+    <input id="sa-desc" class="enc-input" type="text" [(ngModel)]="description" name="description" maxlength="160" placeholder="Para que serve" />
+  </div>
+  <div class="enc-field is-full" [class.is-invalid]="tried && valueMissing">
+    <label for="sa-value">Valor<span class="enc-req">*</span></label>
+    <input
+      *ngIf="type === 'number' || type === 'string'"
+      id="sa-value"
+      class="enc-input"
+      [type]="type === 'number' ? 'number' : 'text'"
+      [(ngModel)]="defaultValue"
+      name="defaultValue"
+    />
+    <label class="enc-switch" *ngIf="type === 'boolean'">
+      <input id="sa-value" type="checkbox" [checked]="defaultValue === 'true'" (change)="defaultValue = $any($event.target).checked ? 'true' : 'false'" />
+      <span>{{ defaultValue === 'true' ? 'Ligado' : 'Desligado' }}</span>
+    </label>
+    <enc-code-select
+      *ngIf="type === 'country' || type === 'countriesList' || type === 'currencyCode' || type === 'currenciesList'"
+      [type]="type"
+      inputId="sa-value"
+      [(ngModel)]="defaultValue"
+      name="defaultValueCode"
+    ></enc-code-select>
+    <span class="enc-error" *ngIf="tried && valueMissing">Indica o valor.</span>
+  </div>
+  <div class="enc-form-actions is-full">
+    <button type="submit" class="enc-btn enc-btn-primary"><mat-icon fontSet="material-icons-outlined">add</mat-icon>Criar definição</button>
+  </div>
+</form>

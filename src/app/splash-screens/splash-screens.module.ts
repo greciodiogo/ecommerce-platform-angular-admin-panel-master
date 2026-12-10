@@ -1,3 +1,6 @@
+import { SharedModule } from '../shared/shared.module';
+import { MatProgressBarModule } from '@angular/material/progress-bar';
+import { MatDialogModule } from '@angular/material/dialog';
 import { NgModule } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ReactiveFormsModule } from '@angular/forms';
@@ -23,6 +26,9 @@ import { DragDropModule } from '@angular/cdk/drag-drop';
     SplashScreenFormComponent,
   ],
   imports: [
+    SharedModule,
+    MatProgressBarModule,
+    MatDialogModule,
     CommonModule,
     ReactiveFormsModule,
     SplashScreensRoutingModule,

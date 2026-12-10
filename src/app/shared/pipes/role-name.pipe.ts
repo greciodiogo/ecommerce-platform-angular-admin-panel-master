@@ -5,12 +5,13 @@ import { Pipe, PipeTransform } from '@angular/core';
 })
 export class RoleNamePipe implements PipeTransform {
   roleNames: Record<string, string> = {
-    customer: 'Customer',
-    sales: 'Salesman',
+    customer: 'Cliente',
+    sales: 'Sales (loja)',
     manager: 'Manager',
-    seller: 'Seller',
-    admin: 'Administrator',
-    disabled: 'Disabled account',
+    seller: 'Vendedor',
+    shoper: 'Vendedor',
+    admin: 'Admin',
+    disabled: 'Conta desativada',
   };
 
   transform(value: string): string {

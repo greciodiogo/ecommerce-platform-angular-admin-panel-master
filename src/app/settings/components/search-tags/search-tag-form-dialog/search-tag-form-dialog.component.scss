@@ -1,53 +1,78 @@
-mat-dialog-content {
-  min-width: 500px;
-  padding: 24px;
-}
-
-.full-width {
-  width: 100%;
-  margin-bottom: 16px;
-}
-
-.color-field {
+.tf {
   display: flex;
+  flex-direction: column;
   gap: 16px;
+  min-width: min(520px, 80vw);
+}
+
+.tf-icons {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, 40px);
+  gap: 6px;
+}
+
+.tf-icon {
+  all: unset;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--enc-radius-sm);
+  border: 1px solid var(--enc-border);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  color: var(--enc-text-2);
+
+  &:hover {
+    background: var(--enc-hover);
+  }
+
+  &.is-on {
+    border-color: var(--enc-accent-strong);
+    background: var(--enc-accent-soft);
+    color: var(--enc-text);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--enc-accent-strong);
+  }
+}
+
+.tf-color {
+  display: flex;
   align-items: center;
-  margin-bottom: 16px;
+  gap: 10px;
 
-  mat-form-field {
-    flex: 1;
-    margin-bottom: 0;
-  }
-
-  .color-preview {
-    width: 100px;
-    height: 56px;
-    border-radius: 8px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    color: white;
-    font-weight: 500;
-    font-size: 12px;
-    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
-    border: 2px solid #e0e0e0;
+  input[type='color'] {
+    width: 52px !important;
+    padding: 2px !important;
+    cursor: pointer;
   }
 }
 
-mat-checkbox {
-  margin-top: 8px;
+.tf-preview {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px;
+  border-radius: var(--enc-radius);
+  background: var(--enc-surface-2);
 }
 
-mat-dialog-actions {
-  padding: 16px 24px;
-  margin: 0;
+.tf-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  align-self: flex-start;
+  padding: 6px 14px;
+  border-radius: 999px;
+  border: 1.5px solid;
+  background: #fff;
+  font-weight: 600;
+  font-size: 14px;
 
-  button {
-    margin-left: 8px;
-
-    mat-spinner {
-      display: inline-block;
-      margin-right: 8px;
-    }
+  .mat-icon {
+    font-size: 18px;
+    width: 18px;
+    height: 18px;
   }
 }

@@ -1,47 +1,35 @@
-<mat-card>
-  <mat-card-title-group>
-    <mat-card-title>
-      <a mat-button routerLink="/catalog/products">
-        <mat-icon>arrow_back</mat-icon></a
-      >{{ (product$ | async)?.name }}
-    </mat-card-title>
-  </mat-card-title-group>
-  <mat-tab-group dynamicHeight>
-    <mat-tab>
-      <ng-template mat-tab-label>
-        <mat-icon class="mat-tab-icon">info</mat-icon>
-        General
-      </ng-template>
-      <mat-card-content>
-        <app-product-details
-          *ngIf="product$ | async"
-          [product]="(product$ | async) ?? null"
-        ></app-product-details>
-      </mat-card-content>
+<ng-container *ngIf="product$ | async as product; else loading">
+  <enc-page-header
+    pretitle="Produtos"
+    [title]="product.name"
+    backLink="/catalog/products"
+    [subtitle]="'#' + product.id + (product.shop?.shopName ? ' · ' + product.shop.shopName : '') + ' · atualizado a ' + (product.updated | date: 'dd/MM/yyyy, HH:mm')"
+  >
+    <enc-status encTitleExtra [status]="product.visible ? 'visible' : 'hidden'"></enc-status>
+    <span encTitleExtra class="enc-status is-pending" *ngIf="product.hasActivePromotion">Em promoção</span>
+    <enc-status encTitleExtra *ngIf="$any(product).approvalStatus === 'pending'" status="awaiting_approval"></enc-status>
+    <enc-status encTitleExtra *ngIf="$any(product).approvalStatus === 'rejected'" status="rejected"></enc-status>
+  </enc-page-header>
+
+  <div class="pr-approval" *ngIf="$any(product).approvalStatus && $any(product).approvalStatus !== 'approved'" role="status">
+    <mat-icon fontSet="material-icons-outlined" aria-hidden="true">{{ $any(product).approvalStatus === 'pending' ? 'hourglass_top' : 'block' }}</mat-icon>
+    <span *ngIf="$any(product).approvalStatus === 'pending'">Este produto <strong>ainda não foi aprovado</strong> e não aparece no website nem nas apps. Aprova-o em Produtos → Por aprovar.</span>
+    <span *ngIf="$any(product).approvalStatus === 'rejected'">Produto <strong>rejeitado</strong>: {{ $any(product).rejectionReason || 'sem motivo indicado' }}. Não aparece no website nem nas apps.</span>
+  </div>
+
+  <mat-tab-group class="enc-mat-tabs" animationDuration="0ms" mat-stretch-tabs="false" mat-align-tabs="start">
+    <mat-tab label="Geral">
+      <app-product-details [product]="product"></app-product-details>
     </mat-tab>
-    <mat-tab>
-      <ng-template mat-tab-label>
-        <mat-icon class="mat-tab-icon">list</mat-icon>
-        Attributes
-      </ng-template>
-      <mat-card-content>
-        <app-product-attributes
-          *ngIf="product$ | async"
-          [product]="(product$ | async) ?? null"
-        ></app-product-attributes>
-      </mat-card-content>
+    <mat-tab [label]="'Atributos (' + (product.attributes?.length || 0) + ')'">
+      <app-product-attributes [product]="product"></app-product-attributes>
     </mat-tab>
-    <mat-tab>
-      <ng-template mat-tab-label>
-        <mat-icon class="mat-tab-icon">reviews</mat-icon>
-        Ratings
-      </ng-template>
-      <mat-card-content>
-        <app-product-ratings
-          *ngIf="product$ | async"
-          [product]="(product$ | async) ?? null"
-        ></app-product-ratings
-      ></mat-card-content>
+    <mat-tab [label]="'Avaliações (' + (product.ratings?.length || 0) + ')'">
+      <app-product-ratings [product]="product"></app-product-ratings>
     </mat-tab>
   </mat-tab-group>
-</mat-card>
+</ng-container>
+
+<ng-template #loading>
+  <enc-empty title="A carregar o produto…"></enc-empty>
+</ng-template>

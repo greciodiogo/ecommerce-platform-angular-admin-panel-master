@@ -1,66 +1,65 @@
-<mat-card>
-  <form (submit)="add()" [formGroup]="addForm">
-    <mat-card-title>Add shop</mat-card-title>
-    <mat-card-content>
-      <mat-form-field appearance="outline">
-        <mat-label>Shop Name</mat-label>
-        <input matInput type="shopName" formControlName="shopName" required />
-        <mat-error *ngIf="addForm.controls.shopName.invalid">
-          <ng-container *ngIf="addForm.controls.shopName.hasError('conflict')">
-          </ng-container>
-          <ng-container *ngIf="!addForm.controls.shopName.hasError('conflict')">
-            Invalid shopName
-          </ng-container>
-        </mat-error>
-      </mat-form-field>
-      <mat-form-field appearance="outline">
-        <mat-label>Shop Alvara</mat-label>
-        <input matInput type="text" formControlName="alvara" required />
-        <mat-error *ngIf="addForm.controls.alvara.invalid">
-          Invalid Alvara
-        </mat-error>
-      </mat-form-field>
-      <mat-form-field appearance="outline">
-        <mat-label>NIF</mat-label>
-        <input matInput type="text" formControlName="nif" required/>
-        <mat-error *ngIf="addForm.controls.nif.invalid">
-          Invalid NIF
-        </mat-error>
-      </mat-form-field>
-      <mat-form-field appearance="outline">
-        <mat-label>Shop contact Phone</mat-label>
-        <input matInput type="text" formControlName="contactPhone" />
-      </mat-form-field>
-      <mat-form-field appearance="outline">
-        <mat-label>Shop Address</mat-label>
-        <input matInput type="text" formControlName="address" />
-      </mat-form-field>
-    </mat-card-content>
-    <mat-card-title>Credentials Details</mat-card-title>
-    <mat-card-content>
-      <mat-form-field appearance="outline">
-        <mat-label>Email</mat-label>
-        <input matInput type="text" formControlName="email" required />
-        <mat-error *ngIf="addForm.controls.email.invalid">
-          <ng-container *ngIf="addForm.controls.email.hasError('conflict')">
-            Email is already taken
-          </ng-container>
-          <ng-container *ngIf="!addForm.controls.email.hasError('conflict')">
-            Invalid email
-          </ng-container>
-        </mat-error>
-      </mat-form-field>
-      <mat-form-field appearance="outline">
-        <mat-label>Password</mat-label>
-        <input matInput type="password" formControlName="password" required />
-        <mat-error *ngIf="addForm.controls.password.invalid">
-          Invalid password
-        </mat-error>
-      </mat-form-field>
-    </mat-card-content>
+<h2 mat-dialog-title>Nova loja</h2>
+<form [formGroup]="addForm" (submit)="add()">
+  <div mat-dialog-content class="cs">
+    <p class="cs-intro">Cria a loja e a conta de acesso do lojista (perfil Sales).</p>
 
-    <mat-card-actions align="end">
-      <button mat-flat-button color="primary" type="submit">Add</button>
-    </mat-card-actions>
-  </form>
-</mat-card>
+    <span class="enc-label">Dados da loja</span>
+    <div class="enc-form-grid">
+      <div class="enc-field is-full" [class.is-invalid]="invalid('shopName')">
+        <label for="cs-name">Nome da loja<span class="enc-req">*</span></label>
+        <input id="cs-name" type="text" formControlName="shopName" maxlength="60" required />
+        <span class="enc-error" *ngIf="invalid('shopName')">Entre 4 e 60 caracteres.</span>
+      </div>
+      <div class="enc-field" [class.is-invalid]="invalid('nif')">
+        <label for="cs-nif">NIF<span class="enc-req">*</span></label>
+        <input id="cs-nif" type="text" formControlName="nif" maxlength="13" required />
+        <span class="enc-error" *ngIf="invalid('nif')">Até 13 caracteres, só letras e números.</span>
+        <span class="enc-hint" *ngIf="!invalid('nif')">{{ addForm.value.nif?.length || 0 }}/13</span>
+      </div>
+      <div class="enc-field" [class.is-invalid]="invalid('alvara')">
+        <label for="cs-alvara">Alvará<span class="enc-req">*</span></label>
+        <input id="cs-alvara" type="text" formControlName="alvara" maxlength="30" required />
+        <span class="enc-error" *ngIf="invalid('alvara')">Indica o número do alvará.</span>
+      </div>
+      <div class="enc-field" [class.is-invalid]="invalid('contactPhone')">
+        <label for="cs-phone">Telefone<span class="enc-req">*</span></label>
+        <div class="enc-input-group">
+          <span class="enc-addon">+244</span>
+          <input id="cs-phone" type="tel" inputmode="numeric" formControlName="contactPhone" maxlength="12" placeholder="923456789" (input)="onPhoneInput($any($event.target))" required />
+        </div>
+        <span class="enc-error" *ngIf="invalid('contactPhone')">9 dígitos, a começar por 9 (móvel) ou 2 (fixo).</span>
+      </div>
+      <div class="enc-field" [class.is-invalid]="invalid('address')">
+        <label for="cs-address">Morada</label>
+        <input id="cs-address" type="text" formControlName="address" maxlength="25" />
+        <span class="enc-hint">{{ addForm.value.address?.length || 0 }}/25</span>
+      </div>
+    </div>
+
+    <span class="enc-label cs-section">Conta do lojista</span>
+    <div class="enc-form-grid">
+      <div class="enc-field" [class.is-invalid]="invalid('email')">
+        <label for="cs-email">Email<span class="enc-req">*</span></label>
+        <input id="cs-email" type="email" formControlName="email" autocomplete="off" required />
+        <span class="enc-error" *ngIf="invalid('email')">Email inválido.</span>
+      </div>
+      <div class="enc-field" [class.is-invalid]="invalid('password')">
+        <label for="cs-pass">Password inicial<span class="enc-req">*</span></label>
+        <div class="enc-input-group cs-pass">
+          <input id="cs-pass" [type]="showPassword ? 'text' : 'password'" formControlName="password" autocomplete="new-password" required />
+          <button type="button" class="enc-btn" (click)="showPassword = !showPassword" [attr.aria-label]="showPassword ? 'Esconder password' : 'Mostrar password'">
+            <mat-icon fontSet="material-icons-outlined">{{ showPassword ? 'visibility_off' : 'visibility' }}</mat-icon>
+          </button>
+        </div>
+        <span class="enc-error" *ngIf="invalid('password')">Mínimo 8 caracteres.</span>
+        <span class="enc-hint" *ngIf="!invalid('password')">Pede ao lojista para a mudar no primeiro acesso.</span>
+      </div>
+    </div>
+
+    <div class="cs-error" *ngIf="error" role="alert">{{ error }}</div>
+  </div>
+  <div mat-dialog-actions align="end">
+    <button type="button" class="enc-btn" (click)="close()">Cancelar</button>
+    <button type="submit" class="enc-btn enc-btn-primary" [disabled]="busy">{{ busy ? 'A criar…' : 'Criar loja' }}</button>
+  </div>
+</form>

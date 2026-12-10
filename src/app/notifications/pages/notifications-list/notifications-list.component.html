@@ -1,95 +1,70 @@
-<div class="notifications-container">
-  <mat-card>
-    <mat-card-header>
-      <mat-card-title>
-        <div class="header-content">
-          <h2>Notificações</h2>
-          <button 
-            mat-raised-button 
-            color="primary" 
-            (click)="markAllAsRead()"
-            [disabled]="filteredNotifications.length === 0 || filter === 'read'"
-          >
-            <mat-icon>done_all</mat-icon>
-            Marcar todas como lidas
-          </button>
-        </div>
-      </mat-card-title>
-    </mat-card-header>
+<enc-page-header pretitle="Conta" title="Notificações" [subtitle]="unreadCount ? unreadCount + ' por ler' : 'Tudo lido'">
+  <button type="button" class="enc-btn" (click)="markAllAsRead()" [disabled]="!unreadCount">
+    <mat-icon fontSet="material-icons-outlined">done_all</mat-icon>Marcar todas como lidas
+  </button>
+</enc-page-header>
 
-    <mat-card-content>
-      <!-- Filtros -->
-      <mat-button-toggle-group 
-        [value]="filter" 
-        (change)="onFilterChange($event.value)"
-        class="filter-group"
+<section class="enc-card">
+  <div class="enc-list-toolbar">
+    <div class="enc-tabs" role="group" aria-label="Filtrar por estado">
+      <button type="button" [class.is-on]="filter === 'unread'" (click)="setFilter('unread')">Por ler ({{ unreadCount }})</button>
+      <button type="button" [class.is-on]="filter === 'all'" (click)="setFilter('all')">Todas ({{ all.length }})</button>
+      <button type="button" [class.is-on]="filter === 'read'" (click)="setFilter('read')">Lidas ({{ all.length - unreadCount }})</button>
+    </div>
+    <div class="nl-types" *ngIf="types.length > 1" role="group" aria-label="Filtrar por tipo">
+      <button type="button" class="nl-type" *ngFor="let t of types" [class.is-on]="type === t.value" (click)="setType(t.value)" [attr.aria-pressed]="type === t.value">
+        <mat-icon fontSet="material-icons-outlined" aria-hidden="true">{{ notifType(t.value).icon }}</mat-icon>{{ t.label }} <span>{{ t.count }}</span>
+      </button>
+    </div>
+  </div>
+
+  <mat-progress-bar *ngIf="loading" mode="indeterminate"></mat-progress-bar>
+  <div class="nl-error" *ngIf="error" role="alert">{{ error }} <button type="button" class="enc-link-btn" (click)="load()">Tentar de novo</button></div>
+
+  <ng-container *ngIf="!loading && !error">
+    <div class="nl-day" *ngFor="let d of days; trackBy: trackDay">
+      <h4>{{ d.label }}</h4>
+      <div
+        class="nl-item"
+        *ngFor="let n of d.items; trackBy: trackId"
+        [class.is-unread]="!n.isRead"
+        [class.is-link]="hasLink(n)"
+        (click)="open(n)"
+        (keydown.enter)="open(n)"
+        tabindex="0"
+        role="button"
       >
-        <mat-button-toggle value="unread">
-          Não lidas ({{ unreadCount }})
-        </mat-button-toggle>
-        <mat-button-toggle value="all">
-          Todas ({{ totalCount }})
-        </mat-button-toggle>
-        <mat-button-toggle value="read">
-          Lidas ({{ readCount }})
-        </mat-button-toggle>
-      </mat-button-toggle-group>
-
-      <!-- Loading -->
-      <div *ngIf="loading" class="loading-container">
-        <mat-spinner diameter="50"></mat-spinner>
-        <p>Carregando notificações...</p>
-      </div>
-
-      <!-- Lista de notificações -->
-      <div *ngIf="!loading && filteredNotifications.length > 0" class="notifications-list">
-        <mat-card 
-          *ngFor="let notification of filteredNotifications"
-          class="notification-card"
-          [class.unread]="!notification.isRead"
-          (click)="onNotificationClick(notification)"
-        >
-          <div class="notification-content">
-            <div class="notification-icon" [ngClass]="getNotificationColor(notification.type)">
-              <mat-icon>{{ getNotificationIcon(notification.type) }}</mat-icon>
-            </div>
-            
-            <div class="notification-body">
-              <div class="notification-header">
-                <h3>{{ notification.title }}</h3>
-                <span class="notification-time">{{ notification.createdAt | date: 'short' }}</span>
-              </div>
-              <p class="notification-message">{{ notification.message }}</p>
-              <div class="notification-meta">
-                <mat-chip [class]="'chip-' + notification.type">
-                  {{ notification.type }}
-                </mat-chip>
-                <span *ngIf="!notification.isRead" class="unread-badge">Não lida</span>
-              </div>
-            </div>
-
-            <div class="notification-actions">
-              <button 
-                mat-icon-button 
-                color="warn"
-                (click)="deleteNotification(notification, $event)"
-                matTooltip="Excluir notificação"
-              >
-                <mat-icon>delete</mat-icon>
-              </button>
-            </div>
+        <span class="nl-icon" [ngClass]="notifType(n.type).tone">
+          <mat-icon fontSet="material-icons-outlined" aria-hidden="true">{{ notifType(n.type).icon }}</mat-icon>
+        </span>
+        <div class="nl-body">
+          <div class="nl-title">
+            <span class="nl-dot" *ngIf="!n.isRead" aria-label="Por ler"></span>
+            <strong>{{ n.title }}</strong>
           </div>
-        </mat-card>
+          <p class="nl-msg">{{ n.message }}</p>
+          <span class="enc-cell-sub">{{ notifType(n.type).label }} · {{ n.createdAt | date: 'HH:mm' }}</span>
+        </div>
+        <div class="nl-actions">
+          <button type="button" class="enc-icon-btn" *ngIf="!n.isRead" (click)="markRead(n, $event)" title="Marcar como lida" aria-label="Marcar como lida">
+            <mat-icon fontSet="material-icons-outlined">done</mat-icon>
+          </button>
+          <button type="button" class="enc-icon-btn" (click)="remove(n, $event)" title="Eliminar" aria-label="Eliminar notificação">
+            <mat-icon fontSet="material-icons-outlined">delete</mat-icon>
+          </button>
+          <mat-icon class="nl-go" *ngIf="hasLink(n)" aria-hidden="true">chevron_right</mat-icon>
+        </div>
       </div>
+    </div>
 
-      <!-- Estado vazio -->
-      <div *ngIf="!loading && filteredNotifications.length === 0" class="empty-state">
-        <mat-icon>notifications_none</mat-icon>
-        <h3>Nenhuma notificação</h3>
-        <p *ngIf="filter === 'unread'">Você não tem notificações não lidas</p>
-        <p *ngIf="filter === 'read'">Você não tem notificações lidas</p>
-        <p *ngIf="filter === 'all'">Você ainda não recebeu nenhuma notificação</p>
-      </div>
-    </mat-card-content>
-  </mat-card>
-</div>
+    <div class="nl-more" *ngIf="filteredCount > shown">
+      <button type="button" class="enc-btn" (click)="more()">Mostrar mais ({{ filteredCount - shown }})</button>
+    </div>
+
+    <enc-empty
+      *ngIf="!filteredCount"
+      [title]="filter === 'unread' ? 'Nada por ler' : 'Sem notificações'"
+      [text]="filter === 'unread' ? 'Estás em dia. As novas encomendas aparecem aqui.' : 'Ainda não recebeste notificações.'"
+    ></enc-empty>
+  </ng-container>
+</section>

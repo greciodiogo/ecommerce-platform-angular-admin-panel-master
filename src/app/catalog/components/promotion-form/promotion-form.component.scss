@@ -1,0 +1,64 @@
+.pf {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(280px, 1fr);
+  gap: 20px;
+  align-items: start;
+
+  @media (max-width: 1100px) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.pf-main,
+.pf-side {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  min-width: 0;
+}
+
+.pf-days {
+  margin: 0;
+  font-size: 13px;
+  color: var(--enc-text-2);
+}
+
+.pf-discount {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.pf-disc-input {
+  border-radius: var(--enc-radius-sm) 0 0 var(--enc-radius-sm) !important;
+}
+
+.pf-addon-right {
+  border-left: 0 !important;
+  border-right: 1px solid var(--enc-border-strong) !important;
+  border-radius: 0 var(--enc-radius-sm) var(--enc-radius-sm) 0 !important;
+}
+
+.pf-preview {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px;
+  border-radius: var(--enc-radius-sm);
+  background: var(--enc-surface-2);
+  font-size: 14px;
+}
+
+.pf-save {
+  position: sticky;
+  bottom: 16px;
+}
+
+.pf-error {
+  margin-bottom: 12px;
+  padding: 10px 12px;
+  border-radius: var(--enc-radius-sm);
+  background: #fdecec;
+  color: #a52222;
+  font-size: 13px;
+}

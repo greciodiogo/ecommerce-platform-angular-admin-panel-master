@@ -19,6 +19,7 @@ export class OrderItemsComponent implements OnInit, OnChanges {
   @Input() order: Order | null = null;
   dataSource = new MatTableDataSource<OrderItem & { total: number }>();
 
+  readonly columns = ['name', 'price', 'quantity', 'total'];
   itemsQuantity = 0;
   itemsTotal = 0;
 

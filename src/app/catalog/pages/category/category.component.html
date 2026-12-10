@@ -1,35 +1,16 @@
-<mat-card>
-  <mat-card-title-group>
-    <mat-card-title>
-      <a mat-button routerLink="/catalog/categories">
-        <mat-icon>arrow_back</mat-icon></a
-      >{{ (category$ | async)?.name }}
-    </mat-card-title>
-  </mat-card-title-group>
-  <mat-tab-group dynamicHeight>
-    <mat-tab>
-      <ng-template mat-tab-label>
-        <mat-icon class="mat-tab-icon">info</mat-icon>
-        General
-      </ng-template>
-      <mat-card-content>
-        <app-category-details
-          *ngIf="category$ | async"
-          [category]="(category$ | async) ?? null"
-        ></app-category-details>
-      </mat-card-content>
+<ng-container *ngIf="category$ | async as c; else loading">
+  <enc-page-header pretitle="Categorias" [title]="c.name" backLink="/catalog/categories" [subtitle]="c.parentCategory ? 'Dentro de «' + c.parentCategory.name + '»' : 'Categoria de topo'"></enc-page-header>
+  <mat-tab-group class="enc-mat-tabs" animationDuration="0ms" mat-stretch-tabs="false" mat-align-tabs="start">
+    <mat-tab label="Dados">
+      <app-category-details [category]="c"></app-category-details>
     </mat-tab>
-    <mat-tab>
-      <ng-template mat-tab-label>
-        <mat-icon class="mat-tab-icon">inventory_2</mat-icon>
-        Products
+    <mat-tab label="Produtos">
+      <ng-template matTabContent>
+        <app-category-products [category]="c"></app-category-products>
       </ng-template>
-      <mat-card-content>
-        <app-category-products
-          *ngIf="category$ | async"
-          [category]="(category$ | async) ?? null"
-        ></app-category-products
-      ></mat-card-content>
     </mat-tab>
   </mat-tab-group>
-</mat-card>
+</ng-container>
+<ng-template #loading>
+  <enc-empty title="A carregar a categoria…"></enc-empty>
+</ng-template>

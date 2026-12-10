@@ -1,87 +1,41 @@
-<mat-card>
-  <mat-card-title>Frequent Answer and Questions</mat-card-title>
-  <mat-card-content>
-    <mat-table
-      [dataSource]="dataSource"
-      multiTemplateDataRows
-      matSort
-      matSortActive="order"
-      matSortDirection="asc"
-    >
-      <ng-container matColumnDef="id">
-        <mat-header-cell *matHeaderCellDef mat-sort-header="id"
-          >ID</mat-header-cell
-        >
-        <mat-cell *matCellDef="let faq"
-          >{{ faq.id }} <a [routerLink]="['/catalog/faqs', faq.id]"></a
-        ></mat-cell>
-      </ng-container>
-      <ng-container matColumnDef="order">
-        <mat-header-cell *matHeaderCellDef mat-sort-header="order"
-          >Order</mat-header-cell
-        >
-        <mat-cell *matCellDef="let faq">{{ faq.order }}</mat-cell>
-      </ng-container>
-      <ng-container matColumnDef="category">
-        <mat-header-cell *matHeaderCellDef mat-sort-header="category"
-          >Category</mat-header-cell
-        >
-        <mat-cell *matCellDef="let faq">
-          <span class="category-badge category-{{ faq.category }}">
-            {{ faq.category | titlecase }}
-          </span>
-        </mat-cell>
-      </ng-container>
-      <ng-container matColumnDef="question">
-        <mat-header-cell *matHeaderCellDef mat-sort-header="question"
-          >Question</mat-header-cell
-        >
-        <mat-cell *matCellDef="let faq">{{ faq.question }}</mat-cell>
-      </ng-container>
-      <ng-container matColumnDef="answer">
-        <mat-header-cell *matHeaderCellDef mat-sort-header="answer">
-          Answer
-        </mat-header-cell>
-        <mat-cell *matCellDef="let faq">{{ faq.answer | slice:0:100 }}{{ faq.answer.length > 100 ? '...' : '' }}</mat-cell>
-      </ng-container>
-      <ng-container matColumnDef="visible">
-        <mat-header-cell *matHeaderCellDef mat-sort-header="is_active">
-          Status
-        </mat-header-cell>
-        <mat-cell *matCellDef="let faq">
-          {{ faq.is_active ? 'Active' : 'Inactive' }}
-        </mat-cell>
-      </ng-container>
+<enc-page-header pretitle="Configuração" title="FAQs" [subtitle]="faqs.length + ' perguntas frequentes mostradas no website e nas apps (PT e EN).'">
+  <a class="enc-btn enc-btn-primary" routerLink="/catalog/faqs/new"><mat-icon fontSet="material-icons-outlined">add</mat-icon>Nova pergunta</a>
+</enc-page-header>
 
-      <mat-header-row
-        *matHeaderRowDef="['id', 'order', 'category', 'question', 'answer', 'visible']"
-      ></mat-header-row>
-      <mat-row
-        *matRowDef="let faq; columns: ['id', 'order', 'category', 'question', 'answer', 'visible']"
-        class="faq-row"
-      ></mat-row>
-    </mat-table>
-    <span *ngIf="(faqs$ | async)?.length === 0" class="empty-placeholder">
-      No faqs found
-    </span>
-    <mat-paginator
-      showFirstLastButtons
-      hidePageSize="true"
-      pageSize="30"
-    ></mat-paginator>
-  </mat-card-content>
-  <a
-    class="add-button"
-    mat-fab
-    color="primary"
-    routerLink="/catalog/faqs/new"
-    [appAuthRole]="['admin', 'manager']"
-    [ngClass]="{
-      'admin_color': (role$ | async) === 'admin',
-      'sales_color': (role$ | async) === 'sales',
-      'manager_color': (role$ | async) === 'manager',
-  }"
-  >
-    <mat-icon>add</mat-icon>
-  </a>
-</mat-card>
+<section class="enc-card">
+  <div class="enc-list-toolbar">
+    <div class="enc-tabs" role="group" aria-label="Filtrar por categoria">
+      <button type="button" [class.is-on]="tab === ''" (click)="tab = ''">Todas <span class="enc-count">{{ count('') }}</span></button>
+      <button type="button" *ngFor="let c of categories" [class.is-on]="tab === c.value" (click)="tab = c.value">{{ c.label }} <span class="enc-count">{{ count(c.value) }}</span></button>
+    </div>
+    <label class="enc-search">
+      <mat-icon fontSet="material-icons-outlined" aria-hidden="true">search</mat-icon>
+      <input type="search" placeholder="Pergunta ou resposta" aria-label="Pesquisar FAQs" [(ngModel)]="search" />
+    </label>
+  </div>
+
+  <mat-progress-bar *ngIf="!loaded" mode="indeterminate"></mat-progress-bar>
+
+  <div class="fq-group" *ngFor="let g of groups">
+    <h3 class="fq-group-title"><mat-icon fontSet="material-icons-outlined" aria-hidden="true">{{ g.icon }}</mat-icon>{{ g.label }} <span class="enc-count">{{ g.items.length }}</span></h3>
+    <div class="fq-item" *ngFor="let f of g.items" [class.is-open]="openId === f.id">
+      <button type="button" class="fq-q" (click)="toggle(f)" [attr.aria-expanded]="openId === f.id">
+        <span class="fq-order">{{ f.order ?? 0 }}</span>
+        <span class="fq-text">{{ f.question }}</span>
+        <span class="enc-status is-neutral fq-off" *ngIf="!active(f)">Inativa</span>
+        <mat-icon fontSet="material-icons-outlined" class="fq-chev" aria-hidden="true">expand_more</mat-icon>
+      </button>
+      <div class="fq-a" *ngIf="openId === f.id">
+        <p>{{ f.answer }}</p>
+        <div class="fq-en" *ngIf="f.question_en || f.answer_en">
+          <span class="enc-label">Inglês</span>
+          <strong>{{ f.question_en || '—' }}</strong>
+          <p>{{ f.answer_en || '—' }}</p>
+        </div>
+        <div class="enc-detail-actions"><a class="enc-btn enc-btn-primary" [routerLink]="['/catalog/faqs', f.id]">Editar</a></div>
+      </div>
+    </div>
+  </div>
+
+  <enc-empty *ngIf="loaded && !groups.length" [title]="search ? 'Nada encontrado' : 'Ainda não há FAQs'" [text]="search ? 'Muda a pesquisa.' : ''"></enc-empty>
+</section>

@@ -1,39 +1,60 @@
-<mat-card>
-  <mat-card-title-group>
-    <mat-card-title> Settings </mat-card-title>
-  </mat-card-title-group>
-  <mat-tab-group dynamicHeight>
-    <mat-tab>
-      <ng-template mat-tab-label>
-        <mat-icon class="mat-tab-icon">settings</mat-icon>
-        General
-      </ng-template>
-      <mat-card-content>
-        <app-settings-list [builtin]="true"></app-settings-list>
-      </mat-card-content>
-    </mat-tab>
-    <mat-tab>
-      <ng-template mat-tab-label>
-        <mat-icon class="mat-tab-icon">tune</mat-icon>
-        Custom
-      </ng-template>
-      <mat-card-content>
-        <app-settings-list [builtin]="false"></app-settings-list>
-      </mat-card-content>
-    </mat-tab>
-    <!-- <mat-tab>
-      <ng-template mat-tab-label>
-        <mat-icon class="mat-tab-icon">file_upload</mat-icon>
-        Export data
-      </ng-template>
-      <mat-card-content> <app-export></app-export></mat-card-content>
-    </mat-tab> -->
-    <mat-tab>
-      <ng-template mat-tab-label>
-        <mat-icon class="mat-tab-icon">file_download</mat-icon>
-        Import data
-      </ng-template>
-      <mat-card-content> <app-import></app-import> </mat-card-content>
-    </mat-tab>
-  </mat-tab-group>
-</mat-card>
+<enc-page-header pretitle="Configuração" title="Definições" subtitle="Opções gerais do website, das apps e do admin.">
+  <button type="button" class="enc-btn" (click)="discard()" [disabled]="!dirtyCount">Descartar</button>
+  <button type="button" class="enc-btn enc-btn-primary" (click)="save()" [disabled]="!dirtyCount">Guardar{{ dirtyCount ? ' (' + dirtyCount + ')' : '' }}</button>
+</enc-page-header>
+
+<div class="st-grid">
+  <section class="enc-card" *ngFor="let g of groups; trackBy: trackGroup">
+    <div class="enc-card-head">
+      <h3>{{ g.name }}</h3>
+      <a class="enc-link-btn" *ngIf="g.name === 'Splash da app'" routerLink="/splash-screens">Gerir splash screens</a>
+    </div>
+    <div class="st-list">
+      <div class="st-row" *ngFor="let s of g.items; trackBy: trackSetting" [class.is-changed]="changed(s)">
+        <div class="st-label">
+          <label [for]="'st-' + s.id">{{ meta(s).label }}</label>
+          <span class="enc-cell-sub">{{ meta(s).hint }}</span>
+          <span class="st-warn" *ngIf="meta(s).warn">⚠️ {{ meta(s).warn }}</span>
+        </div>
+        <div class="st-control" [class.is-invalid]="invalid(s)">
+          <label class="enc-switch" *ngIf="isBool(s)">
+            <input [id]="'st-' + s.id" type="checkbox" [checked]="draft[s.id] === 'true'" (change)="setBool(s, $any($event.target).checked)" />
+            <span>{{ draft[s.id] === 'true' ? 'Ligado' : 'Desligado' }}</span>
+          </label>
+          <ng-container *ngIf="!isBool(s)">
+            <span class="st-color" *ngIf="isColorSetting(s)">
+              <input type="color" [value]="draft[s.id]" (input)="draft[s.id] = $any($event.target).value" [attr.aria-label]="meta(s).label + ' (cor)'" />
+            </span>
+            <input
+              *ngIf="s.type === 'number' || s.type === 'string'"
+              class="enc-input"
+              [id]="'st-' + s.id"
+              [type]="s.type === 'number' ? 'number' : 'text'"
+              [(ngModel)]="draft[s.id]"
+            />
+            <enc-code-select
+              *ngIf="s.type === 'country' || s.type === 'countriesList' || s.type === 'currencyCode' || s.type === 'currenciesList'"
+              [type]="s.type"
+              [inputId]="'st-' + s.id"
+              [ariaLabel]="meta(s).label"
+              [(ngModel)]="draft[s.id]"
+            ></enc-code-select>
+          </ng-container>
+          <span class="enc-error" *ngIf="invalid(s)">Valor inválido.</span>
+          <button type="button" class="enc-btn enc-btn-sm enc-btn-danger" *ngIf="!s.builtin" (click)="delete(s)" [attr.aria-label]="'Eliminar ' + s.name">
+            <mat-icon fontSet="material-icons-outlined">delete</mat-icon>
+          </button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="enc-card">
+    <div class="enc-card-head"><h3>Nova definição personalizada</h3><span class="enc-cell-sub">Só tem efeito se o website, as apps ou a API a lerem pelo nome.</span></div>
+    <div class="enc-card-body"><app-setting-add-form></app-setting-add-form></div>
+  </section>
+
+  <section class="enc-card st-risk">
+    <div class="enc-card-body"><app-import></app-import></div>
+  </section>
+</div>

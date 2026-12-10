@@ -1,35 +1,46 @@
-mat-card {
-  padding: 0;
+:host {
+  display: block;
+}
 
-  mat-card-title {
-    a {
-      margin-top: -4px;
-      position: relative;
-      display: inline-block;
-      top: -4px;
-      padding-left: 0;
-      padding-right: 0;
-      width: 36px;
-      min-width: 36px;
-      margin-right: 12px;
-      margin-left: -6px;
-    }
-    padding: 16px 16px 6px;
-    margin-bottom: 0;
-  }
+.pr-kpis {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 16px;
+  margin-bottom: 20px;
+}
 
-  mat-card-content {
-    padding: 16px;
-    min-height: 120px;
-    margin-bottom: 0;
+.pr-kpi {
+  padding: 16px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+
+  strong {
+    font-size: 20px;
+    font-weight: 700;
   }
 }
 
-.mat-tab-icon {
-  margin-right: 8px;
+.pr-discount {
+  color: #a52222;
 }
 
+.pr-slug {
+  font-size: 15px !important;
+  overflow-wrap: anywhere;
+}
 
-.mat-t {
-  margin: 0;
+.pr-bar {
+  display: block;
+  height: 4px;
+  border-radius: 2px;
+  background: #eef0f4;
+  overflow: hidden;
+
+  span {
+    display: block;
+    height: 100%;
+    background: var(--enc-success);
+  }
 }

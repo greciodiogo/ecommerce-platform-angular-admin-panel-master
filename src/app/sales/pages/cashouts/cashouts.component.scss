@@ -1,0 +1,56 @@
+.summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 24px;
+  margin: 12px 0 8px;
+
+  .value {
+    font-size: 20px;
+    font-weight: 600;
+  }
+}
+
+.withdraw {
+  border: 1px solid rgba(0, 0, 0, 0.12);
+  border-radius: 8px;
+  padding: 12px 16px;
+  margin: 12px 0 20px;
+  max-width: 640px;
+
+  h3 {
+    margin: 0 0 8px;
+  }
+
+  .row-fields {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+
+    mat-form-field {
+      flex: 1 1 200px;
+    }
+  }
+
+  .confirm {
+    background: #fff4e0;
+    padding: 8px 12px;
+    border-radius: 4px;
+    margin-bottom: 8px;
+  }
+
+  .actions {
+    display: flex;
+    gap: 8px;
+  }
+}
+
+.result-ok {
+  color: #11663a;
+}
+
+.chip--requested,
+.chip--unknown,
+.chip--failed {
+  background: #fff4e0;
+  color: #8a5300;
+}

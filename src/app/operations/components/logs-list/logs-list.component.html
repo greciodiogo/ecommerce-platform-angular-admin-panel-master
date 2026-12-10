@@ -1,91 +1,89 @@
-<mat-card>
-  <mat-card-title> Operation Logs </mat-card-title>
-  <mat-card-content>
-    <mat-table
-      [dataSource]="dataSource"
-      multiTemplateDataRows
-      matSort
-      matSortActive="timestamp"
-      matSortDirection="desc"
-      (matSortChange)="expandedLog = null"
-    >
-      <ng-container matColumnDef="id">
-        <mat-header-cell *matHeaderCellDef mat-sort-header="id">ID</mat-header-cell>
-        <mat-cell *matCellDef="let log">{{ log.id }}</mat-cell>
-      </ng-container>
-      <ng-container matColumnDef="userName">
-        <mat-header-cell *matHeaderCellDef>User</mat-header-cell>
-        <mat-cell *matCellDef="let log">
-          {{
-            log.details?.result?.user?.firstName
-              ? (log.details.result.user.firstName + ' ' + log.details.result.user.lastName)
-              : (log.details?.result?.user?.email
-                  ? log.details.result.user.email
-                  : ( log.userName || log.userId || 'Unknown User'))
-          }}
-        </mat-cell>
-      </ng-container>
-      <ng-container matColumnDef="action">
-        <mat-header-cell *matHeaderCellDef mat-sort-header="action">Action</mat-header-cell>
-        <mat-cell *matCellDef="let log">{{ log.action }}</mat-cell>
-      </ng-container>
-      <ng-container matColumnDef="entity">
-        <mat-header-cell *matHeaderCellDef mat-sort-header="entity">Entity</mat-header-cell>
-        <mat-cell *matCellDef="let log">{{ log.entity }}</mat-cell>
-      </ng-container>
-      <ng-container matColumnDef="entityId">
-        <mat-header-cell *matHeaderCellDef mat-sort-header="entityId">Entity ID</mat-header-cell>
-        <mat-cell *matCellDef="let log">{{ log.entityId }}</mat-cell>
-      </ng-container>
-      <ng-container matColumnDef="description">
-        <mat-header-cell *matHeaderCellDef mat-sort-header="description">Description</mat-header-cell>
-        <mat-cell *matCellDef="let log">{{ log.description }}</mat-cell>
-      </ng-container>
-      <ng-container matColumnDef="timestamp">
-        <mat-header-cell *matHeaderCellDef mat-sort-header="timestamp">Timestamp</mat-header-cell>
-        <mat-cell *matCellDef="let log">{{ log.timestamp | date:'short' }}</mat-cell>
-      </ng-container>
-      <ng-container matColumnDef="expand">
-        <mat-header-cell *matHeaderCellDef aria-label="row actions">&nbsp;</mat-header-cell>
-        <mat-cell *matCellDef="let log">
-          <button
-            mat-icon-button
-            aria-label="expand row"
-            (click)="expandedLog = expandedLog === log ? null : log; $event.stopPropagation()"
-          >
-            <mat-icon *ngIf="expandedLog !== log">keyboard_arrow_down</mat-icon>
-            <mat-icon *ngIf="expandedLog === log">keyboard_arrow_up</mat-icon>
-          </button>
-          <button
-            mat-icon-button
-            color="warn"
-            aria-label="delete log"
-            (click)="$event.stopPropagation(); store.dispatch(OperationsActions.deleteLog({ id: log.id }))"
-          >
-            <mat-icon>delete</mat-icon>
-          </button>
-        </mat-cell>
-      </ng-container>
-      <ng-container matColumnDef="expandedDetail">
-        <mat-cell *matCellDef="let log" [attr.colspan]="7">
-          <div
-            *ngIf="expandedLog === log"
-            class="log-detail"
-            [@detailExpand]="log && log === expandedLog ? 'expanded' : 'collapsed'"
-          >
-            <app-log-detail [log]="log" (cancel)="expandedLog = null"></app-log-detail>
+<div class="lg-filters">
+  <label class="enc-search lg-q">
+    <mat-icon fontSet="material-icons-outlined" aria-hidden="true">search</mat-icon>
+    <input type="search" placeholder="Descrição, ID ou utilizador" aria-label="Pesquisar no registo" [(ngModel)]="filters.q" (input)="applyFilters()" />
+  </label>
+  <select class="enc-input" aria-label="Utilizador" [(ngModel)]="filters.user" (change)="applyFilters()">
+    <option value="">Todos os utilizadores</option>
+    <option *ngFor="let u of users" [value]="u">{{ u }}</option>
+  </select>
+  <select class="enc-input" aria-label="Ação" [(ngModel)]="filters.action" (change)="applyFilters()">
+    <option value="">Todas as ações</option>
+    <option value="create">Criou</option>
+    <option value="update">Alterou</option>
+    <option value="delete">Apagou</option>
+  </select>
+  <select class="enc-input" aria-label="Tipo" [(ngModel)]="filters.entity" (change)="applyFilters()">
+    <option value="">Todos os tipos</option>
+    <option *ngFor="let e of entities" [value]="e">{{ entity(e) }}</option>
+  </select>
+  <label class="lg-date"><span class="enc-label">De</span><input class="enc-input" type="date" [(ngModel)]="filters.from" (change)="applyFilters()" /></label>
+  <label class="lg-date"><span class="enc-label">Até</span><input class="enc-input" type="date" [(ngModel)]="filters.to" (change)="applyFilters()" /></label>
+  <button type="button" class="enc-btn" (click)="clear()">Limpar</button>
+  <label class="enc-switch lg-system">
+    <input type="checkbox" [(ngModel)]="filters.hideSystem" (change)="applyFilters()" />
+    <span>Esconder ações automáticas <small>{{ systemCount }} registos (ativar notificações, marcar como lida…)</small></span>
+  </label>
+</div>
+
+<mat-progress-bar *ngIf="loading" mode="indeterminate"></mat-progress-bar>
+
+<div class="enc-table-wrap" [hidden]="loading">
+  <table mat-table class="enc-table" [dataSource]="dataSource" multiTemplateDataRows matSort matSortActive="timestamp" matSortDirection="desc">
+    <ng-container matColumnDef="expand">
+      <th mat-header-cell *matHeaderCellDef><span class="cdk-visually-hidden">Detalhes</span></th>
+      <td mat-cell *matCellDef="let l" style="width: 44px">
+        <button type="button" class="enc-expand-btn" [class.is-open]="expandedId === l.id" [attr.aria-expanded]="expandedId === l.id" aria-label="Ver detalhes da operação" (click)="toggle(l, $event)">
+          <mat-icon fontSet="material-icons-outlined">chevron_right</mat-icon>
+        </button>
+      </td>
+    </ng-container>
+    <ng-container matColumnDef="timestamp">
+      <th mat-header-cell *matHeaderCellDef mat-sort-header>Data</th>
+      <td mat-cell *matCellDef="let l" style="white-space: nowrap">{{ l.timestamp | date: 'dd/MM/yyyy' }}<span class="enc-cell-sub">{{ l.timestamp | date: 'HH:mm:ss' }}</span></td>
+    </ng-container>
+    <ng-container matColumnDef="user">
+      <th mat-header-cell *matHeaderCellDef mat-sort-header>Utilizador</th>
+      <td mat-cell *matCellDef="let l" class="enc-cell-strong">{{ userOf(l) }}</td>
+    </ng-container>
+    <ng-container matColumnDef="action">
+      <th mat-header-cell *matHeaderCellDef mat-sort-header>Ação</th>
+      <td mat-cell *matCellDef="let l"><span class="enc-status is-{{ action(l.action).tone }}">{{ action(l.action).label }}</span></td>
+    </ng-container>
+    <ng-container matColumnDef="entity">
+      <th mat-header-cell *matHeaderCellDef mat-sort-header>Tipo</th>
+      <td mat-cell *matCellDef="let l">{{ entity(l.entity) }}<span class="enc-cell-sub" *ngIf="l.entityId">#{{ l.entityId }}</span></td>
+    </ng-container>
+    <ng-container matColumnDef="description">
+      <th mat-header-cell *matHeaderCellDef>O que fez</th>
+      <td mat-cell *matCellDef="let l"><span class="lg-desc" [class.is-system]="desc(l).system">{{ desc(l).text }}</span></td>
+    </ng-container>
+    <ng-container matColumnDef="detail">
+      <td mat-cell *matCellDef="let l" [attr.colspan]="columns.length">
+        <div class="enc-detail" *ngIf="expandedId === l.id">
+          <div class="enc-detail-inner">
+            <p class="lg-sentence">{{ desc(l).text }}</p>
+            <div *ngIf="desc(l).changes.length; else noFields">
+              <span class="enc-label">Valores enviados</span>
+              <div class="lg-changes">
+                <span class="lg-chip" *ngFor="let c of desc(l).changes"><strong>{{ c.label }}</strong> {{ c.value }}</span>
+              </div>
+            </div>
+            <ng-template #noFields><span class="enc-cell-sub">Sem campos alterados neste pedido.</span></ng-template>
+            <details class="lg-raw">
+              <summary>Ver dados técnicos completos</summary>
+              <pre>{{ l.details | json }}</pre>
+            </details>
           </div>
-        </mat-cell>
-      </ng-container>
-      <mat-header-row *matHeaderRowDef="['id', 'userName', 'action', 'entity', 'entityId', 'description', 'timestamp', 'expand']"></mat-header-row>
-      <mat-row
-        *matRowDef="let log; columns: ['id', 'userName', 'action', 'entity', 'entityId', 'description', 'timestamp', 'expand']"
-        class="log-row"
-        [class.log-expanded-row]="expandedLog === log"
-        (click)="expandedLog = expandedLog === log ? null : log"
-      ></mat-row>
-      <mat-row *matRowDef="let row; columns: ['expandedDetail']" class="log-detail-row"></mat-row>
-    </mat-table>
-    <mat-paginator showFirstLastButtons pageSize="30" hidePageSize="true" (page)="expandedLog = null"></mat-paginator>
-  </mat-card-content>
-</mat-card> 
+        </div>
+      </td>
+    </ng-container>
+
+    <tr mat-header-row *matHeaderRowDef="columns; sticky: true"></tr>
+    <tr mat-row *matRowDef="let l; columns: columns" class="enc-row" [class.is-expanded]="expandedId === l.id" (click)="toggle(l)"></tr>
+    <tr mat-row *matRowDef="let l; columns: ['detail']" class="enc-detail-row" [class.is-expanded]="expandedId === l.id"></tr>
+  </table>
+</div>
+
+<enc-empty *ngIf="!loading && dataSource.filteredData.length === 0" title="Sem operações" text="Muda os filtros para ver mais."></enc-empty>
+<mat-paginator [pageSizeOptions]="[25, 50, 100]" [pageSize]="50" showFirstLastButtons aria-label="Páginas do registo"></mat-paginator>

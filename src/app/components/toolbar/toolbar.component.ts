@@ -1,3 +1,4 @@
+import { notificationLink, notifType } from '../../notifications/notification-link';
 import { Component, EventEmitter, OnInit, Output, OnDestroy } from '@angular/core';
 import { Observable, Subscription } from 'rxjs';
 import { BreakpointObserver, Breakpoints } from '@angular/cdk/layout';
@@ -8,7 +9,9 @@ import { Title } from '@angular/platform-browser';
 import { selectUserRole } from '../../core/auth/store';
 import { NotificationsService } from 'src/app/services/notification.service';
 import { NotificationsApiService } from 'src/app/core/api';
-import { Router } from '@angular/router';
+import { Router, TitleStrategy } from '@angular/router';
+import { APP_ENV } from 'src/app/core/env/app-env';
+import { EncTitleStrategy } from 'src/app/core/title/enc-title.strategy';
 
 @Component({
   selector: 'app-toolbar',
@@ -16,9 +19,26 @@ import { Router } from '@angular/router';
   styleUrls: ['./toolbar.component.scss'],
 })
 export class ToolbarComponent implements OnInit, OnDestroy {
+  notifType = notifType;
+  trackNotif = (_: number, n: any) => n.id;
+
+  /** "há 5 min", "há 2 h", "ontem", "12/11". */
+  ago(d: string | Date): string {
+    const t = new Date(d);
+    const m = Math.round((Date.now() - t.getTime()) / 60000);
+    if (m < 1) return 'agora';
+    if (m < 60) return `há ${m} min`;
+    const h = Math.round(m / 60);
+    if (h < 24) return `há ${h} h`;
+    if (h < 48) return 'ontem';
+    return t.toLocaleDateString('pt-PT', { day: '2-digit', month: '2-digit' });
+  }
   matchesMedium: Observable<boolean>;
   role$ = this.store.select(selectUserRole);
   user$ = this.store.select(selectUser);
+  readonly isProd = APP_ENV === 'production';
+  readonly envLabel = APP_ENV === 'production' ? 'PRODUÇÃO' : APP_ENV === 'local' ? 'LOCAL' : 'TESTE';
+  pageTitle$ = (this.titleStrategy as EncTitleStrategy).pageTitle$;
   public notifications: any[] = [];
   public unreadCount = 0;
   private subscriptions: Subscription[] = [];
@@ -32,6 +52,7 @@ export class ToolbarComponent implements OnInit, OnDestroy {
     private notificationsService: NotificationsService,
     private notificationsApi: NotificationsApiService,
     private router: Router,
+    private titleStrategy: TitleStrategy,
   ) {
     this.matchesMedium = breakpointObserver
       .observe([Breakpoints.XSmall, Breakpoints.Small])
@@ -82,12 +103,8 @@ export class ToolbarComponent implements OnInit, OnDestroy {
       });
     }
 
-    // Navigate to related page if actionUrl exists
-    if (notification.actionUrl) {
-      this.router.navigateByUrl(notification.actionUrl);
-    } else if (notification.type === 'order' && notification.relatedEntityId) {
-      this.router.navigate(['/sales/orders', notification.relatedEntityId]);
-    }
+    const link = notificationLink(notification);
+    if (link) this.router.navigateByUrl(link);
   }
 
   markAllAsRead() {
@@ -101,6 +118,16 @@ export class ToolbarComponent implements OnInit, OnDestroy {
 
   viewAllNotifications() {
     this.router.navigate(['/notifications']);
+  }
+
+  initials(user: { firstName?: string; lastName?: string; email?: string } | null): string {
+    const f = (user?.firstName || user?.email || '?').trim();
+    const l = (user?.lastName || '').trim();
+    return ((f[0] || '') + (l[0] || '')).toUpperCase();
+  }
+
+  roleLabel(role: string | null): string {
+    return role === 'sales' ? 'Sales' : role === 'manager' ? 'Manager' : role === 'admin' ? 'Admin' : role || '';
   }
 
   toggleSidenav() {

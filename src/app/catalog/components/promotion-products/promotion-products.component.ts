@@ -1,108 +1,106 @@
-import { Component, Input, OnInit, ViewChild } from '@angular/core';
-import { Store } from '@ngrx/store';
-import { Promotion } from '../../../core/api/model/promotion';
-import { Product } from '../../../core/api/model/product';
-import * as PromotionsActions from '../../store/actions/promotions.actions';
-import { MatTableDataSource } from '@angular/material/table';
-import { MatPaginator } from '@angular/material/paginator';
-import { MatSort } from '@angular/material/sort';
+import { Component, Input, OnChanges, OnDestroy, OnInit } from '@angular/core';
 import { MatDialog } from '@angular/material/dialog';
-import { AddProductDialogComponent } from '../add-product-dialog/add-product-dialog.component';
+import { MatSnackBar } from '@angular/material/snack-bar';
+import { Store } from '@ngrx/store';
+import { Subscription } from 'rxjs';
+import { Product, Promotion } from 'src/app/core/api';
+import { ConfirmDialogComponent } from '../../../shared/components/confirm-dialog/confirm-dialog.component';
+import { ProductsActions, selectProductsList } from '../../store';
+import * as PromotionsActions from '../../store/actions/promotions.actions';
 
+/** Produtos da promoção: preços com desconto, adicionar (pesquisa) e tirar. */
 @Component({
   selector: 'app-promotion-products',
   templateUrl: './promotion-products.component.html',
   styleUrls: ['./promotion-products.component.scss'],
 })
-export class PromotionProductsComponent implements OnInit {
+export class PromotionProductsComponent implements OnInit, OnChanges, OnDestroy {
   @Input() promotion: Promotion | null = null;
-  
-  displayedColumns: string[] = ['id', 'name', 'price', 'promotionalPrice', 'discount', 'actions'];
-  dataSource = new MatTableDataSource<Product>();
 
-  @ViewChild(MatPaginator) paginator!: MatPaginator;
-  @ViewChild(MatSort) sort!: MatSort;
+  all: Product[] = [];
+  query = '';
+  filter = '';
+  selected: Product[] = [];
+  adding = false;
+  private sub?: Subscription;
 
-  constructor(
-    private store: Store,
-    private dialog: MatDialog,
-  ) {}
+  constructor(private store: Store, private dialog: MatDialog, private snackBar: MatSnackBar) {}
 
   ngOnInit() {
-    if (this.promotion?.products) {
-      this.dataSource.data = this.promotion.products;
-    }
+    this.sub = this.store.select(selectProductsList).subscribe((p) => (this.all = p || []));
+    if (!this.all.length) this.store.dispatch(ProductsActions.loadProducts({ filters: {} }));
   }
 
-  ngAfterViewInit() {
-    this.dataSource.paginator = this.paginator;
-    this.dataSource.sort = this.sort;
+  ngOnChanges() {}
+
+  ngOnDestroy() {
+    this.sub?.unsubscribe();
   }
 
-  ngOnChanges() {
-    if (this.promotion?.products) {
-      this.dataSource.data = this.promotion.products;
-    }
+  get products(): Product[] {
+    const list = this.promotion?.products ?? [];
+    const q = this.filter.trim().toLowerCase();
+    return q ? list.filter((p) => [p.name, String(p.id), p.shop?.shopName].filter(Boolean).join(' ').toLowerCase().includes(q)) : list;
   }
 
-  getPromotionalPrice(product: Product): number {
-    if (!this.promotion) return product.price;
-    const discount = this.promotion.discount / 100;
-    return Math.round(product.price * (1 - discount));
+  get matches(): Product[] {
+    const q = this.query.trim().toLowerCase();
+    if (q.length < 2) return [];
+    const inPromo = new Set((this.promotion?.products ?? []).map((p) => p.id));
+    const chosen = new Set(this.selected.map((p) => p.id));
+    return this.all
+      .filter((p) => !inPromo.has(p.id) && !chosen.has(p.id))
+      .filter((p) => [p.name, String(p.id), p.shop?.shopName].filter(Boolean).join(' ').toLowerCase().includes(q))
+      .slice(0, 8);
   }
 
-  getDiscountAmount(product: Product): number {
-    return product.price - this.getPromotionalPrice(product);
+  promoPrice(p: Product): number {
+    const d = Number(this.promotion?.discount ?? 0) / 100;
+    return Math.round(p.price * (1 - d));
   }
 
-  removeProduct(productId: number) {
-    if (!this.promotion) return;
-    
-    const confirmed = confirm('Tem certeza que deseja remover este produto da promoção?');
-    if (!confirmed) return;
-    
-    this.store.dispatch(
-      PromotionsActions.removePromotionProduct({
-        promotionId: this.promotion.id,
-        productId,
-      })
+  saving(p: Product): number {
+    return p.price - this.promoPrice(p);
+  }
+
+  pick(p: Product) {
+    this.selected = [...this.selected, p];
+    this.query = '';
+  }
+
+  unpick(p: Product) {
+    this.selected = this.selected.filter((x) => x.id !== p.id);
+  }
+
+  /** Adiciona um a um (como antes), para não haver pedidos em corrida no servidor. */
+  addSelected() {
+    if (!this.promotion || !this.selected.length) return;
+    const ids = this.selected.map((p) => p.id);
+    const promotionId = this.promotion.id;
+    this.adding = true;
+    ids.forEach((productId, i) =>
+      setTimeout(() => {
+        this.store.dispatch(PromotionsActions.addPromotionProduct({ promotionId, productId }));
+        if (i === ids.length - 1) {
+          this.adding = false;
+          this.snackBar.open(`${ids.length} produto(s) adicionado(s) à promoção`, '', { duration: 2500 });
+        }
+      }, i * 500),
     );
+    this.selected = [];
   }
 
-  addProduct() {
+  remove(p: Product) {
     if (!this.promotion) return;
-    
-    const dialogRef = this.dialog.open(AddProductDialogComponent, {
-      width: '600px',
-      data: {
-        promotionId: this.promotion.id,
-        existingProductIds: this.promotion.products?.map(p => p.id) || [],
-      },
-    });
-
-    dialogRef.afterClosed().subscribe((productIds: number[] | undefined) => {
-      if (productIds && productIds.length > 0 && this.promotion) {
-        // Add products sequentially to avoid race conditions
-        this.addProductsSequentially(productIds, 0);
-      }
-    });
-  }
-
-  private addProductsSequentially(productIds: number[], index: number) {
-    if (index >= productIds.length || !this.promotion) {
-      return;
-    }
-
-    this.store.dispatch(
-      PromotionsActions.addPromotionProduct({
-        promotionId: this.promotion.id,
-        productId: productIds[index],
+    this.dialog
+      .open(ConfirmDialogComponent, {
+        data: { title: 'Tirar da promoção', message: `Tirar «${p.name}» da promoção? O produto volta ao preço normal.`, confirmButton: 'Tirar' },
       })
-    );
-
-    // Wait a bit before adding the next product
-    setTimeout(() => {
-      this.addProductsSequentially(productIds, index + 1);
-    }, 500);
+      .afterClosed()
+      .subscribe((ok) => {
+        if (ok && this.promotion) {
+          this.store.dispatch(PromotionsActions.removePromotionProduct({ promotionId: this.promotion.id, productId: p.id }));
+        }
+      });
   }
 }

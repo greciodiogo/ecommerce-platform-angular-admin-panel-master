@@ -38,9 +38,9 @@ export class OrdersEffects {
       ofType(OrdersActions.loadSales),
       exhaustMap(() =>
         this.ordersApi.getSales().pipe(
-          map((orders) => OrdersActions.loadOrdersSuccess({ orders })),
+          map((orders) => OrdersActions.loadSalesSuccess({ orders })),
           catchError(({ error }) =>
-            of(OrdersActions.loadOrdersFailure({ error: error.message })),
+            of(OrdersActions.loadSalesFailure({ error: error?.message })),
           ),
         ),
       ),

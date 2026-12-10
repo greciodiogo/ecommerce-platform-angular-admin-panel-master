@@ -1,34 +1,50 @@
-<mat-tab-group>
-  <mat-tab label="Products">
-    <div class="tab-content">
-      <ng-container *ngIf="shop$ | async as shop">
-        <app-products-list [shopName]="shop?.shopName"></app-products-list>
-      </ng-container>
+<ng-container *ngIf="shop$ | async as shop; else loading">
+  <ng-container *ngIf="shop.id === shopId; else loading">
+    <enc-page-header pretitle="Lojas" [title]="shop.shopName" backLink="/catalog/shops" [subtitle]="(shop.address || 'Sem morada') + (shop.contactPhone ? ' · ' + shop.contactPhone : '')">
+      <a class="enc-btn" *ngIf="shop.contactPhone" [href]="'tel:' + shop.contactPhone"><mat-icon fontSet="material-icons-outlined">call</mat-icon>Ligar</a>
+    </enc-page-header>
+
+    <div class="st-kpis" *ngIf="stats(products$ | async) as k">
+      <div class="enc-card st-kpi"><span class="enc-label">Produtos</span><strong>{{ k.total }}</strong></div>
+      <div class="enc-card st-kpi"><span class="enc-label">Visíveis</span><strong>{{ k.visible }}</strong></div>
+      <div class="enc-card st-kpi"><span class="enc-label">Sem stock</span><strong [class.st-warn]="k.noStock > 0">{{ k.noStock }}</strong></div>
+      <div class="enc-card st-kpi"><span class="enc-label">Valor em stock</span><strong>{{ k.value | formatCurrency }}</strong></div>
     </div>
-  </mat-tab>
-  <!-- <mat-tab label="Orders">
-    <div class="tab-content">
-      Orders for shop {{ shopId }}
-    </div>
-  </mat-tab> -->
-  <mat-tab label="Shop Details">
-    <div class="tab-content">
-      <ng-container *ngIf="shop$ | async as shop; else loadingShop">
-        <div *ngIf="shop; else noShop">
-          <h3>{{ shop.shopName }}</h3>
-          <div *ngIf="shop.address">Address: {{ shop.address }}</div>
-          <div *ngIf="shop.contactPhone">Phone: {{ shop.contactPhone }}</div>
-          <!-- <div *ngIf="shop.user.email">Email: {{ shop.user.email }}</div> -->
-          <div *ngIf="shop.nif">NIF: {{ shop.nif }}</div>
-          <div *ngIf="shop.alvara">Alvará: {{ shop.alvara }}</div>
+
+    <mat-tab-group class="enc-mat-tabs" animationDuration="0ms" mat-stretch-tabs="false" mat-align-tabs="start">
+      <mat-tab label="Produtos">
+        <app-products-list [shopName]="shop.shopName" [shopId]="shop.id"></app-products-list>
+      </mat-tab>
+      <mat-tab label="Dados da loja">
+        <div class="st-data">
+          <section class="enc-card">
+            <div class="enc-card-head"><h3>Dados da loja</h3></div>
+            <app-shop-detail [shop]="shop"></app-shop-detail>
+          </section>
+          <section class="enc-card">
+            <div class="enc-card-head"><h3>Resumo</h3></div>
+            <div class="enc-card-body">
+              <dl class="enc-dl">
+                <dt>Loja</dt>
+                <dd>#{{ shop.id }}</dd>
+                <dt>NIF</dt>
+                <dd>{{ shop.nif || '—' }}</dd>
+                <dt>Alvará</dt>
+                <dd>{{ shop.alvara || '—' }}</dd>
+                <dt>Criada</dt>
+                <dd>{{ shop.created | date: 'dd/MM/yyyy' }}</dd>
+                <dt>Atualizada</dt>
+                <dd>{{ shop.updated | date: 'dd/MM/yyyy, HH:mm' }}</dd>
+              </dl>
+              <p class="st-note">A conta de acesso do lojista está em <a routerLink="/users">Utilizadores</a> (perfil Sales).</p>
+            </div>
+          </section>
         </div>
-        <ng-template #noShop>
-          <div>Shop not found.</div>
-        </ng-template>
-      </ng-container>
-      <ng-template #loadingShop>
-        <div>Loading shop details...</div>
-      </ng-template>
-    </div>
-  </mat-tab>
-</mat-tab-group> 
+      </mat-tab>
+    </mat-tab-group>
+  </ng-container>
+</ng-container>
+
+<ng-template #loading>
+  <enc-empty title="A carregar a loja…"></enc-empty>
+</ng-template>

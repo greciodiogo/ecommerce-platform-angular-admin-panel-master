@@ -2,6 +2,8 @@ import { Component, OnInit } from '@angular/core';
 import { Store } from '@ngrx/store';
 import { AuthActions } from './core/auth/store/actions';
 import { FcmService } from './services/fcm.service';
+import { selectUserRole } from './core/auth/store';
+import { APP_ENV } from './core/env/app-env';
 
 @Component({
   selector: 'app-root',
@@ -16,6 +18,15 @@ export class AppComponent implements OnInit {
 
   ngOnInit() {
     this.store.dispatch(AuthActions.loginCheck());
+    // Tema do perfil e ambiente: o CSS lê body[data-role] e body[data-env]
+    document.body.dataset['env'] = APP_ENV;
+    this.store.select(selectUserRole).subscribe((role) => {
+      if (role) {
+        document.body.dataset['role'] = role;
+      } else {
+        delete document.body.dataset['role'];
+      }
+    });
     this.initializePushNotifications();
   }
 

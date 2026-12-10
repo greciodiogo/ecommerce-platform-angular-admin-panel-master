@@ -18,7 +18,6 @@ const ACCEPTED = ['image/png', 'image/jpeg', 'image/webp', 'image/gif', 'image/s
   selector: 'app-category-icon',
   template: `
     <section class="category-icon">
-      <h3>Imagem da categoria</h3>
       <p class="muted">É a imagem que aparece no website e nas apps. PNG com fundo transparente, JPEG ou WebP, até 5 MB.</p>
       <div class="row">
         <div class="preview" [class.empty]="!previewUrl">
@@ -40,19 +39,20 @@ const ACCEPTED = ['image/png', 'image/jpeg', 'image/webp', 'image/gif', 'image/s
   `,
   styles: [
     `
-      .category-icon { margin: 16px 0 24px; }
-      h3 { margin: 0 0 4px; }
-      .muted { color: rgba(0, 0, 0, 0.6); font-size: 13px; margin: 0 0 12px; }
+      .category-icon { margin: 0; }
+      .muted { color: var(--enc-text-2); font-size: 13px; margin: 0 0 14px; }
       .row { display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start; }
-      .preview { width: 160px; height: 160px; border: 1px solid rgba(0, 0, 0, 0.12); border-radius: 8px; display: flex; align-items: center; justify-content: center;
+      .preview { width: 160px; height: 160px; border: 1px solid var(--enc-border); border-radius: var(--enc-radius); display: flex; align-items: center; justify-content: center;
         background: repeating-conic-gradient(#f2f2f2 0% 25%, #fff 0% 50%) 50% / 16px 16px; overflow: hidden; text-align: center; font-size: 13px; color: rgba(0,0,0,.6); }
       .preview img { max-width: 100%; max-height: 100%; object-fit: contain; }
       .actions { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
-      .upload { position: relative; display: inline-flex; align-items: center; justify-content: center; height: 36px; padding: 0 16px; border-radius: 4px;
-        background: #3f51b5; color: #fff; font-weight: 500; cursor: pointer; width: fit-content; }
+      .upload { position: relative; display: inline-flex; align-items: center; justify-content: center; min-height: 38px; padding: 0 16px; border-radius: var(--enc-radius-sm);
+        background: var(--enc-accent); color: var(--enc-on-accent); font-weight: 600; font-size: 14px; cursor: pointer; width: fit-content; }
+      .upload:hover { filter: brightness(0.95); }
+      .upload:focus-within { outline: 2px solid var(--enc-accent-strong); outline-offset: 2px; }
       .upload input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
       .upload.disabled { opacity: 0.6; cursor: progress; }
-      .path { font-size: 12px; color: rgba(0, 0, 0, 0.6); overflow-wrap: anywhere; }
+      .path { font-size: 12px; color: var(--enc-muted); overflow-wrap: anywhere; }
       .ok { color: #11663a; }
       .error { color: #b3261e; }
     `,

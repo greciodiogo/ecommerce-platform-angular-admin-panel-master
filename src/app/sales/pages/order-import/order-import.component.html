@@ -1,119 +1,167 @@
-<mat-card>
-  <mat-card-title>Importar encomendas</mat-card-title>
-  <mat-card-subtitle>Vendas feitas no marketplace (Facebook, OLX…). As encomendas são criadas como pendentes para a equipa confirmar.</mat-card-subtitle>
-  <mat-card-content>
-    <p *ngIf="error" class="error">{{ error }}</p>
+<enc-page-header
+  pretitle="Vendas"
+  title="Importar encomendas"
+  subtitle="Vendas feitas no marketplace (Facebook, OLX…). As encomendas ficam pendentes para a equipa confirmar."
+>
+  <button type="button" class="enc-btn" (click)="downloadTemplate()" [disabled]="downloading">
+    <mat-icon fontSet="material-icons-outlined">download</mat-icon>{{ downloading ? 'A gerar…' : 'Descarregar template' }}
+  </button>
+</enc-page-header>
 
-    <!-- 1. Template + ficheiro -->
-    <section *ngIf="step === 'upload'" class="upload">
+<ol class="oi-steps" aria-label="Passos da importação">
+  <li [class.is-on]="step === 'upload'" [class.is-done]="step !== 'upload'"><span>1</span>Ficheiro</li>
+  <li [class.is-on]="step === 'preview'" [class.is-done]="step === 'done'"><span>2</span>Revisão</li>
+  <li [class.is-on]="step === 'done'"><span>3</span>Resultado</li>
+</ol>
+
+<div class="oi-alert" *ngIf="error" role="alert">
+  <mat-icon fontSet="material-icons-outlined" aria-hidden="true">error</mat-icon>{{ error }}
+</div>
+
+<!-- 1. Ficheiro -->
+<section class="enc-card" *ngIf="step === 'upload'">
+  <div class="enc-card-body oi-upload">
+    <div class="oi-help">
+      <h3>Como funciona</h3>
       <ol>
-        <li>
-          <button mat-stroked-button type="button" (click)="downloadTemplate()" [disabled]="downloading">
-            <mat-icon>download</mat-icon> {{ downloading ? 'A gerar…' : 'Descarregar template' }}
-          </button>
-          <span class="muted">Traz as zonas, produtos e pagamentos atuais. Descarregue um novo sempre que for preencher.</span>
-        </li>
-        <li>
-          <label class="file">
-            <input type="file" accept=".xlsx" (change)="onFile($event)" [disabled]="busy" />
-            <span mat-flat-button color="primary" class="mdc-button mat-mdc-unelevated-button mat-primary file-btn">
-              <mat-icon>upload_file</mat-icon> {{ busy ? 'A validar…' : 'Escolher ficheiro (.xlsx)' }}
-            </span>
-          </label>
-          <span class="muted">Nada é gravado antes de confirmar.</span>
-        </li>
+        <li><strong>Descarrega o template.</strong> Já traz as zonas, os produtos e os pagamentos atuais. Descarrega um novo sempre que fores preencher.</li>
+        <li><strong>Preenche uma linha por produto.</strong> As linhas com a mesma referência formam uma encomenda.</li>
+        <li><strong>Carrega o ficheiro.</strong> Revês tudo antes de gravar: nada é criado sem confirmares.</li>
       </ol>
-    </section>
+    </div>
+    <div>
+      <enc-dropzone
+        title="Arrasta o ficheiro Excel para aqui"
+        hint="só .xlsx"
+        accept=".xlsx"
+        [multiple]="false"
+        (files)="onDropFiles($event)"
+      ></enc-dropzone>
+      <mat-progress-bar *ngIf="busy" mode="indeterminate" class="oi-progress"></mat-progress-bar>
+      <p class="enc-cell-sub" *ngIf="busy">A validar {{ fileName }}…</p>
+    </div>
+  </div>
+</section>
 
-    <!-- 2. Pré-visualização -->
-    <section *ngIf="step === 'preview' && preview">
-      <div class="summary">
-        <div><strong>{{ fileName }}</strong></div>
-        <div>{{ preview.summary.orders }} encomendas · {{ rows.length }} linhas</div>
-        <div class="ok">{{ preview.summary.valid }} válidas · {{ preview.summary.total | number : '1.2-2' }} Kz</div>
-        <div *ngIf="preview.summary.invalid" class="bad">{{ preview.summary.invalid }} com erros</div>
-        <span class="spacer"></span>
-        <button mat-button type="button" *ngIf="preview.summary.invalid" (click)="onlyErrors = !onlyErrors">
-          {{ onlyErrors ? 'Ver todas' : 'Ver só as com erros' }}
-        </button>
-        <button mat-stroked-button type="button" *ngIf="preview.summary.invalid" (click)="removeInvalid()" [disabled]="busy">
-          Remover as com erros
-        </button>
-        <button mat-button type="button" (click)="reset()" [disabled]="busy">Cancelar</button>
-        <button mat-flat-button color="primary" type="button" (click)="confirm()" [disabled]="busy || preview.summary.invalid > 0 || !preview.summary.valid">
-          {{ busy ? 'A processar…' : 'Criar ' + preview.summary.valid + ' encomendas' }}
-        </button>
+<!-- 2. Revisão -->
+<ng-container *ngIf="step === 'preview' && preview">
+  <section class="enc-card oi-summary">
+    <div class="oi-summary-stats">
+      <div>
+        <span class="enc-label">Ficheiro</span>
+        <strong>{{ fileName }}</strong>
       </div>
-      <mat-progress-bar *ngIf="busy" mode="indeterminate"></mat-progress-bar>
-      <p *ngIf="preview.summary.invalid" class="muted">Corrija o Excel e volte a carregar, ou remova as linhas com erro. Só é possível criar quando não houver erros.</p>
+      <div>
+        <span class="enc-label">Encomendas</span>
+        <strong>{{ preview.summary.orders }}</strong>
+        <span class="enc-cell-sub">{{ rows.length }} linhas</span>
+      </div>
+      <div>
+        <span class="enc-label">Válidas</span>
+        <strong class="oi-ok">{{ preview.summary.valid }}</strong>
+        <span class="enc-cell-sub">{{ preview.summary.total | number: '1.2-2' }} Kz</span>
+      </div>
+      <div>
+        <span class="enc-label">Com erros</span>
+        <strong [class.oi-bad]="preview.summary.invalid">{{ preview.summary.invalid }}</strong>
+      </div>
+    </div>
+    <div class="oi-summary-actions">
+      <button type="button" class="enc-btn" *ngIf="preview.summary.invalid" (click)="onlyErrors = !onlyErrors">
+        {{ onlyErrors ? 'Ver todas' : 'Ver só as com erros' }}
+      </button>
+      <button type="button" class="enc-btn enc-btn-danger" *ngIf="preview.summary.invalid" (click)="removeInvalid()" [disabled]="busy">Remover as com erros</button>
+      <button type="button" class="enc-btn" (click)="reset()" [disabled]="busy">Cancelar</button>
+      <button type="button" class="enc-btn enc-btn-primary" (click)="confirm()" [disabled]="busy || preview.summary.invalid > 0 || !preview.summary.valid">
+        {{ busy ? 'A processar…' : 'Criar ' + preview.summary.valid + ' encomendas' }}
+      </button>
+    </div>
+    <mat-progress-bar *ngIf="busy" mode="indeterminate"></mat-progress-bar>
+    <p class="oi-note" *ngIf="preview.summary.invalid">Corrige o Excel e volta a carregar, ou remove as linhas com erro. Só é possível criar quando não houver erros.</p>
+  </section>
 
-      <article *ngFor="let o of visibleOrders" class="order" [class.order--bad]="!isValid(o)">
-        <header>
-          <div>
-            <strong>{{ o.ref }}</strong> <span class="chip">{{ o.channel || 'sem canal' }}</span>
-            <div class="muted">
-              {{ o.customer.name || '—' }} · {{ o.customer.phone || '—' }}<span *ngIf="o.customer.email"> · {{ o.customer.email }}</span>
-            </div>
-            <div class="muted">
-              {{ o.zone?.label || 'zona?' }} — {{ o.address || 'morada?' }} · {{ o.payment?.name || 'pagamento?' }}
-              <span *ngIf="o.delivery.option === 'scheduled'"> · agendada {{ o.delivery.date }} {{ o.delivery.time }}</span>
-            </div>
-          </div>
-          <div class="totals">
-            <div>Itens {{ o.itemsTotal | number : '1.2-2' }} Kz</div>
-            <div>Entrega {{ o.deliveryPrice | number : '1.2-2' }} Kz</div>
-            <div><strong>Total {{ o.total | number : '1.2-2' }} Kz</strong></div>
-            <button mat-icon-button type="button" (click)="removeOrder(o)" [disabled]="busy" aria-label="Remover encomenda" title="Remover encomenda">
-              <mat-icon>delete</mat-icon>
-            </button>
-          </div>
-        </header>
-        <ul *ngIf="o.errors.length" class="errors">
-          <li *ngFor="let e of o.errors">{{ e }}</li>
-        </ul>
-        <table>
-          <thead>
-            <tr><th>Linha</th><th>Produto</th><th class="num">Qtd.</th><th class="num">Preço</th><th class="num">Subtotal</th><th></th></tr>
-          </thead>
-          <tbody>
-            <tr *ngFor="let i of o.items" [class.bad-row]="i.errors.length">
-              <td>{{ i.row }}</td>
-              <td>
-                {{ i.productName || rowOf(o, i.row)?.product || '—' }}
-                <div *ngFor="let e of i.errors" class="error small">{{ e }}</div>
-              </td>
-              <td class="num">{{ i.quantity ?? rowOf(o, i.row)?.quantity }}</td>
-              <td class="num">{{ i.unitPrice != null ? (i.unitPrice | number : '1.2-2') : '—' }}</td>
-              <td class="num">{{ i.lineTotal != null ? (i.lineTotal | number : '1.2-2') : '—' }}</td>
-              <td class="actions">
-                <button mat-icon-button type="button" (click)="removeRow(i.row)" [disabled]="busy" aria-label="Remover linha" title="Remover linha">
-                  <mat-icon>close</mat-icon>
-                </button>
-              </td>
-            </tr>
-          </tbody>
-        </table>
-      </article>
-    </section>
-
-    <!-- 3. Resultado -->
-    <section *ngIf="step === 'done' && result" class="result">
-      <h3>{{ result.created.length }} encomendas criadas</h3>
-      <table *ngIf="result.created.length">
-        <thead><tr><th>Ref.</th><th>Encomenda</th><th class="num">Total</th></tr></thead>
+  <article *ngFor="let o of visibleOrders" class="enc-card oi-order" [class.is-bad]="!isValid(o)">
+    <header class="oi-order-head">
+      <div class="oi-order-info">
+        <div class="oi-order-title">
+          <strong>{{ o.ref }}</strong>
+          <span class="enc-status is-neutral">{{ o.channel || 'sem canal' }}</span>
+          <span class="enc-status" [class.is-paid]="isValid(o)" [class.is-cancelled]="!isValid(o)">{{ isValid(o) ? 'Válida' : 'Com erros' }}</span>
+        </div>
+        <span class="enc-cell-sub">{{ o.customer.name || '—' }} · {{ o.customer.phone || '—' }}<ng-container *ngIf="o.customer.email"> · {{ o.customer.email }}</ng-container></span>
+        <span class="enc-cell-sub">
+          {{ o.zone?.label || 'zona?' }} — {{ o.address || 'morada?' }} · {{ o.payment?.name || 'pagamento?' }}
+          <ng-container *ngIf="o.delivery.option === 'scheduled'"> · agendada {{ o.delivery.date }} {{ o.delivery.time }}</ng-container>
+        </span>
+      </div>
+      <div class="oi-order-totals">
+        <span class="enc-cell-sub">Itens {{ o.itemsTotal | number: '1.2-2' }} Kz · Entrega {{ o.deliveryPrice | number: '1.2-2' }} Kz</span>
+        <strong>{{ o.total | number: '1.2-2' }} Kz</strong>
+      </div>
+      <button type="button" class="enc-btn enc-btn-sm enc-btn-danger" (click)="removeOrder(o)" [disabled]="busy" aria-label="Remover encomenda">
+        <mat-icon fontSet="material-icons-outlined">delete</mat-icon>
+      </button>
+    </header>
+    <ul *ngIf="o.errors.length" class="oi-errors">
+      <li *ngFor="let e of o.errors">{{ e }}</li>
+    </ul>
+    <div class="enc-table-wrap">
+      <table class="oi-table">
+        <thead>
+          <tr><th>Linha</th><th>Produto</th><th class="num">Qtd.</th><th class="num">Preço</th><th class="num">Subtotal</th><th><span class="cdk-visually-hidden">Ações</span></th></tr>
+        </thead>
         <tbody>
-          <tr *ngFor="let c of result.created">
-            <td>{{ c.ref }}</td>
-            <td><a [routerLink]="['/sales/orders', c.orderId]">{{ c.orderNumber || '#' + c.orderId }}</a></td>
-            <td class="num">{{ c.total | number : '1.2-2' }} Kz</td>
+          <tr *ngFor="let i of o.items" [class.is-bad]="i.errors.length">
+            <td>{{ i.row }}</td>
+            <td>
+              {{ i.productName || rowOf(o, i.row)?.product || '—' }}
+              <div *ngFor="let e of i.errors" class="oi-row-error">{{ e }}</div>
+            </td>
+            <td class="num">{{ i.quantity ?? rowOf(o, i.row)?.quantity }}</td>
+            <td class="num">{{ i.unitPrice != null ? (i.unitPrice | number: '1.2-2') : '—' }}</td>
+            <td class="num">{{ i.lineTotal != null ? (i.lineTotal | number: '1.2-2') : '—' }}</td>
+            <td class="num">
+              <button type="button" class="enc-expand-btn" (click)="removeRow(i.row)" [disabled]="busy" aria-label="Remover linha">
+                <mat-icon fontSet="material-icons-outlined">close</mat-icon>
+              </button>
+            </td>
           </tr>
         </tbody>
       </table>
-      <div *ngIf="result.failed.length" class="failed">
-        <h4>{{ result.failed.length }} não foram criadas</h4>
+    </div>
+  </article>
+</ng-container>
+
+<!-- 3. Resultado -->
+<section class="enc-card" *ngIf="step === 'done' && result">
+  <div class="enc-card-body oi-result">
+    <div class="oi-result-head">
+      <mat-icon fontSet="material-icons-outlined" aria-hidden="true">task_alt</mat-icon>
+      <div>
+        <h3>{{ result.created.length }} encomendas criadas</h3>
+        <span class="enc-cell-sub">Ficam pendentes até a equipa as confirmar em Encomendas.</span>
+      </div>
+    </div>
+    <table class="oi-table" *ngIf="result.created.length">
+      <thead><tr><th>Ref.</th><th>Encomenda</th><th class="num">Total</th></tr></thead>
+      <tbody>
+        <tr *ngFor="let c of result.created">
+          <td>{{ c.ref }}</td>
+          <td><a [routerLink]="['/sales/orders', c.orderId]">{{ c.orderNumber || '#' + c.orderId }}</a></td>
+          <td class="num">{{ c.total | number: '1.2-2' }} Kz</td>
+        </tr>
+      </tbody>
+    </table>
+    <div *ngIf="result.failed.length" class="oi-alert">
+      <mat-icon fontSet="material-icons-outlined" aria-hidden="true">error</mat-icon>
+      <div>
+        <strong>{{ result.failed.length }} não foram criadas</strong>
         <ul><li *ngFor="let f of result.failed"><strong>{{ f.ref }}</strong>: {{ f.reason }}</li></ul>
       </div>
-      <button mat-flat-button color="primary" type="button" (click)="reset()">Importar outro ficheiro</button>
-    </section>
-  </mat-card-content>
-</mat-card>
+    </div>
+    <div class="enc-form-actions">
+      <a class="enc-btn" routerLink="/sales/orders">Ver encomendas</a>
+      <button type="button" class="enc-btn enc-btn-primary" (click)="reset()">Importar outro ficheiro</button>
+    </div>
+  </div>
+</section>

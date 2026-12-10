@@ -44,11 +44,20 @@ export class OrderImportComponent {
     }
   }
 
+  /** Ficheiro vindo da dropzone. */
+  onDropFiles(files: File[]) {
+    if (files[0]) this.handleFile(files[0]);
+  }
+
   async onFile(event: Event) {
     const input = event.target as HTMLInputElement;
     const file = input.files?.[0];
     input.value = '';
     if (!file) return;
+    await this.handleFile(file);
+  }
+
+  private async handleFile(file: File) {
     this.error = '';
     this.fileName = file.name;
     this.busy = true;
