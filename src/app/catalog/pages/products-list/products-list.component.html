@@ -36,7 +36,7 @@
       <div class="enc-tabs" role="group" aria-label="Filtrar produtos">
         <button
           type="button"
-          *ngFor="let t of tabs"
+          *ngFor="let t of visibleTabs"
           [class.is-on]="tab === t.value"
           [attr.aria-pressed]="tab === t.value"
           (click)="setTab(t.value)"
