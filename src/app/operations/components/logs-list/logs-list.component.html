@@ -63,6 +63,15 @@
         <div class="enc-detail" *ngIf="expandedId === l.id">
           <div class="enc-detail-inner">
             <p class="lg-sentence">{{ desc(l).text }}</p>
+            <div class="lg-unlock" *ngIf="canUnlock(l)">
+              <button type="button" class="enc-btn" [disabled]="unlockState[l.details.email] === 'busy'" (click)="unlock(l, $event)">
+                <mat-icon fontSet="material-icons-outlined" aria-hidden="true">lock_open</mat-icon>
+                {{ unlockState[l.details.email] === 'busy' ? 'A desbloquear…' : 'Desbloquear este email' }}
+              </button>
+              <span class="enc-cell-sub" *ngIf="!unlockState[l.details.email]">Limpa as tentativas falhadas: a pessoa pode tentar de novo já, sem esperar os 15 min.</span>
+              <span class="enc-cell-sub lg-ok" *ngIf="unlockState[l.details.email] === 'done'" role="status">Desbloqueado. Já pode tentar entrar.</span>
+              <span class="enc-cell-sub lg-err" *ngIf="unlockState[l.details.email] === 'error'" role="alert">Não foi possível desbloquear. Tente de novo.</span>
+            </div>
             <div *ngIf="desc(l).changes.length; else noFields">
               <span class="enc-label">Valores enviados</span>
               <div class="lg-changes">

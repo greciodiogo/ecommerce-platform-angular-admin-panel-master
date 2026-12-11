@@ -108,3 +108,10 @@
   color: #1d3f8a;
   border-color: #c7d7fe;
 }
+
+.lf-support {
+  align-items: flex-start;
+  ul { margin: 4px 0 0; padding-left: 18px; }
+  li { margin: 2px 0; }
+  a { color: inherit; font-weight: 600; text-decoration: underline; }
+}
