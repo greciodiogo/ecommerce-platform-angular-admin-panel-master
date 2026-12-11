@@ -61,6 +61,14 @@ function changesOf(body: any, before?: any): { label: string; value: string }[] 
     }));
 }
 
+/** Browser e sistema a partir do user-agent (resumo legível) */
+function deviceOf(ua?: string): string {
+  if (!ua) return '';
+  const os = /Android/i.test(ua) ? 'Android' : /iPhone|iPad|iOS/i.test(ua) ? 'iOS' : /Windows/i.test(ua) ? 'Windows' : /Mac OS X|Macintosh/i.test(ua) ? 'macOS' : /Linux/i.test(ua) ? 'Linux' : '';
+  const br = /Edg\//.test(ua) ? 'Edge' : /OPR\//.test(ua) ? 'Opera' : /Chrome\//.test(ua) ? 'Chrome' : /Firefox\//.test(ua) ? 'Firefox' : /Safari\//.test(ua) ? 'Safari' : /Dart|okhttp/i.test(ua) ? 'App' : '';
+  return [br, os].filter(Boolean).join(' em ');
+}
+
 const q = (s: unknown) => (s ? `«${String(s).trim()}»` : '');
 
 /** Transforma um registo técnico numa frase compreensível. */
@@ -78,6 +86,19 @@ export function describeLog(l: { action: string; entity: string; entityId?: stri
   const withChanges = (base: string) => (a === 'update' && list ? `${base}: ${list}` : base);
 
   switch (e) {
+    case 'auth': {
+      const d = l.details || {};
+      const where = [d.ip ? `IP ${d.ip}` : '', deviceOf(d.userAgent)].filter(Boolean).join(' · ');
+      const suffix = where ? ` (${where})` : '';
+      const who = d.email ? ` ${q(d.email)}` : '';
+      if (a === 'log in' || a === 'logged in') return { text: `Entrou no ${d.area === 'store' ? 'website/app' : 'painel'}${suffix}`, system: false, changes: [] };
+      if (a === 'log out' || a === 'logged out') return { text: 'Saiu do painel', system: false, changes: [] };
+      if (a === 'login failed') return { text: `Tentativa de login falhada${who}${suffix}`, system: false, changes: [] };
+      if (a === 'login locked') return { text: `Login bloqueado 15 min após 5 tentativas falhadas${who}${suffix}`, system: false, changes: [] };
+      if (a === 'login blocked') return { text: `Tentativa de login durante o bloqueio${who}${suffix}`, system: false, changes: [] };
+      if (a === 'session expired') return { text: `Sessão terminada: duração máxima de 12 h${suffix}`, system: true, changes: [] };
+      return { text: l.description || `${a} (sessão)`, system: false, changes: [] };
+    }
     case 'notifications':
       if (a === 'create' && (body.deviceType || body.token)) {
         return { text: `Ativou as notificações neste dispositivo (${body.deviceName || body.deviceType || 'browser'})`, system: true, changes: [] };

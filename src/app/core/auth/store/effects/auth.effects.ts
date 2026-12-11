@@ -8,6 +8,7 @@ import { catchError, of } from 'rxjs';
 import { Router } from '@angular/router';
 import { FcmService } from '../../../../services/fcm.service';
 import { CoreAuthService, CORE_ROLES } from '../../core/core-auth.service';
+import { RETURN_URL_KEY, SessionTimeoutService } from '../../session/session-timeout.service';
 
 @Injectable()
 export class AuthEffects {
@@ -18,6 +19,7 @@ export class AuthEffects {
     private router: Router,
     private fcmService: FcmService,
     private coreAuth: CoreAuthService,
+    private sessionTimeout: SessionTimeoutService,
   ) {}
 
   loginCheck$ = createEffect(() => {
@@ -40,7 +42,8 @@ export class AuthEffects {
           // Sem token do Core não forçamos logout aqui: o interceptor pede login só ao gravar no Core
           // Register pending FCM token after successful login check
           this.fcmService.registerPendingToken();
-          
+          void this.sessionTimeout.start();
+
           if (this.router.url === '/login') {
             this.router.navigate(['/']);
           }
@@ -78,8 +81,17 @@ export class AuthEffects {
         tap(() => {
           // Register pending FCM token after successful login
           this.fcmService.registerPendingToken();
-          
-          this.router.navigate(['/']);
+          void this.sessionTimeout.start();
+
+          // Sessão expirada a meio do trabalho: volta à página onde estava
+          let returnUrl = '/';
+          try {
+            returnUrl = sessionStorage.getItem(RETURN_URL_KEY) || '/';
+            sessionStorage.removeItem(RETURN_URL_KEY);
+          } catch {
+            /* sem sessionStorage */
+          }
+          this.router.navigateByUrl(returnUrl.startsWith('/') && !returnUrl.startsWith('//') ? returnUrl : '/');
         }),
       );
     },
@@ -91,6 +103,7 @@ export class AuthEffects {
       return this.actions$.pipe(
         ofType(AuthActions.logout),
         tap(() => {
+          this.sessionTimeout.stop();
           this.coreAuth.clear();
           this.router.navigate(['/login']);
         }),

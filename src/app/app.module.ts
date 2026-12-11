@@ -7,6 +7,8 @@ import { environment } from '../environments/environment';
 import { ApiModule, Configuration, ConfigurationParameters } from './core/api';
 import { HttpClientModule, HTTP_INTERCEPTORS } from '@angular/common/http';
 import { CoreAuthInterceptor } from './core/auth/core/core-auth.interceptor';
+import { SessionExpiredInterceptor } from './core/auth/session/session-expired.interceptor';
+import { SessionWarningComponent } from './core/auth/session/session-warning.component';
 import { ChunkReloadErrorHandler } from './core/chunk-reload-error-handler';
 import { BrowserAnimationsModule } from '@angular/platform-browser/animations';
 import { MatToolbarModule } from '@angular/material/toolbar';
@@ -47,6 +49,7 @@ export const apiConfigFactory = () => {
     LayoutComponent,
     ToolbarComponent,
     SidenavComponent,
+    SessionWarningComponent,
   ],
   imports: [
     BrowserModule,
@@ -78,6 +81,7 @@ export const apiConfigFactory = () => {
   ],
   providers: [
     { provide: HTTP_INTERCEPTORS, useClass: CoreAuthInterceptor, multi: true },
+    { provide: HTTP_INTERCEPTORS, useClass: SessionExpiredInterceptor, multi: true },
     { provide: ErrorHandler, useClass: ChunkReloadErrorHandler },
     { provide: TitleStrategy, useExisting: EncTitleStrategy },
     { provide: MatPaginatorIntl, useClass: PtPaginatorIntl },

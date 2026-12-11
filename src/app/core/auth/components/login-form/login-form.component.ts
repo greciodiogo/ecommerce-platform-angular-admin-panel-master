@@ -5,6 +5,7 @@ import { FormControl, FormGroup, Validators } from '@angular/forms';
 import { Observable, Subscription } from 'rxjs';
 import { map } from 'rxjs/operators';
 import { selectLoginError, selectLoginLoading } from '../../store';
+import { EXPIRED_KEY } from '../../session/session-timeout.service';
 
 /** Traduz o erro da API para uma mensagem útil (sem revelar se o email existe). */
 function friendly(msg: unknown): string | null {
@@ -12,6 +13,7 @@ function friendly(msg: unknown): string | null {
   // a API devolve message como lista (ex.: ['unauthorized'])
   const m = (Array.isArray(msg) ? msg.join(' ') : String(msg)).toLowerCase();
   if (m.includes('disabled') || m.includes('desativ')) return 'Esta conta está desativada. Fala com um administrador.';
+  if (m.includes('demasiadas tentativas')) return Array.isArray(msg) ? msg.join(' ') : String(msg);
   if (m.includes('too many') || m.includes('throttl')) return 'Demasiadas tentativas. Espera um minuto e tenta de novo.';
   if (m.includes('http failure') || m.includes('unknown error') || m.includes('network')) return 'Sem ligação ao servidor. Verifica a internet e tenta de novo.';
   return 'Email ou palavra-passe incorretos.';
@@ -38,9 +40,25 @@ export class LoginFormComponent implements OnDestroy {
   showPassword = false;
   tried = false;
   capsLock = false;
+  /** Porque voltou ao login (sessão expirada) */
+  expiredNotice: string | null = null;
   private sub: Subscription;
 
   constructor(private store: Store) {
+    try {
+      const reason = sessionStorage.getItem(EXPIRED_KEY);
+      sessionStorage.removeItem(EXPIRED_KEY);
+      this.expiredNotice =
+        reason === 'idle'
+          ? 'A sessão terminou por inatividade. Entre de novo para continuar onde estava.'
+          : reason === 'max'
+          ? 'A sessão atingiu a duração máxima (12 h). Entre de novo para continuar onde estava.'
+          : reason === 'server'
+          ? 'A sessão expirou. Entre de novo para continuar onde estava.'
+          : null;
+    } catch {
+      this.expiredNotice = null;
+    }
     // ao falhar, limpa a palavra-passe para se voltar a escrever
     this.sub = this.store.select(selectLoginError).subscribe((e) => {
       if (e != null) this.loginForm.controls.password.reset('');
