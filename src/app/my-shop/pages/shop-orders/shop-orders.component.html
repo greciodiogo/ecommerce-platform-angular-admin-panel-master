@@ -1,0 +1,46 @@
+<enc-page-header pretitle="A minha loja" title="Encomendas" subtitle="Encomendas com produtos da sua loja. A entrega ao cliente é feita pelo Encontrar."></enc-page-header>
+
+<section class="enc-card">
+  <div class="enc-list-toolbar">
+    <div class="enc-tabs" role="group" aria-label="Filtrar encomendas">
+      <button type="button" [class.is-on]="tab === 'to_prepare'" (click)="setTab('to_prepare')">Para preparar</button>
+      <button type="button" [class.is-on]="tab === 'delivered'" (click)="setTab('delivered')">Entregues</button>
+      <button type="button" [class.is-on]="tab === 'all'" (click)="setTab('all')">Todas</button>
+    </div>
+    <span class="enc-cell-sub" *ngIf="!loading && orders.length">{{ orders.length }} encomendas · {{ totalUnits }} unidades</span>
+  </div>
+
+  <mat-progress-bar *ngIf="loading" mode="indeterminate"></mat-progress-bar>
+  <div class="so-alert" *ngIf="error" role="alert">{{ error }}</div>
+
+  <ul class="so-list" *ngIf="!error">
+    <li *ngFor="let o of orders" class="so-order" [class.is-open]="expanded.has(o.id)">
+      <button type="button" class="so-head" (click)="toggle(o)" [attr.aria-expanded]="expanded.has(o.id)">
+        <mat-icon fontSet="material-icons-outlined" class="so-chev" aria-hidden="true">chevron_right</mat-icon>
+        <span class="so-num">{{ o.order_number }}</span>
+        <span class="enc-cell-sub">{{ o.created | date: 'dd/MM/yyyy HH:mm' }}</span>
+        <span class="enc-status is-{{ status(o.status).tone }}">{{ status(o.status).label }}</span>
+        <span class="so-units">{{ o.units }} un.</span>
+        <span class="so-value">{{ o.value | number: '1.2-2' }} Kz</span>
+      </button>
+      <table class="so-items" *ngIf="expanded.has(o.id)">
+        <thead>
+          <tr><th>Produto</th><th class="enc-cell-num">Quantidade</th><th class="enc-cell-num">A receber</th></tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let i of o.items">
+            <td>{{ i.name }}<span class="enc-cell-sub">ID {{ i.productId }}</span></td>
+            <td class="enc-cell-num enc-cell-strong">{{ i.quantity }}</td>
+            <td class="enc-cell-num">{{ i.value | number: '1.2-2' }} Kz</td>
+          </tr>
+        </tbody>
+      </table>
+    </li>
+  </ul>
+
+  <enc-empty
+    *ngIf="!loading && !error && !orders.length"
+    [title]="tab === 'to_prepare' ? 'Nada para preparar' : 'Sem encomendas'"
+    [text]="tab === 'to_prepare' ? 'Quando um cliente comprar produtos da sua loja, aparecem aqui.' : 'Ainda não há encomendas neste filtro.'"
+  ></enc-empty>
+</section>

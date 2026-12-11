@@ -27,9 +27,11 @@
           Tens <strong>{{ configService.formatarQuantidade(summary.confirmedToday) }}</strong> encomendas confirmadas hoje e
           <strong>{{ configService.formatarQuantidade(summary.lowStockProductsCount) }}</strong> produtos com stock baixo.
         </p>
-        <p *ngIf="role === 'sales'">
-          Tens <strong>{{ configService.formatarQuantidade(dashboard.totalActiveProducts) }}</strong> produtos ativos na tua loja.
+        <p *ngIf="role === 'sales' && shopSummary as s">
+          Tens <strong>{{ s.toPrepare }}</strong> {{ s.toPrepare === 1 ? 'encomenda' : 'encomendas' }} para preparar
+          <ng-container *ngIf="s.products.pending">e <strong>{{ s.products.pending }}</strong> {{ s.products.pending === 1 ? 'produto' : 'produtos' }} à espera de aprovação</ng-container>.
         </p>
+        <p *ngIf="role === 'sales' && !shopSummary">{{ shopError || 'A carregar o resumo da loja…' }}</p>
         <div class="dash-welcome-stats" *ngIf="role !== 'sales'">
           <div>
             <span class="enc-label">Vendas {{ periodLabel }}</span>
@@ -40,14 +42,16 @@
             <span class="dash-mini-value">{{ configService.formatarQuantidade(summary.confirmedOrderWeek) }}</span>
           </div>
         </div>
-        <div class="dash-welcome-stats" *ngIf="role === 'sales'">
+        <div class="dash-welcome-stats" *ngIf="role === 'sales' && shopSummary as s">
           <div>
-            <span class="enc-label">Unidades em stock</span>
-            <span class="dash-mini-value">{{ configService.formatarQuantidade(dashboard.totalProductsInStock) }}</span>
+            <span class="enc-label">Vendas este mês</span>
+            <span class="dash-mini-value">{{ configService.numberFormat(s.month.value) }} Kz</span>
+            <small class="enc-cell-sub">{{ s.month.orders }} encomendas · {{ s.month.units }} unidades</small>
           </div>
           <div>
-            <span class="enc-label">Valor em stock</span>
-            <span class="dash-mini-value">{{ configService.numberFormat(dashboard.totalProductsValue) }} Kz</span>
+            <span class="enc-label">A receber</span>
+            <span class="dash-mini-value">{{ configService.numberFormat(s.toReceive) }} Kz</span>
+            <small class="enc-cell-sub">{{ s.payableStatuses.includes('delivered') && s.payableStatuses.length === 1 ? 'encomendas entregues' : 'encomendas confirmadas e entregues' }}</small>
           </div>
         </div>
       </div>
@@ -107,20 +111,48 @@
         <span><strong>{{ configService.formatarQuantidade(summary.newUsers) }}</strong> Clientes novos<small>{{ periodLabel }}</small></span>
       </a>
     </ng-container>
-    <ng-container *ngIf="role === 'sales'">
-      <a class="enc-card dash-stat" routerLink="/catalog/products">
-        <span class="dash-stat-icon is-gold"><mat-icon fontSet="material-icons-outlined">inventory_2</mat-icon></span>
-        <span><strong>{{ configService.formatarQuantidade(dashboard.totalActiveProducts) }}</strong> Produtos ativos<small>ver produtos</small></span>
+    <ng-container *ngIf="role === 'sales' && shopSummary as s">
+      <a class="enc-card dash-stat" routerLink="/loja/encomendas">
+        <span class="dash-stat-icon is-gold"><mat-icon fontSet="material-icons-outlined">inventory</mat-icon></span>
+        <span><strong>{{ s.toPrepare }}</strong> Para preparar<small>ver encomendas</small></span>
       </a>
       <a class="enc-card dash-stat" routerLink="/catalog/products">
-        <span class="dash-stat-icon is-blue"><mat-icon fontSet="material-icons-outlined">warehouse</mat-icon></span>
-        <span><strong>{{ configService.formatarQuantidade(dashboard.totalProductsInStock) }}</strong> Unidades em stock<small>todas as lojas</small></span>
+        <span class="dash-stat-icon is-blue"><mat-icon fontSet="material-icons-outlined">inventory_2</mat-icon></span>
+        <span><strong>{{ s.products.active }}</strong> Produtos no site<small>{{ s.products.pending }} pendentes · {{ s.products.rejected }} rejeitados</small></span>
+      </a>
+      <a class="enc-card dash-stat" routerLink="/catalog/products">
+        <span class="dash-stat-icon is-red"><mat-icon fontSet="material-icons-outlined">warning_amber</mat-icon></span>
+        <span><strong>{{ s.lowStock.length }}</strong> Stock baixo<small>{{ s.lowStockLimit }} unidades ou menos</small></span>
       </a>
       <a class="enc-card dash-stat" routerLink="/sales/sales-report">
         <span class="dash-stat-icon is-green"><mat-icon fontSet="material-icons-outlined">assessment</mat-icon></span>
-        <span><strong>Relatório</strong> de vendas<small>abrir relatório</small></span>
+        <span><strong>{{ s.products.units }}</strong> Unidades em stock<small>{{ configService.numberFormat(s.products.stockValue) }} Kz a preço de compra</small></span>
       </a>
     </ng-container>
+  </div>
+
+  <!-- Loja: últimas encomendas e stock baixo -->
+  <div class="dash-shop" *ngIf="role === 'sales' && shopSummary as s">
+    <section class="enc-card dash-shop-card">
+      <header><h3>Últimas encomendas</h3><a routerLink="/loja/encomendas">ver todas</a></header>
+      <ul *ngIf="s.recentOrders.length; else noOrders">
+        <li *ngFor="let o of s.recentOrders">
+          <span><strong>{{ o.order_number }}</strong><small>{{ o.created | date: 'dd/MM HH:mm' }} · {{ o.units }} un.</small></span>
+          <span class="enc-status is-{{ orderStatus(o.status).tone }}">{{ orderStatus(o.status).label }}</span>
+        </li>
+      </ul>
+      <ng-template #noOrders><p class="enc-cell-sub">Ainda não há encomendas com produtos da loja.</p></ng-template>
+    </section>
+    <section class="enc-card dash-shop-card">
+      <header><h3>Stock baixo</h3><a routerLink="/catalog/products">ver produtos</a></header>
+      <ul *ngIf="s.lowStock.length; else okStock">
+        <li *ngFor="let p of s.lowStock">
+          <span>{{ p.name }}</span>
+          <strong [class.is-zero]="p.stock <= 0">{{ p.stock }} un.</strong>
+        </li>
+      </ul>
+      <ng-template #okStock><p class="enc-cell-sub">Todos os produtos têm mais de {{ s.lowStockLimit }} unidades.</p></ng-template>
+    </section>
   </div>
 
   <!-- Linha 3: gráficos -->
