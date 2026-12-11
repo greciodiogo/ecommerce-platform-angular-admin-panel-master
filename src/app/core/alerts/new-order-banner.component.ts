@@ -1,7 +1,8 @@
 import { Component, OnDestroy, OnInit } from '@angular/core';
 import { Router } from '@angular/router';
 import { Store } from '@ngrx/store';
-import { Subscription } from 'rxjs';
+import { Subscription, firstValueFrom } from 'rxjs';
+import { OrderClaimService } from '../../sales/services/order-claim.service';
 import { selectUserRole } from '../auth/store';
 import { NewOrderAlertService } from './new-order-alert.service';
 
@@ -16,16 +17,22 @@ const PROMPT_DISMISSED = 'enc:alerts-prompt-dismissed';
         <ng-container *ngIf="list.length">
           <span class="nob-bell" aria-hidden="true"><mat-icon fontSet="material-icons-outlined">notifications_active</mat-icon></span>
           <div class="nob-text">
-            <strong>{{ list.length === 1 ? 'Nova encomenda' : list.length + ' novas encomendas' }} à espera</strong>
+            <strong>{{ list.length === 1 ? 'Encomenda por assumir' : list.length + ' encomendas por assumir' }}</strong>
             <span>{{ summary(list) }}</span>
           </div>
           <div class="nob-actions">
-            <button type="button" class="nob-icon" (click)="alerts.toggleSound()" [attr.aria-label]="(alerts.soundOn$ | async) ? 'Desligar som' : 'Ligar som'" [title]="(alerts.soundOn$ | async) ? 'Som ligado (toca a cada minuto até ver)' : 'Som desligado'">
-              <mat-icon fontSet="material-icons-outlined">{{ (alerts.soundOn$ | async) ? 'volume_up' : 'volume_off' }}</mat-icon>
+            <button type="button" class="enc-btn enc-btn-sm" *ngIf="!alerts.snoozed" (click)="alerts.snooze()" title="O alarme pára 15 min; a faixa fica">
+              <mat-icon fontSet="material-icons-outlined">volume_off</mat-icon>Silenciar 15 min
             </button>
-            <button type="button" class="enc-btn enc-btn-sm" (click)="alerts.acknowledgeAll()">Dispensar</button>
-            <button type="button" class="enc-btn enc-btn-sm enc-btn-primary" (click)="open(list)">Ver {{ list.length === 1 ? 'encomenda' : 'encomendas' }}</button>
+            <button type="button" class="enc-btn enc-btn-sm" *ngIf="alerts.snoozed" (click)="alerts.unsnooze()">
+              <mat-icon fontSet="material-icons-outlined">volume_up</mat-icon>Ligar som
+            </button>
+            <button type="button" class="enc-btn enc-btn-sm" (click)="open(list)">Ver {{ list.length === 1 ? 'encomenda' : 'fila' }}</button>
+            <button type="button" class="enc-btn enc-btn-sm enc-btn-primary" *ngIf="list.length === 1" [disabled]="claiming" (click)="claim(list[0])">
+              {{ claiming ? 'A assumir…' : 'Assumir' }}
+            </button>
           </div>
+          <span class="nob-error" *ngIf="error" role="alert">{{ error }}</span>
         </ng-container>
       </div>
 
@@ -41,7 +48,7 @@ const PROMPT_DISMISSED = 'enc:alerts-prompt-dismissed';
     `
       .nob { display: none; }
       .nob.is-on {
-        display: flex; align-items: center; gap: 12px; padding: 10px 24px;
+        display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 10px 24px;
         background: #fff4d6; border-bottom: 1px solid #f3cf72; color: #4a3200;
         animation: nob-pulse 1.6s ease-in-out infinite;
       }
@@ -52,6 +59,7 @@ const PROMPT_DISMISSED = 'enc:alerts-prompt-dismissed';
       .nob-text strong { font-size: 14px; }
       .nob-text span { font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
       .nob-actions { display: flex; align-items: center; gap: 8px; flex: none; }
+      .nob-error { width: 100%; font-size: 12px; color: #a52222; }
       .nob-icon { border: 0; background: transparent; cursor: pointer; color: inherit; display: grid; place-items: center; padding: 4px; border-radius: 6px; }
       .nob-icon:hover { background: rgba(0, 0, 0, 0.06); }
       .nob-prompt { display: flex; align-items: center; gap: 10px; padding: 8px 24px; background: #eef4ff; border-bottom: 1px solid #c7d7fe; color: #1d3f8a; font-size: 13px; }
@@ -65,7 +73,10 @@ export class NewOrderBannerComponent implements OnInit, OnDestroy {
   showPrompt = localStorage.getItem(PROMPT_DISMISSED) !== '1';
   private sub?: Subscription;
 
-  constructor(public alerts: NewOrderAlertService, private store: Store, private router: Router) {}
+  claiming = false;
+  error = '';
+
+  constructor(public alerts: NewOrderAlertService, private store: Store, private router: Router, private claims: OrderClaimService) {}
 
   ngOnInit() {
     // Só a equipa que gere encomendas (admin e manager)
@@ -90,7 +101,21 @@ export class NewOrderBannerComponent implements OnInit, OnDestroy {
   open(list: { id: number }[]) {
     if (list.length === 1) this.router.navigate(['/sales/orders', list[0].id]);
     else this.router.navigate(['/sales/orders'], { queryParams: { fila: 1 } });
-    this.alerts.acknowledgeAll();
+  }
+
+  async claim(o: { id: number }) {
+    this.claiming = true;
+    this.error = '';
+    try {
+      await firstValueFrom(this.claims.claim(o.id));
+      this.alerts.refresh();
+      this.router.navigate(['/sales/orders', o.id]);
+    } catch (e: any) {
+      this.error = [].concat(e?.error?.message || 'Não foi possível assumir.').join(' ');
+      this.alerts.refresh();
+    } finally {
+      this.claiming = false;
+    }
   }
 
   dismissPrompt() {
