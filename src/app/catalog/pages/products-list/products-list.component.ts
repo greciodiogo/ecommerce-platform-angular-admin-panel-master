@@ -1,3 +1,5 @@
+import { HttpClient } from '@angular/common/http';
+import { environment } from 'src/environments/environment';
 import { MatDialog } from '@angular/material/dialog';
 import { ActivatedRoute } from '@angular/router';
 import { ProductApprovalService } from '../../approval/product-approval.service';
@@ -53,7 +55,10 @@ export class ProductsListComponent implements OnInit, AfterViewInit, OnDestroy {
     { value: 'hidden', label: 'Ocultos' },
     { value: 'nostock', label: 'Sem stock' },
     { value: 'pending', label: 'Por aprovar' },
+    { value: 'uncategorized', label: 'Sem categoria' },
   ];
+  /** Produtos fora de qualquer categoria (vem da API: a lista não traz as categorias) */
+  private uncategorized = new Set<number>();
   tab = '';
   search = '';
   counts: Record<string, number> = {};
@@ -69,6 +74,7 @@ export class ProductsListComponent implements OnInit, AfterViewInit, OnDestroy {
     public approval: ProductApprovalService,
     private dialog: MatDialog,
     private route: ActivatedRoute,
+    private http: HttpClient,
   ) {
     this.filterForm = this.fb.group({
       id: [''],
@@ -110,6 +116,7 @@ export class ProductsListComponent implements OnInit, AfterViewInit, OnDestroy {
       if (tab === 'hidden' && p.visible) return false;
       if (tab === 'nostock' && (p.stock ?? 0) > 0) return false;
       if (tab === 'pending' && ((p as any).approvalStatus ?? 'approved') === 'approved') return false;
+      if (tab === 'uncategorized' && !this.uncategorized.has(p.id)) return false;
       if (!q) return true;
       return [String(p.id), p.name, p.name_en, p.shop?.shopName].filter(Boolean).join(' ').toLowerCase().includes(q);
     };
@@ -125,17 +132,20 @@ export class ProductsListComponent implements OnInit, AfterViewInit, OnDestroy {
     this.subscription = this.products$.subscribe((all) => {
       const products = this.shopId ? all.filter((p: any) => (p.shop?.id ?? p.shopId) === this.shopId) : all;
       this.dataSource.data = products;
-      const counts: Record<string, number> = { '': products.length, visible: 0, hidden: 0, nostock: 0, pending: 0 };
+      const counts: Record<string, number> = { '': products.length, visible: 0, hidden: 0, nostock: 0, pending: 0, uncategorized: 0 };
       products.forEach((p) => {
         counts[p.visible ? 'visible' : 'hidden']++;
         if ((p.stock ?? 0) <= 0) counts['nostock']++;
         if (((p as any).approvalStatus ?? 'approved') !== 'approved') counts['pending']++;
+        if (this.uncategorized.has(p.id)) counts['uncategorized']++;
       });
       this.counts = counts;
+      this.refreshUncategorized();
     });
 
     this.role$.subscribe((role) => {
       this.role = role;
+      this.refreshUncategorized();
       if ((role === 'admin' || role === 'manager') && !this.shopName) {
         this.approval.refreshCount();
         if (this.route.snapshot.queryParamMap.get('aprovar') === '1') setTimeout(() => this.openApproval());
@@ -164,6 +174,27 @@ export class ProductsListComponent implements OnInit, AfterViewInit, OnDestroy {
     );
 
     this.store.dispatch(ProductsActions.loadProducts({ filters: cleanFilters }));
+  }
+
+  /** Separadores visíveis: "Sem categoria" só para quem gere as categorias */
+  get visibleTabs() {
+    return this.tabs.filter((t) => t.value !== 'uncategorized' || this.role === 'admin' || this.role === 'manager');
+  }
+
+  private uncategorizedLoading = false;
+  private refreshUncategorized() {
+    if (this.uncategorizedLoading || !(this.role === 'admin' || this.role === 'manager')) return;
+    this.uncategorizedLoading = true;
+    this.http.get<number[]>(`${environment.apiUrl}/products/uncategorized-ids`, { withCredentials: true }).subscribe({
+      next: (ids) => {
+        this.uncategorized = new Set(ids || []);
+        const data = this.dataSource.data;
+        this.counts = { ...this.counts, uncategorized: data.filter((p) => this.uncategorized.has(p.id)).length };
+        this.uncategorizedLoading = false;
+        if (this.tab === 'uncategorized') this.refilter();
+      },
+      error: () => (this.uncategorizedLoading = false),
+    });
   }
 
   setTab(tab: string) {
