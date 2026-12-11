@@ -44,6 +44,7 @@ const MENU: NavSection[] = [
       { label: 'Importar encomendas', icon: 'upload_file', link: '/sales/order-import', roles: AM },
       { label: 'Pagamentos online', icon: 'payments', link: '/sales/online-payments', roles: AM },
       { label: 'Levantamentos WiPay', icon: 'account_balance', link: '/sales/cashouts', roles: AM },
+      { label: 'Métodos de pagamento', icon: 'credit_card', link: '/sales/payment-methods', roles: AM },
       { label: 'Devoluções', icon: 'assignment_return', link: '/sales/returns', roles: AM, disabled: true },
       { label: 'Reclamações', icon: 'report_problem', link: '/sales/complaints', roles: AM, disabled: true },
     ],
