@@ -6,6 +6,7 @@ import { Subject, Subscription, debounceTime, firstValueFrom } from 'rxjs';
 import * as moment from 'moment';
 import { ShopkeepersalesApiService } from 'src/app/core/api/api/shopkeepersales-api.service';
 import { ExportExcelService } from 'src/app/settings/services/export-excel.service';
+import { orderStatus } from 'src/app/shared/ui/order-labels';
 
 interface SaleRow {
   order_number: string;
@@ -13,6 +14,9 @@ interface SaleRow {
   productName: string;
   quantity: number;
   date: string;
+  status: string;
+  /** O que a loja recebe (preço de compra × quantidade) */
+  value: number;
 }
 
 /** Relatório de vendas do parceiro (lojista): produtos da sua loja vendidos por encomenda */
@@ -22,7 +26,7 @@ interface SaleRow {
   styleUrls: ['./sales-report.component.scss'],
 })
 export class SalesReportComponent implements OnInit, AfterViewInit, OnDestroy {
-  readonly columns = ['date', 'order_number', 'product', 'quantity'];
+  readonly columns = ['date', 'order_number', 'status', 'product', 'quantity', 'value'];
   dataSource = new MatTableDataSource<SaleRow>([]);
   rows: SaleRow[] = [];
   loading = false;
@@ -33,7 +37,7 @@ export class SalesReportComponent implements OnInit, AfterViewInit, OnDestroy {
   startDate = moment().startOf('month').format('YYYY-MM-DD');
   endDate = moment().format('YYYY-MM-DD');
 
-  kpis = { orders: 0, units: 0, products: 0 };
+  kpis = { orders: 0, units: 0, products: 0, value: 0 };
 
   @ViewChild(MatSort) sort!: MatSort;
   @ViewChild(MatPaginator) paginator!: MatPaginator;
@@ -90,6 +94,8 @@ export class SalesReportComponent implements OnInit, AfterViewInit, OnDestroy {
             productName: p.product?.name || '—',
             quantity: Number(p.quantity || 0),
             date: sale.created as any,
+            status: (sale as any).status || '',
+            value: Number(p.purchasePrice ?? 0) * Number(p.quantity || 0),
           });
         }
       }
@@ -105,6 +111,10 @@ export class SalesReportComponent implements OnInit, AfterViewInit, OnDestroy {
     } finally {
       this.loading = false;
     }
+  }
+
+  status(s: string) {
+    return orderStatus(s);
   }
 
   onDateChange() {
@@ -123,22 +133,29 @@ export class SalesReportComponent implements OnInit, AfterViewInit, OnDestroy {
       orders: new Set(visible.map((r) => r.order_number)).size,
       units: visible.reduce((a, r) => a + r.quantity, 0),
       products: new Set(visible.map((r) => r.productId)).size,
+      value: visible.reduce((a, r) => a + (r.value || 0), 0),
     };
     this.paginator?.firstPage();
   }
 
   exportAsExcel() {
-    const data = this.dataSource.filteredData.map((r) => ({ ...r, date: moment(r.date).format('DD/MM/YYYY HH:mm') }));
+    const data = this.dataSource.filteredData.map((r) => ({
+      ...r,
+      date: moment(r.date).format('DD/MM/YYYY HH:mm'),
+      status: orderStatus(r.status).label,
+    }));
     const keys = [
       { key: 'date', width: 20 },
       { key: 'order_number', width: 20 },
       { key: 'productId', width: 12 },
       { key: 'productName', width: 40 },
+      { key: 'status', width: 16 },
       { key: 'quantity', width: 12 },
+      { key: 'value', width: 16 },
     ];
-    const cols = ['Data', 'Encomenda', 'ID do produto', 'Produto', 'Quantidade'];
+    const cols = ['Data', 'Encomenda', 'ID do produto', 'Produto', 'Estado', 'Quantidade', 'A receber (Kz)'];
     const title = `Relatório de vendas (${moment(this.startDate).format('DD/MM/YYYY')} a ${moment(this.endDate).format('DD/MM/YYYY')})`;
     const nameFile = 'Relatório de vendas [' + moment().format('DD-MM-YYYY_HH-mm') + ']';
-    this.exportExcelService.excels(data, nameFile, keys, cols, title, 5, 5, 20, 3, [1], false, []);
+    this.exportExcelService.excels(data, nameFile, keys, cols, title, 5, 7, 20, 3, [1], false, []);
   }
 }

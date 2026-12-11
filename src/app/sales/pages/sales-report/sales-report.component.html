@@ -8,6 +8,7 @@
   <div class="enc-card sr-kpi"><span class="sr-kpi-label">Encomendas</span><strong>{{ kpis.orders }}</strong></div>
   <div class="enc-card sr-kpi"><span class="sr-kpi-label">Unidades vendidas</span><strong>{{ kpis.units }}</strong></div>
   <div class="enc-card sr-kpi"><span class="sr-kpi-label">Produtos diferentes</span><strong>{{ kpis.products }}</strong></div>
+  <div class="enc-card sr-kpi"><span class="sr-kpi-label">Valor a receber</span><strong>{{ kpis.value | number: '1.2-2' }} Kz</strong></div>
 </div>
 
 <section class="enc-card">
@@ -48,6 +49,10 @@
         <th mat-header-cell *matHeaderCellDef mat-sort-header>Encomenda</th>
         <td mat-cell *matCellDef="let r"><span class="enc-cell-strong">{{ r.order_number }}</span></td>
       </ng-container>
+      <ng-container matColumnDef="status">
+        <th mat-header-cell *matHeaderCellDef mat-sort-header>Estado</th>
+        <td mat-cell *matCellDef="let r"><span class="enc-status is-{{ status(r.status).tone }}">{{ status(r.status).label }}</span></td>
+      </ng-container>
       <ng-container matColumnDef="product">
         <th mat-header-cell *matHeaderCellDef mat-sort-header="productName">Produto</th>
         <td mat-cell *matCellDef="let r">{{ r.productName }}<span class="enc-cell-sub">ID {{ r.productId }}</span></td>
@@ -55,6 +60,10 @@
       <ng-container matColumnDef="quantity">
         <th mat-header-cell *matHeaderCellDef mat-sort-header class="enc-cell-num">Quantidade</th>
         <td mat-cell *matCellDef="let r" class="enc-cell-num enc-cell-strong">{{ r.quantity }}</td>
+      </ng-container>
+      <ng-container matColumnDef="value">
+        <th mat-header-cell *matHeaderCellDef mat-sort-header class="enc-cell-num">A receber</th>
+        <td mat-cell *matCellDef="let r" class="enc-cell-num">{{ r.value | number: '1.2-2' }} Kz</td>
       </ng-container>
       <tr mat-header-row *matHeaderRowDef="columns"></tr>
       <tr mat-row *matRowDef="let r; columns: columns"></tr>
