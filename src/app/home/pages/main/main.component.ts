@@ -19,6 +19,7 @@ type Period = 'weekly' | 'monthly' | 'yearly';
 
 const STATUS_LABELS: Record<string, string> = {
   pending: 'Pendente',
+  awaiting_payment: 'Aguarda pagamento',
   failed: 'Falhou',
   confirmed: 'Confirmada',
   open: 'Em aberto',

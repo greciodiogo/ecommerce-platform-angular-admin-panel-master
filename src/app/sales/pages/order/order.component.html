@@ -5,7 +5,7 @@
     backLink="/sales/orders"
     [subtitle]="'Criada a ' + (order.created | date: 'dd/MM/yyyy, HH:mm') + ' · atualizada a ' + (order.updated | date: 'dd/MM/yyyy, HH:mm')"
   >
-    <enc-status encTitleExtra kind="order" [status]="order.status"></enc-status>
+    <enc-status encTitleExtra kind="order" [status]="order.status" [paymentStatus]="order.payment?.paymentStatus"></enc-status>
 
     <!-- Devoluções desativadas por agora (pedido do utilizador 2026-12-09) -->
     <button type="button" class="enc-btn" *ngIf="order.return === null" disabled title="Indisponível por agora">
