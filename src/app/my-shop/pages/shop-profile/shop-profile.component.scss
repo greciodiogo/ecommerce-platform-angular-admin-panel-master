@@ -32,9 +32,9 @@
   .sp-err { grid-column: 2 / -1; }
 }
 .sp-actions { grid-column: 1 / -1; display: flex; justify-content: flex-end; align-items: center; gap: 12px; }
-.sp-ok { color: #1a7f45; }
-.sp-err { color: #a52222; font-size: 13px; }
-.sp-alert { padding: 10px 12px; border-radius: 8px; background: #fdecec; color: #a52222; }
+.sp-ok { color: var(--enc-success-text); }
+.sp-err { color: var(--enc-danger-text); font-size: 13px; }
+.sp-alert { padding: 10px 12px; border-radius: 8px; background: var(--enc-danger-soft, #fdecec); color: var(--enc-danger-text); }
 @media (max-width: 520px) {
   .sp-hour { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); .enc-switch { grid-column: 1 / -1; } .sp-closed, .sp-err { grid-column: 1 / -1; } }
 }

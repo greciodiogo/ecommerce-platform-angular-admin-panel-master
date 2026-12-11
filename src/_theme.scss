@@ -42,7 +42,8 @@ body[data-role='manager'] {
   --enc-on-accent: #ffffff;
   --enc-accent-soft: #eaecf0;
   --enc-accent-strong: #1d2430;
-  --enc-chart: #206bc4;
+  /* gráficos na cor do perfil (antes azul, fora do tema) */
+  --enc-chart: #344054;
 }
 
 body[data-role='sales'] {
