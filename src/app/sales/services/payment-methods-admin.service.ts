@@ -16,6 +16,14 @@ export interface AdminPaymentMethod {
 
 export type PaymentChannel = 'enabledWeb' | 'enabledApp';
 
+/** Pausa automática do pagamento online (falhas seguidas da WiPay) */
+export interface OnlineHealth {
+  pausedUntil: string | null;
+  recentFailures: number;
+  lastError: string | null;
+  lastFailureAt: string | null;
+}
+
 /** Métodos de pagamento com o estado por canal (website / apps) */
 @Injectable({ providedIn: 'root' })
 export class PaymentMethodsAdminService {
@@ -29,6 +37,14 @@ export class PaymentMethodsAdminService {
 
   setStatus(id: number, status: Partial<Record<PaymentChannel, boolean>>): Observable<AdminPaymentMethod> {
     return this.http.patch<AdminPaymentMethod>(`${this.base}/${id}/status`, status, { withCredentials: true });
+  }
+
+  onlineHealth(): Observable<OnlineHealth> {
+    return this.http.get<OnlineHealth>(`${this.base}/online-health`, { withCredentials: true });
+  }
+
+  resetOnlineHealth(): Observable<OnlineHealth> {
+    return this.http.post<OnlineHealth>(`${this.base}/online-health/reset`, {}, { withCredentials: true });
   }
 
   create(body: { name: string; description: string; price: number }): Observable<AdminPaymentMethod> {

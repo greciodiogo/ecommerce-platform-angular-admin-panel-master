@@ -2,6 +2,7 @@ import { Component, OnInit } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import {
   AdminPaymentMethod,
+  OnlineHealth,
   PaymentChannel,
   PaymentMethodsAdminService,
   WIPAY_METHOD_NAME,
@@ -28,6 +29,10 @@ export class PaymentMethodsComponent implements OnInit {
   error = '';
   /** Integração WiPay ligada no servidor (WIPAY_ENABLED) */
   wipayServerEnabled?: boolean;
+  /** Pausa automática por falhas seguidas da WiPay */
+  health?: OnlineHealth;
+  resetting = false;
+  resetError = '';
 
   /** id:canal a gravar */
   saving = new Set<string>();
@@ -50,6 +55,7 @@ export class PaymentMethodsComponent implements OnInit {
 
   ngOnInit() {
     void this.load();
+    this.loadHealth();
     this.cashouts.summary().subscribe({
       next: (s) => (this.wipayServerEnabled = s.enabled),
       error: () => (this.wipayServerEnabled = undefined),
@@ -71,6 +77,26 @@ export class PaymentMethodsComponent implements OnInit {
     }
   }
 
+  loadHealth() {
+    this.api.onlineHealth().subscribe({ next: (h) => (this.health = h), error: () => (this.health = undefined) });
+  }
+
+  get paused() {
+    return !!this.health?.pausedUntil && new Date(this.health.pausedUntil).getTime() > Date.now();
+  }
+
+  async resetHealth() {
+    this.resetting = true;
+    this.resetError = '';
+    try {
+      this.health = await firstValueFrom(this.api.resetOnlineHealth());
+    } catch {
+      this.resetError = 'Não foi possível reativar. Tente novamente.';
+    } finally {
+      this.resetting = false;
+    }
+  }
+
   trackById = (_: number, m: AdminPaymentMethod) => m.id;
 
   isWipay(m: AdminPaymentMethod) {
@@ -86,7 +112,7 @@ export class PaymentMethodsComponent implements OnInit {
   }
 
   get activeWeb() {
-    return this.methods.filter((m) => m.enabledWeb && (!this.isWipay(m) || this.wipayServerEnabled !== false)).length;
+    return this.methods.filter((m) => m.enabledWeb && (!this.isWipay(m) || (this.wipayServerEnabled !== false && !this.paused))).length;
   }
 
   get activeApp() {

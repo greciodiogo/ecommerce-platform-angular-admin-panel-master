@@ -31,3 +31,19 @@
 .pm-row-error { display: block; color: #a52222; font-size: 12px; margin-top: 4px; }
 .pm-foot { margin: 12px 4px 0; }
 tr.is-off td { opacity: 0.65; }
+
+.pm-paused {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px 16px;
+  margin-bottom: 16px;
+  border-radius: 10px;
+  background: #fff7e6;
+  border: 1px solid #f5c36b;
+  color: #5c3d00;
+  font-size: 14px;
+  mat-icon { color: #b7791f; flex: none; }
+  div { flex: 1; display: flex; flex-direction: column; gap: 2px; }
+  button { flex: none; }
+}
