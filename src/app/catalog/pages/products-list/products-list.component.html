@@ -111,7 +111,10 @@
 
         <ng-container matColumnDef="visible">
           <th mat-header-cell *matHeaderCellDef mat-sort-header>Estado</th>
-          <td mat-cell *matCellDef="let p"><enc-status [status]="statusOf(p)"></enc-status></td>
+          <td mat-cell *matCellDef="let p">
+            <enc-status [status]="statusOf(p)"></enc-status>
+            <span class="enc-cell-sub pl-reject-reason" *ngIf="p.approvalStatus === 'rejected' && p.rejectionReason" [title]="p.rejectionReason">{{ p.rejectionReason }}</span>
+          </td>
         </ng-container>
 
         <ng-container matColumnDef="actions">
@@ -144,6 +147,16 @@
                   <div *ngIf="p.hasActivePromotion">
                     <span class="enc-label">Promoção ativa</span>
                     <span>{{ p.promotionalPrice | formatCurrency }} <span class="enc-cell-sub">−{{ p.discountPercentage }}%</span></span>
+                  </div>
+                  <div *ngIf="p.approvalStatus === 'rejected'">
+                    <span class="enc-label">Motivo da rejeição</span>
+                    <span>{{ p.rejectionReason || '—' }}</span>
+                    <span class="enc-cell-sub">Corrija o produto e guarde: volta a pedir aprovação.</span>
+                  </div>
+                  <div *ngIf="p.approvalStatus === 'pending'">
+                    <span class="enc-label">Aprovação</span>
+                    <span>À espera da equipa Encontrar</span>
+                    <span class="enc-cell-sub">Só aparece no site e nas apps depois de aprovado.</span>
                   </div>
                   <div>
                     <span class="enc-label">Fotos e avaliações</span>

@@ -1,0 +1,55 @@
+<enc-page-header pretitle="A minha loja" title="Dados da loja" subtitle="Contacto, morada e horário de funcionamento."></enc-page-header>
+
+<mat-progress-bar *ngIf="loading" mode="indeterminate"></mat-progress-bar>
+<div class="sp-alert" *ngIf="error && !shop" role="alert">{{ error }}</div>
+
+<form class="sp-grid" *ngIf="shop" (ngSubmit)="save()">
+  <section class="enc-card sp-card">
+    <h2>Identificação</h2>
+    <dl class="sp-fixed">
+      <div><dt>Nome da loja</dt><dd>{{ shop.shopName }}</dd></div>
+      <div><dt>NIF</dt><dd>{{ shop.nif || '—' }}</dd></div>
+      <div><dt>Alvará</dt><dd>{{ shop.alvara || '—' }}</dd></div>
+      <div><dt>Email de acesso</dt><dd>{{ shop.email }}</dd></div>
+    </dl>
+    <p class="enc-cell-sub">Para mudar estes dados, fale com a equipa Encontrar.</p>
+
+    <h2>Contacto</h2>
+    <div class="enc-field">
+      <label for="sp-phone">Telefone</label>
+      <input id="sp-phone" class="enc-input" name="phone" [(ngModel)]="contactPhone" inputmode="tel" placeholder="+244 9XX XXX XXX" required />
+    </div>
+    <div class="enc-field">
+      <label for="sp-address">Morada</label>
+      <textarea id="sp-address" class="enc-input" name="address" rows="2" [(ngModel)]="address" maxlength="300" placeholder="Bairro, rua, ponto de referência"></textarea>
+    </div>
+  </section>
+
+  <section class="enc-card sp-card">
+    <div class="sp-hours-head">
+      <h2>Horário de funcionamento</h2>
+      <button type="button" class="enc-btn" (click)="copyMonday()">Copiar segunda para os outros dias</button>
+    </div>
+    <div class="sp-hour" *ngFor="let h of hours" [class.is-off]="!h.isActive">
+      <label class="enc-switch">
+        <input type="checkbox" [name]="'on' + h.dayOfWeek" [(ngModel)]="h.isActive" />
+        <span>{{ h.name }}</span>
+      </label>
+      <ng-container *ngIf="h.isActive; else closed">
+        <input class="enc-input" type="time" [name]="'open' + h.dayOfWeek" [(ngModel)]="h.openTime" [attr.aria-label]="h.name + ' abre'" />
+        <span>às</span>
+        <input class="enc-input" type="time" [name]="'close' + h.dayOfWeek" [(ngModel)]="h.closeTime" [attr.aria-label]="h.name + ' fecha'" />
+        <span class="sp-err" *ngIf="h.openTime >= h.closeTime">Fecho antes da abertura</span>
+      </ng-container>
+      <ng-template #closed><span class="enc-cell-sub">Fechado</span></ng-template>
+    </div>
+  </section>
+
+  <div class="sp-actions">
+    <span class="sp-ok" *ngIf="saved" role="status">Guardado.</span>
+    <span class="sp-err" *ngIf="error" role="alert">{{ error }}</span>
+    <button type="submit" class="enc-btn enc-btn-primary" [disabled]="saving || invalidHours || !contactPhone.trim()">
+      {{ saving ? 'A guardar…' : 'Guardar' }}
+    </button>
+  </div>
+</form>

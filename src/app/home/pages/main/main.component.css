@@ -242,3 +242,15 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* Dashboard da loja */
+.dash-shop { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; margin-top: 16px; }
+.dash-shop-card { padding: 16px 18px; }
+.dash-shop-card header { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 8px; }
+.dash-shop-card h3 { margin: 0; font-size: 15px; }
+.dash-shop-card header a { font-size: 13px; }
+.dash-shop-card ul { list-style: none; margin: 0; padding: 0; }
+.dash-shop-card li { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 8px 0; border-top: 1px solid var(--enc-border, #f0f1f3); }
+.dash-shop-card li small { display: block; color: var(--enc-muted, #6b7280); font-size: 12px; }
+.dash-shop-card .is-zero { color: #a52222; }
+.dash-stat-icon.is-red { background: #fdecec; color: #a52222; }
