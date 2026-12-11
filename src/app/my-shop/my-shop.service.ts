@@ -75,3 +75,15 @@ export class MyShopService {
     return this.http.patch<MyShop>(this.base, data, { withCredentials: true });
   }
 }
+
+/**
+ * Mensagem para erros da área da loja. Um 404 só quer dizer "sem loja" quando a API o diz;
+ * se a rota não existe (servidor ainda sem esta versão) mostra outra coisa.
+ */
+export function shopErrorMessage(e: any, fallback: string): string {
+  if (e?.status !== 404) return fallback;
+  const m = e?.error?.message;
+  const text = (Array.isArray(m) ? m.join(' ') : String(m || '')).toLowerCase();
+  if (text.includes('loja') || text.includes('shop')) return 'A sua conta ainda não está associada a uma loja.';
+  return 'Esta página ainda não está disponível no servidor. Tente mais tarde.';
+}

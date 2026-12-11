@@ -1,3 +1,4 @@
+import { shopErrorMessage } from 'src/app/my-shop/my-shop.service';
 import { AfterViewInit, Component, OnDestroy, OnInit, ViewChild } from '@angular/core';
 import { MatTableDataSource } from '@angular/material/table';
 import { MatPaginator } from '@angular/material/paginator';
@@ -107,7 +108,7 @@ export class SalesReportComponent implements OnInit, AfterViewInit, OnDestroy {
       this.rows = [];
       this.dataSource.data = [];
       this.error =
-        e?.status === 404 ? 'A sua conta ainda não está associada a uma loja.' : 'Não foi possível carregar as vendas.';
+        shopErrorMessage(e, 'Não foi possível carregar as vendas.');
     } finally {
       this.loading = false;
     }

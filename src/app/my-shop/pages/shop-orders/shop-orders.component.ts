@@ -1,6 +1,6 @@
 import { Component, OnInit } from '@angular/core';
 import { orderStatus } from '../../../shared/ui/order-labels';
-import { MyShopService, ShopOrder } from '../../my-shop.service';
+import { MyShopService, ShopOrder, shopErrorMessage } from '../../my-shop.service';
 
 type Tab = 'to_prepare' | 'delivered' | 'all';
 
@@ -42,7 +42,7 @@ export class ShopOrdersComponent implements OnInit {
       error: (e) => {
         this.orders = [];
         this.loading = false;
-        this.error = e?.status === 404 ? 'A sua conta ainda não está associada a uma loja.' : 'Não foi possível carregar as encomendas.';
+        this.error = shopErrorMessage(e, 'Não foi possível carregar as encomendas.');
       },
     });
   }

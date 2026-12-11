@@ -3,7 +3,7 @@ import { FormControl } from '@angular/forms';
 import { Store } from '@ngrx/store';
 import { combineLatest, Subscription } from 'rxjs';
 import { filter, startWith, switchMap, take } from 'rxjs/operators';
-import { MyShopService, MyShopSummary } from 'src/app/my-shop/my-shop.service';
+import { MyShopService, MyShopSummary, shopErrorMessage } from 'src/app/my-shop/my-shop.service';
 import { orderStatus } from 'src/app/shared/ui/order-labels';
 import { ProductsActions, selectProductsList, selectShopsList, ShopsActions } from 'src/app/catalog/store';
 import { selectUsername, selectUserRole } from 'src/app/core/auth/store';
@@ -99,7 +99,7 @@ export class MainComponent implements OnInit, OnDestroy {
         this.cdr.detectChanges();
       },
       error: (e) => {
-        this.shopError = e?.status === 404 ? 'A sua conta ainda não está associada a uma loja.' : 'Não foi possível carregar o resumo da loja.';
+        this.shopError = shopErrorMessage(e, 'Não foi possível carregar o resumo da loja.');
         this.cdr.detectChanges();
       },
     });

@@ -1,5 +1,5 @@
 import { Component, OnInit } from '@angular/core';
-import { BusinessHour, MyShop, MyShopService } from '../../my-shop.service';
+import { BusinessHour, MyShop, MyShopService, shopErrorMessage } from '../../my-shop.service';
 
 const DAY_NAMES = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
 /** Segunda primeiro */
@@ -28,7 +28,7 @@ export class ShopProfileComponent implements OnInit {
       next: (s) => this.fill(s),
       error: (e) => {
         this.loading = false;
-        this.error = e?.status === 404 ? 'A sua conta ainda não está associada a uma loja.' : 'Não foi possível carregar os dados da loja.';
+        this.error = shopErrorMessage(e, 'Não foi possível carregar os dados da loja.');
       },
     });
   }
