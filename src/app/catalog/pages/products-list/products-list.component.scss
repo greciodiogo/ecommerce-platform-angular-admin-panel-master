@@ -82,3 +82,12 @@
   border-color: var(--enc-accent-strong);
   color: var(--enc-text);
 }
+
+.pl-reject-reason {
+  display: block;
+  max-width: 220px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: #a52222;
+}

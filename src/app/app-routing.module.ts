@@ -75,6 +75,13 @@ const routes: Routes = [
           import('./sales/sales.module').then((m) => m.SalesModule),
       },
       {
+        title: 'A minha loja',
+        path: 'loja',
+        canActivate: [AuthRoleGuard],
+        data: { roles: [RoleEnum.Sales] },
+        loadChildren: () => import('./my-shop/my-shop.module').then((m) => m.MyShopModule),
+      },
+      {
         title: 'Operações',
         path: 'operations',
         canActivate: [AuthRoleGuard],

@@ -46,6 +46,17 @@ const MENU: NavSection[] = [
     ],
   },
   {
+    label: 'A minha loja',
+    icon: 'storefront',
+    alwaysOpen: true,
+    items: [
+      { label: 'Encomendas', icon: 'receipt_long', link: '/loja/encomendas', roles: ['sales'] },
+      { label: 'Produtos', icon: 'inventory_2', link: '/catalog/products', roles: ['sales'] },
+      { label: 'Relatório de vendas', icon: 'assessment', link: '/sales/sales-report', roles: ['sales'] },
+      { label: 'Dados da loja', icon: 'store', link: '/loja/dados', roles: ['sales'] },
+    ],
+  },
+  {
     label: 'Vendas',
     icon: 'shopping_bag',
     items: [
@@ -62,7 +73,7 @@ const MENU: NavSection[] = [
     label: 'Catálogo',
     icon: 'inventory_2',
     items: [
-      { label: 'Produtos', icon: 'inventory_2', link: '/catalog/products', roles: ALL },
+      { label: 'Produtos', icon: 'inventory_2', link: '/catalog/products', roles: AM },
       { label: 'Categorias', icon: 'category', link: '/catalog/categories', roles: AM, exact: true },
       { label: 'Tendências', icon: 'trending_up', link: '/catalog/categories/2/trending', roles: AM },
       { label: 'Promoções', icon: 'local_offer', link: '/catalog/promotions', roles: AM },
@@ -76,7 +87,6 @@ const MENU: NavSection[] = [
     items: [
       { label: 'Relatórios', icon: 'insights', link: '/reports', roles: AM },
       { label: 'Exportar catálogo', icon: 'description', link: '/catalog/reports', roles: A },
-      { label: 'Relatório de vendas', icon: 'assessment', link: '/sales/sales-report', roles: ['sales'] },
     ],
   },
   {

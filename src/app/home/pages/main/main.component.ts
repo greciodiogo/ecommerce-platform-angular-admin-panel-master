@@ -2,7 +2,9 @@ import { ChangeDetectorRef, Component, OnDestroy, OnInit } from '@angular/core';
 import { FormControl } from '@angular/forms';
 import { Store } from '@ngrx/store';
 import { combineLatest, Subscription } from 'rxjs';
-import { startWith, switchMap } from 'rxjs/operators';
+import { filter, startWith, switchMap, take } from 'rxjs/operators';
+import { MyShopService, MyShopSummary, shopErrorMessage } from 'src/app/my-shop/my-shop.service';
+import { orderStatus } from 'src/app/shared/ui/order-labels';
 import { ProductsActions, selectProductsList, selectShopsList, ShopsActions } from 'src/app/catalog/store';
 import { selectUsername, selectUserRole } from 'src/app/core/auth/store';
 import {
@@ -75,7 +77,33 @@ export class MainComponent implements OnInit, OnDestroy {
 
   private subscriptions: Subscription[] = [];
 
-  constructor(public configService: FnService, private store: Store, private cdr: ChangeDetectorRef) {}
+  /** Dashboard da loja (perfil sales) */
+  shopSummary: MyShopSummary | null = null;
+  shopError = '';
+
+  constructor(
+    public configService: FnService,
+    private store: Store,
+    private cdr: ChangeDetectorRef,
+    private myShop: MyShopService,
+  ) {}
+
+  orderStatus(s: string) {
+    return orderStatus(s);
+  }
+
+  private loadShopSummary() {
+    this.myShop.summary().subscribe({
+      next: (s) => {
+        this.shopSummary = s;
+        this.cdr.detectChanges();
+      },
+      error: (e) => {
+        this.shopError = shopErrorMessage(e, 'Não foi possível carregar o resumo da loja.');
+        this.cdr.detectChanges();
+      },
+    });
+  }
 
   get periodLabel(): string {
     return { weekly: 'esta semana', monthly: 'este mês', yearly: 'este ano' }[this.periodControl.value];
@@ -91,6 +119,11 @@ export class MainComponent implements OnInit, OnDestroy {
   }
 
   ngOnInit() {
+    this.subscriptions.push(
+      this.role$.pipe(filter(Boolean), take(1)).subscribe((role) => {
+        if (role === 'sales') this.loadShopSummary();
+      }),
+    );
     this.store.dispatch(ProductsActions.loadProducts({}));
     this.store.dispatch(OrdersActions.loadOrders({}));
     this.store.dispatch(DashboardActions.loadDashboard({ period: this.periodControl.value }));
