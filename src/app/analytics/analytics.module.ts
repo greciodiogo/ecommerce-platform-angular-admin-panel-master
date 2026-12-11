@@ -7,9 +7,10 @@ import { AnalyticsRoutingModule } from './analytics-routing.module';
 import { AnalyticsDashboardComponent } from './pages/analytics-dashboard/analytics-dashboard.component';
 import { SharedModule } from '../shared/shared.module';
 import { ReportsUiModule } from '../reports/reports-ui.module';
+import { AudienceComponent } from './pages/audience/audience.component';
 
 @NgModule({
-  declarations: [AnalyticsDashboardComponent],
+  declarations: [AnalyticsDashboardComponent, AudienceComponent],
   imports: [CommonModule, FormsModule, AnalyticsRoutingModule, MatIconModule, MatProgressBarModule, SharedModule, ReportsUiModule],
 })
 export class AnalyticsModule {}

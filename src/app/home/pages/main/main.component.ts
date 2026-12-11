@@ -19,6 +19,18 @@ import { FnService } from 'src/app/services/fn.helper.service';
 
 type Period = 'weekly' | 'monthly' | 'yearly';
 
+/** Cor fixa por estado (o significado não muda com a ordem): cancelada nunca a verde */
+const STATUS_COLORS: Record<string, string> = {
+  pending: '#e0a800',
+  awaiting_payment: '#f76707',
+  confirmed: '#206bc4',
+  open: '#7048e8',
+  delivered: '#2fb344',
+  cancelled: '#98a2b3',
+  failed: '#d63939',
+  refunded: '#667085',
+};
+
 const STATUS_LABELS: Record<string, string> = {
   pending: 'Pendente',
   awaiting_payment: 'Aguarda pagamento',
@@ -51,6 +63,7 @@ export class MainComponent implements OnInit, OnDestroy {
   username$ = this.store.select(selectUsername);
   orderStatusDistribution$ = this.store.select(selectOrderStatusDistribution);
 
+  orderStatusColors: string[] = [];
   orderStatusSeries: number[] = [];
   orderStatusLabels: string[] = [];
   barChartSeries: number[] = [];
@@ -154,6 +167,7 @@ export class MainComponent implements OnInit, OnDestroy {
           const statusKeys = Object.keys(statusDistribution || {});
           this.orderStatusLabels = statusKeys.map((k) => STATUS_LABELS[k] || k);
           this.orderStatusSeries = statusKeys.map((k) => statusDistribution[k]);
+          this.orderStatusColors = statusKeys.map((k) => STATUS_COLORS[k] || '#667085');
 
           this.buildBarChart(filteredOrders || []);
           this.cdr.detectChanges();

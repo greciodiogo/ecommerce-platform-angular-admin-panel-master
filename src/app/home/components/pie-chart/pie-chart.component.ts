@@ -13,6 +13,8 @@ export class PieChartComponent implements OnInit, OnChanges {
   @Input() title = 'Estado das encomendas';
   @Input() series: number[] = [];
   @Input() labels: string[] = [];
+  /** Cor de cada fatia (mesma ordem de labels); sem isto usa a paleta */
+  @Input() colors: string[] = [];
   @Input() height = 300;
 
   chartOptions: any;
@@ -31,7 +33,7 @@ export class PieChartComponent implements OnInit, OnChanges {
       series: this.series,
       labels: this.labels,
       chart: { type: 'donut', height: this.height, fontFamily: font, animations: { enabled: false } },
-      colors: PALETTE,
+      colors: this.colors.length ? this.colors : PALETTE,
       stroke: { width: 2, colors: ['#ffffff'] },
       dataLabels: { enabled: false },
       legend: { position: 'bottom', fontSize: '13px', labels: { colors: '#344054' }, markers: { width: 8, height: 8, radius: 4 } },

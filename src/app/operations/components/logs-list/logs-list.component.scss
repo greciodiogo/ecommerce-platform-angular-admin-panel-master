@@ -99,5 +99,5 @@
   .enc-btn { display: inline-flex; align-items: center; gap: 6px; }
   .mat-icon { font-size: 18px; width: 18px; height: 18px; }
 }
-.lg-ok { color: #1a7f45; }
-.lg-err { color: #a52222; }
+.lg-ok { color: var(--enc-success-text); }
+.lg-err { color: var(--enc-danger-text); }

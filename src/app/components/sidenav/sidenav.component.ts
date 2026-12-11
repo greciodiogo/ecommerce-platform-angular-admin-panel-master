@@ -42,7 +42,8 @@ const MENU: NavSection[] = [
     alwaysOpen: true,
     items: [
       { label: 'Dashboard', icon: 'space_dashboard', link: '/', roles: ALL, exact: true },
-      { label: 'App Analytics', icon: 'insights', link: '/analytics', roles: AM },
+      { label: 'App Analytics', icon: 'insights', link: '/analytics', roles: AM, exact: true },
+      { label: 'Audiência (site e apps)', icon: 'groups', link: '/analytics/audiencia', roles: AM },
     ],
   },
   {
