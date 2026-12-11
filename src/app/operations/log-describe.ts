@@ -72,7 +72,7 @@ function deviceOf(ua?: string): string {
 const q = (s: unknown) => (s ? `«${String(s).trim()}»` : '');
 
 /** Transforma um registo técnico numa frase compreensível. */
-export function describeLog(l: { action: string; entity: string; entityId?: string; details?: any; description?: string | null }): LogDescription {
+export function describeLog(l: { action: string; entity: string; entityId?: string; details?: any; description?: string | null; groupCount?: number; groupFrom?: string; timestamp?: string }): LogDescription {
   const a = (l.action || '').toLowerCase();
   const e = (l.entity || '').toLowerCase();
   const body = l.details?.body ?? {};
@@ -93,6 +93,13 @@ export function describeLog(l: { action: string; entity: string; entityId?: stri
       const who = d.email ? ` ${q(d.email)}` : '';
       if (a === 'log in' || a === 'logged in') return { text: `Entrou no ${d.area === 'store' ? 'website/app' : 'painel'}${suffix}`, system: false, changes: [] };
       if (a === 'log out' || a === 'logged out') return { text: 'Saiu do painel', system: false, changes: [] };
+      if (a === 'login unlocked') return { text: `Desbloqueou o login${who}`, system: false, changes: [] };
+      if ((l.groupCount ?? 1) > 1 && (a === 'login failed' || a === 'login blocked')) {
+        const hm = (t?: string) => (t ? new Date(t).toLocaleTimeString('pt-PT', { hour: '2-digit', minute: '2-digit' }) : '');
+        const span = l.groupFrom && l.timestamp ? ` entre ${hm(l.groupFrom)} e ${hm(l.timestamp)}` : '';
+        const kind = a === 'login blocked' ? 'tentativas durante o bloqueio' : 'tentativas de login falhadas';
+        return { text: `${l.groupCount} ${kind}${who}${span}${suffix}`, system: false, changes: [] };
+      }
       if (a === 'login failed') return { text: `Tentativa de login falhada${who}${suffix}`, system: false, changes: [] };
       if (a === 'login locked') return { text: `Login bloqueado 15 min após 5 tentativas falhadas${who}${suffix}`, system: false, changes: [] };
       if (a === 'login blocked') return { text: `Tentativa de login durante o bloqueio${who}${suffix}`, system: false, changes: [] };

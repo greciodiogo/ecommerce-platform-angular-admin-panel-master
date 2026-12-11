@@ -89,3 +89,15 @@
     font-size: 12px;
   }
 }
+
+.lg-unlock {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 4px 0 12px;
+  .enc-btn { display: inline-flex; align-items: center; gap: 6px; }
+  .mat-icon { font-size: 18px; width: 18px; height: 18px; }
+}
+.lg-ok { color: #1a7f45; }
+.lg-err { color: #a52222; }

@@ -8,9 +8,40 @@ import { OperationLog } from '../../model/operation-log.model';
 import { actionInfo, entityLabel } from '../../shared-labels';
 import { describeLog, LogDescription } from '../../log-describe';
 import { OperationsActions } from '../../store/actions';
+import { HttpClient } from '@angular/common/http';
+import { environment } from '../../../../environments/environment';
 import { selectLogsList } from '../../store/selectors/logs.selectors';
 
-type Log = OperationLog & { userName?: string };
+type Log = OperationLog & { userName?: string; groupCount?: number; groupFrom?: string };
+
+/** Falhas de login seguidas do mesmo email e IP (até 30 min) contam como uma linha */
+const GROUP_GAP_MS = 30 * 60 * 1000;
+const GROUPABLE = ['login failed', 'login blocked'];
+
+function groupLoginFailures(list: Log[]): Log[] {
+  const sorted = [...list].sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime());
+  const heads = new Map<string, Log>();
+  const out: Log[] = [];
+  for (const l of sorted) {
+    if (l.entity !== 'auth' || !GROUPABLE.includes(l.action)) {
+      out.push(l);
+      continue;
+    }
+    const key = `${l.action}|${(l.details?.email || '').toLowerCase()}|${l.details?.ip || ''}`;
+    const head = heads.get(key);
+    const t = new Date(l.timestamp).getTime();
+    if (head && new Date(head.groupFrom || head.timestamp).getTime() - t <= GROUP_GAP_MS) {
+      head.groupCount = (head.groupCount || 1) + 1;
+      head.groupFrom = l.timestamp;
+      continue;
+    }
+    // cópia: os objetos do store são imutáveis
+    const copy: Log = { ...l, groupCount: 1, groupFrom: l.timestamp };
+    heads.set(key, copy);
+    out.push(copy);
+  }
+  return out;
+}
 
 @Component({
   selector: 'app-logs-list',
@@ -33,7 +64,10 @@ export class LogsListComponent implements OnInit, AfterViewInit, OnDestroy {
 
   private sub?: Subscription;
 
-  constructor(private store: Store) {}
+  /** Estado do botão Desbloquear por email */
+  unlockState: Record<string, 'busy' | 'done' | 'error'> = {};
+
+  constructor(private store: Store, private http: HttpClient) {}
 
   ngOnInit() {
     this.dataSource.filterPredicate = (l, f) => {
@@ -56,7 +90,7 @@ export class LogsListComponent implements OnInit, AfterViewInit, OnDestroy {
       }
     };
     this.sub = this.store.select(selectLogsList).subscribe((logs) => {
-      const list = (logs || []) as Log[];
+      const list = groupLoginFailures((logs || []) as Log[]);
       this.dataSource.data = list;
       this.applyFilters();
       this.systemCount = list.filter((l) => this.desc(l).system).length;
@@ -94,7 +128,30 @@ export class LogsListComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   userOf(l: Log): string {
-    return (l.userName || '').trim() || `#${l.userId}`;
+    const name = (l.userName || '').trim();
+    // tentativas de login com um email que não tem conta: a API devolve userId 0 / "Unknown"
+    if (!l.userId || name === 'Unknown') return l.entity === 'auth' ? 'Sem conta' : name || `#${l.userId}`;
+    return name || `#${l.userId}`;
+  }
+
+  /** Falhas de login com email: o suporte pode desbloquear antes dos 15 min */
+  canUnlock(l: Log): boolean {
+    return l.entity === 'auth' && !!l.details?.email && ['login failed', 'login locked', 'login blocked'].includes(l.action);
+  }
+
+  unlock(l: Log, e?: Event) {
+    e?.stopPropagation();
+    const email = String(l.details?.email || '');
+    if (!email || this.unlockState[email] === 'busy') return;
+    this.unlockState[email] = 'busy';
+    const ip = l.details?.ip && /^[0-9a-f.:]+$/i.test(l.details.ip) ? l.details.ip : undefined;
+    this.http.post(`${environment.apiUrl}/auth/unlock`, { email, ip }, { withCredentials: true }).subscribe({
+      next: () => {
+        this.unlockState[email] = 'done';
+        this.store.dispatch(OperationsActions.loadLogs());
+      },
+      error: () => (this.unlockState[email] = 'error'),
+    });
   }
 
   action(a: string) {

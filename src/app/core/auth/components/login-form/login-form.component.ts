@@ -42,6 +42,9 @@ export class LoginFormComponent implements OnDestroy {
   capsLock = false;
   /** Porque voltou ao login (sessão expirada) */
   expiredNotice: string | null = null;
+  /** Falhas de credenciais nesta visita: a partir de 2 mostra ajuda (contacto e Partner) */
+  failures = 0;
+  readonly supportWhatsapp = 'https://wa.me/244935016838';
   private sub: Subscription;
 
   constructor(private store: Store) {
@@ -61,7 +64,11 @@ export class LoginFormComponent implements OnDestroy {
     }
     // ao falhar, limpa a palavra-passe para se voltar a escrever
     this.sub = this.store.select(selectLoginError).subscribe((e) => {
-      if (e != null) this.loginForm.controls.password.reset('');
+      if (e == null) return;
+      this.loginForm.controls.password.reset('');
+      this.tried = false; // sem "Indica a palavra-passe" logo a seguir ao erro
+      const m = friendly(e) || '';
+      if (m.startsWith('Email ou palavra-passe') || m.startsWith('Demasiadas')) this.failures++;
     });
   }
 
