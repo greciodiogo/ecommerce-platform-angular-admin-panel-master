@@ -10,8 +10,10 @@ import { genericStatus, orderStatus } from './order-labels';
 export class EncStatusComponent {
   @Input() status: string | null | undefined = '';
   @Input() kind: 'order' | 'generic' = 'generic';
+  /** Estado do pagamento (order.payment.paymentStatus): distingue "Aguarda pagamento" */
+  @Input() paymentStatus: string | null | undefined = null;
 
   get info() {
-    return this.kind === 'order' ? orderStatus(this.status) : genericStatus(this.status);
+    return this.kind === 'order' ? orderStatus(this.status, this.paymentStatus) : genericStatus(this.status);
   }
 }

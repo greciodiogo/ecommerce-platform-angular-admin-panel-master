@@ -46,7 +46,7 @@
                 </td>
                 <td>{{ o.paymentMethod || '—' }}</td>
                 <td class="num">{{ o.itemsCount }}</td>
-                <td><enc-status kind="order" [status]="o.status"></enc-status></td>
+                <td><enc-status kind="order" [status]="o.status" [paymentStatus]="o.paymentStatus"></enc-status></td>
                 <td class="num enc-cell-strong">{{ o.total | formatCurrency }}</td>
               </tr>
             </tbody>

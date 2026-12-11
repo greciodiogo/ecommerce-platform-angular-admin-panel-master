@@ -4,13 +4,25 @@
   </button>
 </enc-page-header>
 
+<div class="pm-paused" *ngIf="paused" role="alert">
+  <mat-icon fontSet="material-icons-outlined" aria-hidden="true">pause_circle</mat-icon>
+  <div>
+    <strong>Pagamento online em pausa automática até às {{ health?.pausedUntil | date: 'HH:mm' }}.</strong>
+    A WiPay falhou várias vezes seguidas; a opção está escondida no website e os clientes podem pagar na entrega.
+    <span class="enc-cell-sub" *ngIf="health?.lastError">Último erro: {{ health?.lastError }}</span>
+    <span class="pm-row-error" *ngIf="resetError">{{ resetError }}</span>
+  </div>
+  <button type="button" class="enc-btn" [disabled]="resetting" (click)="resetHealth()">{{ resetting ? 'A reativar…' : 'Reativar agora' }}</button>
+</div>
+
 <div class="pm-kpis" *ngIf="methods.length">
   <div class="enc-card pm-kpi"><span class="pm-kpi-label">Ativos no website</span><strong>{{ activeWeb }}</strong></div>
   <div class="enc-card pm-kpi"><span class="pm-kpi-label">Ativos nas apps</span><strong>{{ activeApp }}</strong></div>
-  <div class="enc-card pm-kpi" [class.is-warn]="wipayServerEnabled === false">
+  <div class="enc-card pm-kpi" [class.is-warn]="wipayServerEnabled === false || paused">
     <span class="pm-kpi-label">Integração WiPay</span>
-    <strong>{{ wipayServerEnabled === undefined ? '—' : wipayServerEnabled ? 'Ligada' : 'Desligada' }}</strong>
+    <strong>{{ wipayServerEnabled === undefined ? '—' : !wipayServerEnabled ? 'Desligada' : paused ? 'Em pausa' : 'Ligada' }}</strong>
     <span class="enc-cell-sub" *ngIf="wipayServerEnabled === false">neste ambiente (servidor)</span>
+    <span class="enc-cell-sub" *ngIf="wipayServerEnabled && !paused && health?.recentFailures">{{ health?.recentFailures }} falha(s) nos últimos 5 min</span>
   </div>
 </div>
 
@@ -69,6 +81,7 @@
             <span>
               {{ m.enabledWeb ? 'Ativo' : 'Desligado' }}
               <small *ngIf="isWipay(m) && m.enabledWeb && wipayServerEnabled === false">Escondido: WiPay desligada no servidor</small>
+              <small *ngIf="isWipay(m) && m.enabledWeb && wipayServerEnabled !== false && paused">Escondido: pausa automática</small>
             </span>
           </label>
         </td>
@@ -136,4 +149,5 @@
 <p class="enc-hint pm-foot">
   Desligar um método não altera encomendas já feitas. Um cliente que o tenha escolhido vê um aviso e escolhe outro.
   Desligar a WiPay no website também impede novas tentativas de pagamento nas encomendas pendentes.
+  Se a WiPay falhar 3 vezes em 5 minutos, o pagamento online fica em pausa 15 minutos e a equipa recebe um aviso.
 </p>

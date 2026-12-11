@@ -28,12 +28,27 @@ const GENERIC_STATUS: Record<string, { label: string; tone: StatusTone }> = {
   active: { label: 'Ativo', tone: 'paid' },
   inactive: { label: 'Inativo', tone: 'neutral' },
   awaiting_approval: { label: 'Por aprovar', tone: 'pending' },
+  awaiting_payment: { label: 'Aguarda pagamento', tone: 'neutral' },
+  expired: { label: 'Expirado', tone: 'neutral' },
   rejected: { label: 'Rejeitado', tone: 'cancelled' },
 };
 
-export function orderStatus(status: string | null | undefined) {
-  return ORDER_STATUS[(status || '').toLowerCase()] ?? { label: status || '—', tone: 'neutral' as StatusTone };
+export function orderStatus(status: string | null | undefined, paymentStatus?: string | null) {
+  const s = (status || '').toLowerCase();
+  const p = (paymentStatus || '').toLowerCase();
+  // Pagamento online: a encomenda só conta como venda quando a WiPay confirma
+  if (s === 'pending' && p === 'awaiting_payment') return { label: 'Aguarda pagamento', tone: 'neutral' as StatusTone };
+  if (s === 'cancelled' && (p === 'expired' || p === 'failed')) return { label: 'Cancelada (não paga)', tone: 'cancelled' as StatusTone };
+  return ORDER_STATUS[s] ?? { label: status || '—', tone: 'neutral' as StatusTone };
 }
+
+/** Encomenda online à espera de pagamento (ainda não é venda) */
+export const isAwaitingPayment = (o: any) =>
+  o?.status === 'pending' && o?.payment?.paymentStatus === 'awaiting_payment';
+
+/** Checkout online que nunca foi pago: à espera ou cancelado por expirar/falhar. Fora de KPIs e relatórios. */
+export const isUnpaidOnlineCheckout = (o: any) =>
+  isAwaitingPayment(o) || (o?.status === 'cancelled' && ['expired', 'failed'].includes(o?.payment?.paymentStatus));
 
 export function genericStatus(status: string | null | undefined) {
   return GENERIC_STATUS[(status || '').toLowerCase()] ?? { label: status || '—', tone: 'neutral' as StatusTone };

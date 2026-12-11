@@ -1,3 +1,4 @@
+import { isUnpaidOnlineCheckout } from '../shared/ui/order-labels';
 import { Injectable } from '@angular/core';
 import { forkJoin, Observable, of } from 'rxjs';
 import { catchError, map, shareReplay } from 'rxjs/operators';
@@ -30,7 +31,8 @@ export class ReportDataService {
         customers: this.customers.list().pipe(catchError(() => of({ data: [] as CustomerSummary[], full: false }))),
       }).pipe(
         map((r) => ({
-          orders: [...(r.orders as any[])].sort((a, b) => +new Date(a.created) - +new Date(b.created)),
+          // Checkouts online nunca pagos (à espera ou expirados) não são vendas nem cancelamentos
+          orders: [...(r.orders as any[])].filter((o) => !isUnpaidOnlineCheckout(o)).sort((a, b) => +new Date(a.created) - +new Date(b.created)),
           products: r.products as any[],
           customers: r.customers.data,
           customersFull: r.customers.full,
