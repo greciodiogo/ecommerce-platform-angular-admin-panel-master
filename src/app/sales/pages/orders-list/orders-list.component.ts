@@ -18,7 +18,12 @@ import { FormBuilder, FormGroup } from '@angular/forms';
 import { Router } from '@angular/router';
 import { MatDialog, MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
 import { NotificationsService } from 'src/app/services/notification.service';
-import { orderSource, orderStatus } from 'src/app/shared/ui/order-labels';
+import { needsAction, orderSource, orderStatus, pendingAge } from 'src/app/shared/ui/order-labels';
+import { ActivatedRoute } from '@angular/router';
+import { CancelOrderDialogComponent, CancelOrderResult } from '../../components/cancel-order-dialog/cancel-order-dialog.component';
+
+/** Separador da fila de trabalho */
+const ACTION = '__action';
 
 @Component({
   selector: 'app-orders-list',
@@ -43,6 +48,7 @@ export class OrdersListComponent implements OnInit, AfterViewInit, OnDestroy {
   /** Separadores de estado (filtro no cliente, sobre a lista carregada). */
   readonly statusTabs: { value: string; label: string }[] = [
     { value: '', label: 'Todas' },
+    { value: ACTION, label: 'Precisam de ação' },
     { value: 'pending', label: 'Pendentes' },
     { value: 'open', label: 'Em aberto' },
     { value: 'delivered', label: 'Entregues' },
@@ -57,6 +63,7 @@ export class OrdersListComponent implements OnInit, AfterViewInit, OnDestroy {
 
   constructor(private store: Store, private fb: FormBuilder,
     public router: Router,
+    private route: ActivatedRoute,
     private dialog: MatDialog,
     private notificationsService: NotificationsService) {
     this.filterForm = this.fb.group({
@@ -72,7 +79,9 @@ export class OrdersListComponent implements OnInit, AfterViewInit, OnDestroy {
 
     this.dataSource.filterPredicate = (order, filter) => {
       const { status, q } = JSON.parse(filter) as { status: string; q: string };
-      if (status && order.status !== status) return false;
+      if (status === ACTION) {
+        if (!needsAction(order)) return false;
+      } else if (status && order.status !== status) return false;
       if (!q) return true;
       const hay = [order.order_number, order.fullName, order.contactPhone, order.contactEmail, order.user?.email]
         .filter(Boolean)
@@ -89,6 +98,11 @@ export class OrdersListComponent implements OnInit, AfterViewInit, OnDestroy {
         default: return (order as any)[column] ?? '';
       }
     };
+
+    // Link do resumo diário / lembretes: abre a fila
+    if (this.route.snapshot.queryParamMap.get('fila')) {
+      setTimeout(() => this.setStatus(ACTION));
+    }
 
     this.subscription = this.orders$.subscribe((orders) => {
       this.dataSource.data = orders;
@@ -125,6 +139,21 @@ export class OrdersListComponent implements OnInit, AfterViewInit, OnDestroy {
   setStatus(status: string) {
     this.statusFilter = status;
     this.refilter();
+    // Fila: as mais antigas primeiro
+    if (this.sort) {
+      const dir = status === ACTION ? 'asc' : 'desc';
+      if (this.sort.active !== 'created' || this.sort.direction !== dir) {
+        this.sort.sort({ id: 'created', start: dir, disableClear: true });
+      }
+    }
+  }
+
+  age(order: Order) {
+    return pendingAge(order);
+  }
+
+  needsAction(order: Order) {
+    return needsAction(order);
   }
 
   onSearch(value: string) {
@@ -140,7 +169,10 @@ export class OrdersListComponent implements OnInit, AfterViewInit, OnDestroy {
 
   private updateCounts() {
     const counts: Record<string, number> = { '': this.dataSource.data.length };
-    this.dataSource.data.forEach((o) => (counts[o.status] = (counts[o.status] || 0) + 1));
+    this.dataSource.data.forEach((o) => {
+      counts[o.status] = (counts[o.status] || 0) + 1;
+      if (needsAction(o)) counts[ACTION] = (counts[ACTION] || 0) + 1;
+    });
     this.counts = counts;
   }
 
@@ -205,6 +237,18 @@ export class OrdersListComponent implements OnInit, AfterViewInit, OnDestroy {
 
   updateOrderStatus(order: Order, newStatus: Order.StatusEnum, event?: Event) {
     event?.stopPropagation();
+    if (newStatus === 'cancelled') {
+      this.dialog
+        .open<CancelOrderDialogComponent, any, CancelOrderResult>(CancelOrderDialogComponent, {
+          data: { orderNumber: order.order_number || '#' + order.id },
+          width: '520px',
+        })
+        .afterClosed()
+        .subscribe((r) => {
+          if (r) this.store.dispatch(OrdersActions.updateOrder({ orderId: order.id, data: { status: newStatus, ...r } as any }));
+        });
+      return;
+    }
     const dialogRef = this.dialog.open(ConfirmDialogComponent, {
       data: {
         message: `Mudar a encomenda ${order.order_number || '#' + order.id} para "${orderStatus(newStatus).label}"?`,

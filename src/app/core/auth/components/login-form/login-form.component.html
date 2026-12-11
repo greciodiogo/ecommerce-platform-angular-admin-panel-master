@@ -4,6 +4,10 @@
     <p>Usa o email e a palavra-passe da tua conta Encontrar.</p>
   </div>
 
+  <div class="lf-alert lf-info" *ngIf="expiredNotice && !(error$ | async)" role="status">
+    <mat-icon fontSet="material-icons-outlined" aria-hidden="true">schedule</mat-icon>{{ expiredNotice }}
+  </div>
+
   <div class="lf-alert" *ngIf="error$ | async as err" role="alert">
     <mat-icon fontSet="material-icons-outlined" aria-hidden="true">error_outline</mat-icon>{{ err }}
   </div>

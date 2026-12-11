@@ -7,6 +7,10 @@ export const ACTION_LABELS: Record<string, { label: string; tone: string }> = {
   'logged in': { label: 'Entrou', tone: 'done' },
   'log out': { label: 'Saiu', tone: 'neutral' },
   'logged out': { label: 'Saiu', tone: 'neutral' },
+  'login failed': { label: 'Login falhado', tone: 'pending' },
+  'login locked': { label: 'Login bloqueado', tone: 'cancelled' },
+  'login blocked': { label: 'Login bloqueado', tone: 'cancelled' },
+  'session expired': { label: 'Sessão expirada', tone: 'neutral' },
 };
 
 export const ENTITY_LABELS: Record<string, string> = {
