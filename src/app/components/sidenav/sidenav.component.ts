@@ -1,7 +1,9 @@
-import { Component, Input, ViewChild } from '@angular/core';
+import { Component, Input, OnDestroy, ViewChild } from '@angular/core';
+import { IsActiveMatchOptions, NavigationEnd, Router } from '@angular/router';
 import { Observable } from 'rxjs';
 import { BreakpointObserver, Breakpoints } from '@angular/cdk/layout';
-import { map } from 'rxjs/operators';
+import { filter, map } from 'rxjs/operators';
+import { Subscription } from 'rxjs';
 import { MatSidenav } from '@angular/material/sidenav';
 import { Store } from '@ngrx/store';
 import { selectUser, selectUserRole } from '../../core/auth/store';
@@ -20,8 +22,13 @@ interface NavItem {
 
 interface NavSection {
   label: string;
+  /** Ícone do grupo (grupos recolhíveis) */
+  icon?: string;
+  /** Sempre aberto, sem botão (Visão geral) */
+  alwaysOpen?: boolean;
   items: NavItem[];
 }
+
 
 const ALL: Role[] = ['admin', 'manager', 'sales'];
 const AM: Role[] = ['admin', 'manager'];
@@ -31,6 +38,7 @@ const A: Role[] = ['admin'];
 const MENU: NavSection[] = [
   {
     label: 'Visão geral',
+    alwaysOpen: true,
     items: [
       { label: 'Dashboard', icon: 'space_dashboard', link: '/', roles: ALL, exact: true },
       { label: 'App Analytics', icon: 'insights', link: '/analytics', roles: AM },
@@ -38,19 +46,20 @@ const MENU: NavSection[] = [
   },
   {
     label: 'Vendas',
+    icon: 'shopping_bag',
     items: [
       { label: 'Vendas', icon: 'sell', link: '/sales/sales', roles: AM },
       { label: 'Encomendas', icon: 'receipt_long', link: '/sales/orders', roles: AM },
       { label: 'Importar encomendas', icon: 'upload_file', link: '/sales/order-import', roles: AM },
       { label: 'Pagamentos online', icon: 'payments', link: '/sales/online-payments', roles: AM },
       { label: 'Levantamentos WiPay', icon: 'account_balance', link: '/sales/cashouts', roles: AM },
-      { label: 'Métodos de pagamento', icon: 'credit_card', link: '/sales/payment-methods', roles: AM },
       { label: 'Devoluções', icon: 'assignment_return', link: '/sales/returns', roles: AM, disabled: true },
       { label: 'Reclamações', icon: 'report_problem', link: '/sales/complaints', roles: AM, disabled: true },
     ],
   },
   {
     label: 'Catálogo',
+    icon: 'inventory_2',
     items: [
       { label: 'Produtos', icon: 'inventory_2', link: '/catalog/products', roles: ALL },
       { label: 'Categorias', icon: 'category', link: '/catalog/categories', roles: AM, exact: true },
@@ -62,6 +71,7 @@ const MENU: NavSection[] = [
   },
   {
     label: 'Relatórios',
+    icon: 'bar_chart',
     items: [
       { label: 'Relatórios', icon: 'insights', link: '/reports', roles: AM },
       { label: 'Exportar catálogo', icon: 'description', link: '/catalog/reports', roles: A },
@@ -70,6 +80,7 @@ const MENU: NavSection[] = [
   },
   {
     label: 'Clientes e equipa',
+    icon: 'groups',
     items: [
       { label: 'Clientes', icon: 'person', link: '/customers', roles: AM },
       { label: 'Utilizadores', icon: 'group', link: '/users', roles: A },
@@ -78,7 +89,9 @@ const MENU: NavSection[] = [
   },
   {
     label: 'Configuração',
+    icon: 'tune',
     items: [
+      { label: 'Métodos de pagamento', icon: 'credit_card', link: '/sales/payment-methods', roles: AM },
       { label: 'Moradas', icon: 'location_on', link: '/catalog/addresses', roles: AM },
       { label: 'Entregas', icon: 'local_shipping', link: '/settings/delivery-settings', roles: AM },
       { label: 'Zonas de entrega', icon: 'map', link: '/settings/delivery-zones', roles: AM },
@@ -95,7 +108,7 @@ const MENU: NavSection[] = [
   templateUrl: './sidenav.component.html',
   styleUrls: ['./sidenav.component.scss'],
 })
-export class SidenavComponent {
+export class SidenavComponent implements OnDestroy {
   /** Altura da faixa de ambiente, para o menu móvel não ficar por baixo dela. */
   @Input() topGap = 0;
 
@@ -112,11 +125,53 @@ export class SidenavComponent {
     ),
   );
 
-  constructor(breakpointObserver: BreakpointObserver, private store: Store) {
+  /** Grupos abertos (por omissão só a Visão geral e o grupo da página atual) */
+  open = new Set<string>();
+  private navSub: Subscription;
+
+  constructor(breakpointObserver: BreakpointObserver, private store: Store, private router: Router) {
     this.matchesMedium = breakpointObserver
       .observe([Breakpoints.XSmall, Breakpoints.Small])
       .pipe(map((v) => v.matches));
     this.matchesMedium.subscribe((m) => (this.isMobile = m));
+    this.openActiveSection();
+    this.navSub = this.router.events
+      .pipe(filter((e) => e instanceof NavigationEnd))
+      .subscribe(() => this.openActiveSection());
+  }
+
+  ngOnDestroy() {
+    this.navSub?.unsubscribe();
+  }
+
+  isOpen(section: NavSection) {
+    return !!section.alwaysOpen || this.open.has(section.label);
+  }
+
+  toggleSection(section: NavSection) {
+    if (this.open.has(section.label)) this.open.delete(section.label);
+    else this.open.add(section.label);
+  }
+
+  /** O grupo onde está a página atual: abre e fica destacado */
+  hasActive(section: NavSection) {
+    return section.items.some((i) => !i.disabled && this.isActive(i));
+  }
+
+  private isActive(item: NavItem) {
+    const opts: IsActiveMatchOptions = {
+      paths: item.exact ? 'exact' : 'subset',
+      queryParams: 'ignored',
+      fragment: 'ignored',
+      matrixParams: 'ignored',
+    };
+    return this.router.isActive(item.link, opts);
+  }
+
+  /** Ao mudar de página fica aberto só o grupo da página atual (o menu não acumula grupos abertos) */
+  private openActiveSection() {
+    const active = MENU.find((s) => !s.alwaysOpen && this.hasActive(s));
+    this.open = new Set(active ? [active.label] : []);
   }
 
   private isMobile = false;

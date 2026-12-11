@@ -71,10 +71,27 @@
     <span class="enc-user-role">{{ roleLabel(role$ | async) }}</span>
     <mat-icon fontSet="material-icons-outlined">expand_more</mat-icon>
   </button>
-  <mat-menu #userMenu="matMenu" xPosition="before">
-    <button mat-menu-item (click)="logout()">
-      <mat-icon fontSet="material-icons-outlined">logout</mat-icon>
-      Terminar sessão
+  <mat-menu #userMenu="matMenu" class="enc-user-menu" xPosition="before">
+    <ng-container *ngIf="user$ | async as user">
+      <div class="um-head" (click)="$event.stopPropagation()">
+        <span class="um-avatar" aria-hidden="true">{{ initials(user) }}</span>
+        <div class="um-id">
+          <strong>{{ user.firstName || user.email }}</strong>
+          <span>{{ user.email }}</span>
+          <span class="um-role"><span class="enc-role-dot"></span>{{ roleLabel(role$ | async) }}</span>
+        </div>
+      </div>
+    </ng-container>
+    <div class="um-list">
+      <button type="button" class="um-item" (click)="viewAllNotifications()">
+        <mat-icon fontSet="material-icons-outlined" aria-hidden="true">notifications</mat-icon>Notificações
+      </button>
+      <button type="button" class="um-item" *ngIf="(role$ | async) === 'admin'" (click)="goTo('/settings')">
+        <mat-icon fontSet="material-icons-outlined" aria-hidden="true">settings</mat-icon>Definições
+      </button>
+    </div>
+    <button type="button" class="um-item um-logout" (click)="logout()">
+      <mat-icon fontSet="material-icons-outlined" aria-hidden="true">logout</mat-icon>Terminar sessão
     </button>
   </mat-menu>
 </header>

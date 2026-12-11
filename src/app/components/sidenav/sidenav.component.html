@@ -13,7 +13,21 @@
 
       <div class="enc-nav-scroll">
         <ng-container *ngFor="let section of sections$ | async; trackBy: trackByLabel">
-          <div class="enc-label enc-nav-section">{{ section.label }}</div>
+          <div *ngIf="section.alwaysOpen" class="enc-label enc-nav-section">{{ section.label }}</div>
+          <button
+            *ngIf="!section.alwaysOpen"
+            type="button"
+            class="enc-nav-group"
+            [class.is-open]="isOpen(section)"
+            [class.has-active]="hasActive(section)"
+            [attr.aria-expanded]="isOpen(section)"
+            (click)="toggleSection(section)"
+          >
+            <mat-icon fontSet="material-icons-outlined" aria-hidden="true">{{ section.icon }}</mat-icon>
+            <span>{{ section.label }}</span>
+            <mat-icon class="enc-nav-chevron" fontSet="material-icons-outlined" aria-hidden="true">expand_more</mat-icon>
+          </button>
+          <div class="enc-nav-items" [class.is-nested]="!section.alwaysOpen" *ngIf="isOpen(section)">
           <ng-container *ngFor="let item of section.items; trackBy: trackByLabel">
             <span *ngIf="item.disabled" class="enc-nav-item is-disabled" aria-disabled="true" title="Disponível em breve">
               <mat-icon fontSet="material-icons-outlined" aria-hidden="true">{{ item.icon }}</mat-icon>
@@ -32,6 +46,7 @@
               <span>{{ item.label }}</span>
             </a>
           </ng-container>
+          </div>
         </ng-container>
       </div>
 

@@ -134,6 +134,10 @@ export class ToolbarComponent implements OnInit, OnDestroy {
     this.sidenavToggle.emit();
   }
 
+  goTo(link: string) {
+    this.router.navigateByUrl(link);
+  }
+
   logout() {
     this.notificationsService.disconnect();
     this.store.dispatch(AuthActions.logout());
