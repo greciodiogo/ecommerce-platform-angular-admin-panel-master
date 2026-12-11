@@ -48,3 +48,17 @@
     color: var(--enc-text);
   }
 }
+
+.order-cancel-note {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 16px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: #fdecec;
+  color: #7a1c1c;
+  font-size: 14px;
+  .mat-icon { flex: none; }
+  &.is-wait { background: #fef6e0; color: #6b4600; }
+}

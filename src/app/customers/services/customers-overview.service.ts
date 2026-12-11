@@ -28,6 +28,7 @@ export interface CustomerOrderRow {
   itemsCount: number;
   total: number;
   paymentMethod: string | null;
+  paymentStatus?: string | null;
   city: string | null;
   address: string | null;
   contactPhone: string | null;

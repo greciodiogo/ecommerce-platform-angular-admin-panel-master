@@ -1,15 +1,33 @@
-.filter-form {
+.sr-kpis {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.sr-kpi {
+  padding: 14px 16px;
   display: flex;
-  flex-wrap: wrap;
-  gap: 1rem;
-  margin-bottom: 1.5rem;
-  align-items: flex-end;
+  flex-direction: column;
+  gap: 4px;
+  strong { font-size: 22px; }
 }
-
-mat-card-content {
-  padding-bottom: 2rem;
+.sr-kpi-label { font-size: 12px; color: var(--enc-text-2); }
+.sr-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.sr-right { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-left: auto; }
+.sr-right .enc-search { width: 190px; }
+.sr-date {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--enc-text-2);
+  .enc-input { width: 128px; padding-top: 6px; padding-bottom: 6px; }
 }
-
-button {
-  min-width: 120px;
-} 
+.sr-alert {
+  margin: 16px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: #fdecec;
+  color: #a52222;
+  font-size: 13px;
+}

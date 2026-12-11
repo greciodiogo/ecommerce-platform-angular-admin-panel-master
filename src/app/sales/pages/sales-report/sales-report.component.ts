@@ -1,122 +1,144 @@
-import { Component, OnInit, ViewChild } from '@angular/core';
-import { FormBuilder, FormGroup } from '@angular/forms';
+import { AfterViewInit, Component, OnDestroy, OnInit, ViewChild } from '@angular/core';
 import { MatTableDataSource } from '@angular/material/table';
+import { MatPaginator } from '@angular/material/paginator';
+import { MatSort } from '@angular/material/sort';
+import { Subject, Subscription, debounceTime, firstValueFrom } from 'rxjs';
+import * as moment from 'moment';
 import { ShopkeepersalesApiService } from 'src/app/core/api/api/shopkeepersales-api.service';
 import { ExportExcelService } from 'src/app/settings/services/export-excel.service';
-import { MatSort } from '@angular/material/sort';
-import { MatPaginator } from '@angular/material/paginator';
-import * as moment from 'moment';
 
+interface SaleRow {
+  order_number: string;
+  productId: number;
+  productName: string;
+  quantity: number;
+  date: string;
+}
+
+/** Relatório de vendas do parceiro (lojista): produtos da sua loja vendidos por encomenda */
 @Component({
   selector: 'app-sales-report',
   templateUrl: './sales-report.component.html',
   styleUrls: ['./sales-report.component.scss'],
 })
-export class SalesReportComponent implements OnInit {
-  filterForm: FormGroup;
-  dataSource = new MatTableDataSource<any>();
-  displayedColumns: string[] = [
-    'order_number',
-    'productId',
-    'productName',
-    'quantity',
-    'date',
-  ];
+export class SalesReportComponent implements OnInit, AfterViewInit, OnDestroy {
+  readonly columns = ['date', 'order_number', 'product', 'quantity'];
+  dataSource = new MatTableDataSource<SaleRow>([]);
+  rows: SaleRow[] = [];
   loading = false;
+  error = '';
+
+  search = '';
+  range: 'month' | 'last30' | 'year' | 'custom' = 'month';
+  startDate = moment().startOf('month').format('YYYY-MM-DD');
+  endDate = moment().format('YYYY-MM-DD');
+
+  kpis = { orders: 0, units: 0, products: 0 };
 
   @ViewChild(MatSort) sort!: MatSort;
   @ViewChild(MatPaginator) paginator!: MatPaginator;
 
-  constructor(
-    private fb: FormBuilder,
-    private salesApi: ShopkeepersalesApiService,
-    private exportExcelService: ExportExcelService
-  ) {
-    this.filterForm = this.fb.group({
-      orderNumber: [''],
-      productName: [''],
-      productId: [''],
-      date: [''],
-      shopName: [''],
-    });
+  private search$ = new Subject<void>();
+  private sub?: Subscription;
+
+  constructor(private salesApi: ShopkeepersalesApiService, private exportExcelService: ExportExcelService) {
+    this.dataSource.filterPredicate = (r, f) =>
+      r.order_number?.toLowerCase().includes(f) || r.productName?.toLowerCase().includes(f) || String(r.productId) === f;
   }
 
   ngOnInit() {
-    this.fetchData();
+    this.sub = this.search$.pipe(debounceTime(200)).subscribe(() => this.applySearch());
+    void this.load();
   }
 
-  async fetchData() {
+  ngAfterViewInit() {
+    this.dataSource.sort = this.sort;
+    this.dataSource.paginator = this.paginator;
+  }
+
+  ngOnDestroy() {
+    this.sub?.unsubscribe();
+  }
+
+  /** Atalhos de período */
+  setRange(kind: 'month' | 'last30' | 'year') {
+    this.range = kind;
+    const now = moment();
+    this.endDate = now.format('YYYY-MM-DD');
+    this.startDate =
+      kind === 'month'
+        ? now.clone().startOf('month').format('YYYY-MM-DD')
+        : kind === 'year'
+        ? now.clone().startOf('year').format('YYYY-MM-DD')
+        : now.clone().subtract(29, 'days').format('YYYY-MM-DD');
+    void this.load();
+  }
+
+  async load() {
     this.loading = true;
+    this.error = '';
     try {
-      const filters = { ...this.filterForm.value };
-
-      if (filters.date instanceof Date) {
-        filters.date = moment(filters.date).format('YYYY-MM-DD');
-      }
-
-      const sales = await this.salesApi
-        .findMySales(
-          filters.orderNumber || undefined,
-          filters.productName || undefined,
-          filters.productId || undefined,
-          filters.date || undefined,
-          undefined
-        )
-        .toPromise();
-
-      // Flatten products for report rows
-      const rows = [];
-      for (const sale of sales) {
-        for (const product of sale.products) {
+      const sales = await firstValueFrom(
+        this.salesApi.findMySales(undefined, undefined, undefined, this.startDate || undefined, this.endDate || undefined),
+      );
+      const rows: SaleRow[] = [];
+      for (const sale of sales || []) {
+        for (const p of (sale as any).products || []) {
           rows.push({
             order_number: sale.order_number,
-            productId: product.product.id,
-            productName: product.product.name,
-            quantity: product.quantity,
-            date: sale.created,
+            productId: p.product?.id,
+            productName: p.product?.name || '—',
+            quantity: Number(p.quantity || 0),
+            date: sale.created as any,
           });
         }
       }
+      rows.sort((a, b) => +new Date(b.date) - +new Date(a.date));
+      this.rows = rows;
       this.dataSource.data = rows;
-      if (this.sort) this.dataSource.sort = this.sort;
-      if (this.paginator) this.dataSource.paginator = this.paginator;
-    } catch (e) {
-      console.error('Failed to fetch sales report data:', e);
+      this.applySearch();
+    } catch (e: any) {
+      this.rows = [];
+      this.dataSource.data = [];
+      this.error =
+        e?.status === 404 ? 'A sua conta ainda não está associada a uma loja.' : 'Não foi possível carregar as vendas.';
     } finally {
       this.loading = false;
     }
   }
 
-  applyFilters() {
-    this.fetchData();
+  onDateChange() {
+    this.range = 'custom';
+    void this.load();
+  }
+
+  onSearch() {
+    this.search$.next();
+  }
+
+  private applySearch() {
+    this.dataSource.filter = this.search.trim().toLowerCase();
+    const visible = this.dataSource.filteredData;
+    this.kpis = {
+      orders: new Set(visible.map((r) => r.order_number)).size,
+      units: visible.reduce((a, r) => a + r.quantity, 0),
+      products: new Set(visible.map((r) => r.productId)).size,
+    };
+    this.paginator?.firstPage();
   }
 
   exportAsExcel() {
-    const data = this.dataSource.data;
+    const data = this.dataSource.filteredData.map((r) => ({ ...r, date: moment(r.date).format('DD/MM/YYYY HH:mm') }));
     const keys = [
-      { key: 'order_number', width: 20 },
-      { key: 'productId', width: 15 },
-      { key: 'productName', width: 30 },
-      { key: 'quantity', width: 10 },
       { key: 'date', width: 20 },
+      { key: 'order_number', width: 20 },
+      { key: 'productId', width: 12 },
+      { key: 'productName', width: 40 },
+      { key: 'quantity', width: 12 },
     ];
-    const cols = ['Order Number', 'Product ID', 'Product Name', 'Quantity', 'Date'];
-    const title = 'Sales Report';
-    const nameFile =
-      'Sales Report [' + moment().format('DD-MM-YYYY_HH-mm') + ']';
-    this.exportExcelService.excels(
-      data,
-      nameFile,
-      keys,
-      cols,
-      title,
-      5,
-      5,
-      20,
-      3,
-      [1],
-      false,
-      []
-    );
+    const cols = ['Data', 'Encomenda', 'ID do produto', 'Produto', 'Quantidade'];
+    const title = `Relatório de vendas (${moment(this.startDate).format('DD/MM/YYYY')} a ${moment(this.endDate).format('DD/MM/YYYY')})`;
+    const nameFile = 'Relatório de vendas [' + moment().format('DD-MM-YYYY_HH-mm') + ']';
+    this.exportExcelService.excels(data, nameFile, keys, cols, title, 5, 5, 20, 3, [1], false, []);
   }
-} 
+}

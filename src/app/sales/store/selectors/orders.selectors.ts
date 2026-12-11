@@ -1,3 +1,4 @@
+import { isAwaitingPayment } from '../../../shared/ui/order-labels';
 import { createSelector } from '@ngrx/store';
 import * as fromOrders from '../reducers/orders.reducer';
 import { selectSalesState } from './index';
@@ -63,7 +64,9 @@ export const selectOrderStatusDistribution = createSelector(
   (orders) => {
     const statusCounts: { [key: string]: number } = {};
     orders.forEach(order => {
-      statusCounts[order.status] = (statusCounts[order.status] || 0) + 1;
+      // Pagamento online por confirmar aparece à parte (não é uma encomenda pendente normal)
+      const key = isAwaitingPayment(order) ? 'awaiting_payment' : order.status;
+      statusCounts[key] = (statusCounts[key] || 0) + 1;
     });
     return statusCounts;
   }
@@ -86,6 +89,7 @@ export const selectOrdersByPeriod = (period: 'weekly' | 'monthly' | 'yearly') =>
     }
     return orders.filter(order => {
       if (order.status === 'cancelled') return false;
+      if (isAwaitingPayment(order)) return false;
       const created = parseISO(order.created);
       return isWithinInterval(created, { start, end });
     });

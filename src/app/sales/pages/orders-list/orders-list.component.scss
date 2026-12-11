@@ -65,3 +65,19 @@
     height: 16px;
   }
 }
+
+/* Idade das encomendas à espera da equipa: verde < 30 min, âmbar < 2 h, vermelho ≥ 2 h */
+.orders-age {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  margin-top: 3px;
+  padding: 1px 7px;
+  border-radius: 10px;
+  font-size: 11px;
+  font-weight: 600;
+  .mat-icon { font-size: 13px; width: 13px; height: 13px; }
+  &.is-ok { background: #e7f6ec; color: #0b6b3a; }
+  &.is-warn { background: #fef6e0; color: #8a5a00; }
+  &.is-late { background: #fdecec; color: #a52222; }
+}

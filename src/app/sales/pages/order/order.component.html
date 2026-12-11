@@ -5,7 +5,7 @@
     backLink="/sales/orders"
     [subtitle]="'Criada a ' + (order.created | date: 'dd/MM/yyyy, HH:mm') + ' · atualizada a ' + (order.updated | date: 'dd/MM/yyyy, HH:mm')"
   >
-    <enc-status encTitleExtra kind="order" [status]="order.status"></enc-status>
+    <enc-status encTitleExtra kind="order" [status]="order.status" [paymentStatus]="order.payment?.paymentStatus"></enc-status>
 
     <!-- Devoluções desativadas por agora (pedido do utilizador 2026-12-09) -->
     <button type="button" class="enc-btn" *ngIf="order.return === null" disabled title="Indisponível por agora">
@@ -25,6 +25,15 @@
       </ng-container>
     </ng-container>
   </enc-page-header>
+
+  <div class="order-cancel-note" *ngIf="order.status === 'cancelled' && $any(order).cancellationReason" role="note">
+    <mat-icon fontSet="material-icons-outlined" aria-hidden="true">block</mat-icon>
+    <span><strong>Motivo do cancelamento:</strong> {{ reasonLabel($any(order).cancellationReason) }}<ng-container *ngIf="$any(order).cancellationNote"> — {{ $any(order).cancellationNote }}</ng-container></span>
+  </div>
+  <div class="order-cancel-note is-wait" *ngIf="needsAction(order)" role="note">
+    <mat-icon fontSet="material-icons-outlined" aria-hidden="true">schedule</mat-icon>
+    <span><strong>À espera da equipa há {{ age(order).text }}.</strong> Confirme com a loja e abra ou cancele a encomenda.</span>
+  </div>
 
   <div class="order-grid">
     <div class="order-main">
