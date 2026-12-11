@@ -4,7 +4,7 @@ import { environment } from '../../../../environments/environment';
 
 type Channel = 'all' | 'web' | 'app';
 interface Val { value: number; previous: number }
-interface Row { label: string; value: number; count: number; people?: number; results?: number }
+interface Row { label: string; value: number; count: number; share?: number; people?: number; results?: number }
 
 export interface Audience {
   configured: boolean;
@@ -78,7 +78,9 @@ export class AudienceComponent implements OnInit {
           // rep-bars usa count: igual ao valor
           if (d.configured) {
             (['pages', 'screens', 'sources', 'devices', 'os', 'cities', 'searches', 'products'] as const).forEach((k) => {
-              d[k] = (d[k] || []).map((r) => ({ ...r, count: r.value }));
+              const list = d[k] || [];
+              const max = Math.max(1, ...list.map((r) => r.value));
+              d[k] = list.map((r) => ({ ...r, count: r.value, share: r.value / max }));
             });
           }
           this.data = d;

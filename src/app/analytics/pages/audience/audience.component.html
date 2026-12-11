@@ -51,7 +51,7 @@
             <small *ngIf="i > 0">{{ funnelPct(i) | percent: '1.0-1' }} dos visitantes</small>
           </li>
         </ol>
-        <p class="enc-cell-sub au-note">O website ainda só envia visitas e o checkout como convidado: "Viram um produto", "Adicionaram ao carrinho" e "Concluíram a encomenda" vêm só das apps.</p>
+        <p class="enc-cell-sub au-note">Pessoas diferentes que fizeram cada passo no período (não precisam de ter feito os anteriores).</p>
       </div>
     </section>
   </div>
@@ -59,38 +59,38 @@
   <div class="aa-grid3">
     <section class="enc-card" *ngIf="channel !== 'app'">
       <div class="enc-card-head"><h3>Páginas mais vistas</h3><span class="enc-cell-sub">website</span></div>
-      <div class="enc-card-body"><rep-bars [rows]="data!.pages" caption="Páginas mais vistas" [sub]="peopleSub"></rep-bars></div>
+      <div class="enc-card-body"><rep-bars [limit]="10" [rows]="data!.pages" caption="Páginas mais vistas" [sub]="peopleSub"></rep-bars></div>
     </section>
-    <section class="enc-card" *ngIf="channel !== 'web'">
+    <section class="enc-card" *ngIf="channel !== 'web' && data!.screens.length">
       <div class="enc-card-head"><h3>Ecrãs mais vistos</h3><span class="enc-cell-sub">apps</span></div>
-      <div class="enc-card-body"><rep-bars [rows]="data!.screens" caption="Ecrãs mais vistos" [sub]="peopleSub"></rep-bars></div>
+      <div class="enc-card-body"><rep-bars [limit]="10" [rows]="data!.screens" caption="Ecrãs mais vistos" [sub]="peopleSub"></rep-bars></div>
     </section>
     <section class="enc-card" *ngIf="channel !== 'app'">
       <div class="enc-card-head"><h3>De onde vêm</h3><span class="enc-cell-sub">website · visitantes</span></div>
-      <div class="enc-card-body"><rep-bars [rows]="sourceRows" caption="Origem dos visitantes"></rep-bars></div>
+      <div class="enc-card-body"><rep-bars [limit]="10" [rows]="sourceRows" caption="Origem dos visitantes"></rep-bars></div>
     </section>
     <section class="enc-card">
       <div class="enc-card-head"><h3>Produtos mais vistos</h3><span class="enc-cell-sub">pessoas</span></div>
-      <div class="enc-card-body"><rep-bars [rows]="data!.products" caption="Produtos mais vistos"></rep-bars></div>
+      <div class="enc-card-body"><rep-bars [limit]="10" [rows]="data!.products" caption="Produtos mais vistos"></rep-bars></div>
     </section>
     <section class="enc-card">
       <div class="enc-card-head"><h3>Pesquisas</h3><span class="enc-cell-sub">vezes · resultados</span></div>
       <div class="enc-card-body">
-        <rep-bars *ngIf="data!.searches.length; else noSearch" [rows]="data!.searches" caption="Pesquisas mais feitas" [sub]="searchSub"></rep-bars>
+        <rep-bars [limit]="10" *ngIf="data!.searches.length; else noSearch" [rows]="data!.searches" caption="Pesquisas mais feitas" [sub]="searchSub"></rep-bars>
         <ng-template #noSearch><p class="aa-off">Sem pesquisas registadas neste período.</p></ng-template>
       </div>
     </section>
     <section class="enc-card">
       <div class="enc-card-head"><h3>Cidades</h3><span class="enc-cell-sub">visitantes</span></div>
-      <div class="enc-card-body"><rep-bars [rows]="data!.cities" caption="Visitantes por cidade"></rep-bars></div>
+      <div class="enc-card-body"><rep-bars [limit]="10" [rows]="data!.cities" caption="Visitantes por cidade"></rep-bars></div>
     </section>
     <section class="enc-card">
       <div class="enc-card-head"><h3>Dispositivos</h3><span class="enc-cell-sub">visitantes</span></div>
-      <div class="enc-card-body"><rep-bars [rows]="data!.devices" caption="Visitantes por dispositivo"></rep-bars></div>
+      <div class="enc-card-body"><rep-bars [limit]="10" [rows]="data!.devices" caption="Visitantes por dispositivo"></rep-bars></div>
     </section>
     <section class="enc-card">
       <div class="enc-card-head"><h3>Sistemas</h3><span class="enc-cell-sub">visitantes</span></div>
-      <div class="enc-card-body"><rep-bars [rows]="data!.os" caption="Visitantes por sistema"></rep-bars></div>
+      <div class="enc-card-body"><rep-bars [limit]="10" [rows]="data!.os" caption="Visitantes por sistema"></rep-bars></div>
     </section>
   </div>
   <p class="enc-cell-sub au-foot">Atualizado {{ data!.generatedAt | date: 'dd/MM HH:mm' }} · fonte PostHog · o website conta só encontrarshopping.com (sem staging nem testes).</p>
