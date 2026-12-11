@@ -1,7 +1,12 @@
 import { Injectable } from '@angular/core';
 import { io, Socket } from 'socket.io-client';
-import { BehaviorSubject } from 'rxjs';
+import { BehaviorSubject, Subject } from 'rxjs';
 import { environment } from 'src/environments/environment';
+
+/** Notificação de encomenda nova (Nest: "Novo pedido #…"; Core via webhook: type new_order) */
+export function isNewOrderNotification(n: any): boolean {
+  return n?.type === 'new_order' || /^(novo pedido|new order)/i.test(String(n?.title || ''));
+}
 
 @Injectable({ providedIn: 'root' })
 export class NotificationsService {
@@ -10,6 +15,10 @@ export class NotificationsService {
   public unreadCount$ = new BehaviorSubject<number>(0);
   public orderCreated$ = new BehaviorSubject<any>(null);
   public orderUpdated$ = new BehaviorSubject<any>(null);
+  /** Cada notificação recebida em tempo real */
+  public incoming$ = new Subject<any>();
+  /** O socket voltou a ligar (ex.: computador acordou): recarregar o que se perdeu */
+  public reconnected$ = new Subject<void>();
   private userId: number | null = null;
 
   constructor() {}
@@ -34,7 +43,8 @@ export class NotificationsService {
       reconnection: true,
       reconnectionDelay: 1000,
       reconnectionDelayMax: 5000,
-      reconnectionAttempts: 10,
+      // Nunca desistir: o computador pode estar suspenso horas
+      reconnectionAttempts: Infinity,
       timeout: 20000,
       autoConnect: true,
       forceNew: false,
@@ -46,15 +56,16 @@ export class NotificationsService {
       console.log('🆔 Socket ID:', this.socket?.id);
     });
 
+    this.socket.io.on('reconnect', () => this.reconnected$.next());
+
     this.socket.on('notification', (notification: any) => {
-      console.log('🔔 New notification received:', notification);
       this.notifications$.next([notification, ...this.notifications$.value]);
       this.unreadCount$.next(this.unreadCount$.value + 1);
-      
-      // Show browser notification
+      this.incoming$.next(notification);
+
+      // Encomendas novas têm alerta próprio (som repetido, faixa e alerta do computador)
+      if (isNewOrderNotification(notification)) return;
       this.showBrowserNotification(notification);
-      
-      // Play notification sound
       this.playNotificationSound();
     });
 
