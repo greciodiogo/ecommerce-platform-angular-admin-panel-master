@@ -109,6 +109,12 @@ export function describeLog(l: { action: string; entity: string; entityId?: stri
       return { text: `${verb} uma notificação ${q(r.title)}`.trim(), system: false, changes };
     case 'orders': {
       const num = r.order_number || id;
+      // POST /orders/:id/claim e /release (têm id): assumir / largar
+      if (a === 'create' && l.entityId && 'claimedAt' in r) {
+        return r.claimedAt
+          ? { text: `Assumiu a encomenda ${num}`, system: false, changes: [] }
+          : { text: `Largou a encomenda ${num}`, system: false, changes: [] };
+      }
       if (a === 'create') return { text: `Criou a encomenda ${num}${r.fullName ? ' para ' + r.fullName : ''}`, system: false, changes: [] };
       if (a === 'update' && body.status && Object.keys(body).length === 1) {
         const from = before?.status && before.status !== body.status ? ` de «${orderStatus(before.status).label}»` : '';
