@@ -2,7 +2,7 @@ import { notificationLink, notifType } from '../../notifications/notification-li
 import { Component, EventEmitter, OnInit, Output, OnDestroy } from '@angular/core';
 import { Observable, Subscription } from 'rxjs';
 import { BreakpointObserver, Breakpoints } from '@angular/cdk/layout';
-import { map } from 'rxjs/operators';
+import { map, take } from 'rxjs/operators';
 import { Store } from '@ngrx/store';
 import { AuthActions, selectUser } from '../../core/auth/store';
 import { Title } from '@angular/platform-browser';
@@ -12,6 +12,7 @@ import { NotificationsApiService } from 'src/app/core/api';
 import { Router, TitleStrategy } from '@angular/router';
 import { APP_ENV } from 'src/app/core/env/app-env';
 import { EncTitleStrategy } from 'src/app/core/title/enc-title.strategy';
+import { AppVersionService, versionLabel } from 'src/app/core/version/app-version.service';
 
 @Component({
   selector: 'app-toolbar',
@@ -37,6 +38,22 @@ export class ToolbarComponent implements OnInit, OnDestroy {
   role$ = this.store.select(selectUserRole);
   user$ = this.store.select(selectUser);
   readonly isProd = APP_ENV === 'production';
+  get adminVersion() {
+    return versionLabel(this.version.admin);
+  }
+  versionCopied = false;
+
+  /** Copia "Painel … | API … | ambiente" para o operador enviar ao suporte */
+  copyVersion(e: Event) {
+    e.stopPropagation();
+    this.version.api$.pipe(take(1)).subscribe((api) => {
+      const text = this.version.supportText(api);
+      navigator.clipboard?.writeText(text).catch(() => undefined);
+      this.versionCopied = true;
+      setTimeout(() => (this.versionCopied = false), 2000);
+    });
+  }
+
   readonly envLabel = APP_ENV === 'production' ? 'PRODUÇÃO' : APP_ENV === 'local' ? 'LOCAL' : 'TESTE';
   pageTitle$ = (this.titleStrategy as EncTitleStrategy).pageTitle$;
   public notifications: any[] = [];
@@ -53,6 +70,7 @@ export class ToolbarComponent implements OnInit, OnDestroy {
     private notificationsApi: NotificationsApiService,
     private router: Router,
     private titleStrategy: TitleStrategy,
+    public version: AppVersionService,
   ) {
     this.matchesMedium = breakpointObserver
       .observe([Breakpoints.XSmall, Breakpoints.Small])

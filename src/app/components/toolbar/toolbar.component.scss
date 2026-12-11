@@ -379,3 +379,20 @@
     &:hover { background: #fdecec; }
   }
 }
+
+::ng-deep .enc-user-menu .um-version {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  width: 100%;
+  padding: 8px 16px;
+  border: 0;
+  border-top: 1px solid var(--enc-border, #eceef1);
+  background: none;
+  text-align: left;
+  font: 12px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace;
+  color: var(--enc-muted, #6b7280);
+  cursor: pointer;
+  small { font-family: Inter, sans-serif; color: var(--enc-primary, #1a6f7a); }
+  &:hover { background: var(--enc-hover, #f7f8fa); }
+}
