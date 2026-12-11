@@ -12,7 +12,7 @@
       <div><dt>Alvará</dt><dd>{{ shop.alvara || '—' }}</dd></div>
       <div><dt>Email de acesso</dt><dd>{{ shop.email }}</dd></div>
     </dl>
-    <p class="enc-cell-sub">Para mudar estes dados, fale com a equipa Encontrar.</p>
+    <p class="sp-note">Para mudar estes dados, fale com a equipa Encontrar.</p>
 
     <h2>Contacto</h2>
     <div class="enc-field">
@@ -41,7 +41,7 @@
         <input class="enc-input" type="time" [name]="'close' + h.dayOfWeek" [(ngModel)]="h.closeTime" [attr.aria-label]="h.name + ' fecha'" />
         <span class="sp-err" *ngIf="h.openTime >= h.closeTime">Fecho antes da abertura</span>
       </ng-container>
-      <ng-template #closed><span class="enc-cell-sub">Fechado</span></ng-template>
+      <ng-template #closed><span class="enc-cell-sub sp-closed">Fechado</span></ng-template>
     </div>
   </section>
 
