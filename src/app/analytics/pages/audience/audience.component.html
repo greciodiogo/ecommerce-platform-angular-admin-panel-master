@@ -1,0 +1,97 @@
+<enc-page-header pretitle="Visão geral" title="Audiência" subtitle="Visitantes do website e das apps, a partir do PostHog. Dados com cerca de 10 minutos de atraso.">
+  <div class="enc-tabs" role="group" aria-label="Canal">
+    <button type="button" [class.is-on]="channel === 'all'" (click)="setChannel('all')">Site e apps</button>
+    <button type="button" [class.is-on]="channel === 'web'" (click)="setChannel('web')">Website</button>
+    <button type="button" [class.is-on]="channel === 'app'" (click)="setChannel('app')">Apps</button>
+  </div>
+  <div class="enc-tabs" role="group" aria-label="Período">
+    <button type="button" *ngFor="let p of periods" [class.is-on]="days === p.days" (click)="setDays(p.days)">{{ p.label }}</button>
+  </div>
+</enc-page-header>
+
+<mat-progress-bar *ngIf="loading" mode="indeterminate"></mat-progress-bar>
+<div class="aa-error" *ngIf="error" role="alert">{{ error }} <button type="button" class="enc-link-btn" (click)="load()">Tentar de novo</button></div>
+
+<section class="enc-card aa-empty" *ngIf="!loading && !error && data && !data.configured">
+  <mat-icon fontSet="material-icons-outlined" aria-hidden="true">insights</mat-icon>
+  <h3>PostHog por ligar</h3>
+  <p>Para esta página mostrar os dados, o servidor precisa de uma chave pessoal do PostHog com permissão de leitura (query:read) e do número do projeto.</p>
+  <p class="enc-cell-sub">Variáveis no Railway: POSTHOG_PERSONAL_API_KEY e POSTHOG_PROJECT_ID.</p>
+</section>
+
+<ng-container *ngIf="data?.configured && !error">
+  <div class="au-live" role="status">
+    <span class="au-dot" [class.is-on]="liveTotal > 0" aria-hidden="true"></span>
+    <strong>{{ liveTotal }}</strong> agora (últimos 30 min) · {{ data!.live.web }} no site · {{ data!.live.app }} nas apps
+  </div>
+
+  <div class="aa-kpis">
+    <div class="enc-card aa-kpi" *ngFor="let k of kpis; trackBy: trackKpi">
+      <span class="aa-kpi-label">{{ k.label }}</span>
+      <strong class="aa-kpi-value">{{ k.value }}</strong>
+      <span class="aa-delta" *ngIf="k.delta !== null" [class.is-good]="k.inverse ? k.delta < 0 : k.delta > 0" [class.is-bad]="k.inverse ? k.delta > 0 : k.delta < 0">
+        <mat-icon aria-hidden="true">{{ k.delta > 0 ? 'arrow_upward' : k.delta < 0 ? 'arrow_downward' : 'remove' }}</mat-icon>{{ k.delta | percent: '1.0-0' }} <span>vs anterior</span>
+      </span>
+      <span class="aa-kpi-sub" *ngIf="k.sub">{{ k.sub }}</span>
+    </div>
+  </div>
+
+  <div class="aa-grid2">
+    <section class="enc-card">
+      <div class="enc-card-head"><h3>Visitantes por dia</h3><span class="enc-cell-sub">{{ channel === 'web' ? 'website' : channel === 'app' ? 'apps' : 'site + apps' }}</span></div>
+      <div class="enc-card-body"><rep-trend [labels]="trend.labels" [values]="trend.values" name="Visitantes" type="area"></rep-trend></div>
+    </section>
+    <section class="enc-card">
+      <div class="enc-card-head"><h3>Funil de compra</h3><span class="enc-cell-sub">pessoas em cada passo</span></div>
+      <div class="enc-card-body">
+        <ol class="au-funnel">
+          <li *ngFor="let f of data!.funnel; let i = index">
+            <div class="au-funnel-top"><span>{{ f.step }}</span><strong>{{ f.value | number: '1.0-0' }}</strong></div>
+            <div class="au-bar"><span [style.width.%]="funnelPct(i) * 100"></span></div>
+            <small *ngIf="i > 0">{{ funnelPct(i) | percent: '1.0-1' }} dos visitantes</small>
+          </li>
+        </ol>
+        <p class="enc-cell-sub au-note">O website ainda só envia visitas e o checkout como convidado: "Viram um produto", "Adicionaram ao carrinho" e "Concluíram a encomenda" vêm só das apps.</p>
+      </div>
+    </section>
+  </div>
+
+  <div class="aa-grid3">
+    <section class="enc-card" *ngIf="channel !== 'app'">
+      <div class="enc-card-head"><h3>Páginas mais vistas</h3><span class="enc-cell-sub">website</span></div>
+      <div class="enc-card-body"><rep-bars [rows]="data!.pages" caption="Páginas mais vistas" [sub]="peopleSub"></rep-bars></div>
+    </section>
+    <section class="enc-card" *ngIf="channel !== 'web'">
+      <div class="enc-card-head"><h3>Ecrãs mais vistos</h3><span class="enc-cell-sub">apps</span></div>
+      <div class="enc-card-body"><rep-bars [rows]="data!.screens" caption="Ecrãs mais vistos" [sub]="peopleSub"></rep-bars></div>
+    </section>
+    <section class="enc-card" *ngIf="channel !== 'app'">
+      <div class="enc-card-head"><h3>De onde vêm</h3><span class="enc-cell-sub">website · visitantes</span></div>
+      <div class="enc-card-body"><rep-bars [rows]="sourceRows" caption="Origem dos visitantes"></rep-bars></div>
+    </section>
+    <section class="enc-card">
+      <div class="enc-card-head"><h3>Produtos mais vistos</h3><span class="enc-cell-sub">pessoas</span></div>
+      <div class="enc-card-body"><rep-bars [rows]="data!.products" caption="Produtos mais vistos"></rep-bars></div>
+    </section>
+    <section class="enc-card">
+      <div class="enc-card-head"><h3>Pesquisas</h3><span class="enc-cell-sub">vezes · resultados</span></div>
+      <div class="enc-card-body">
+        <rep-bars *ngIf="data!.searches.length; else noSearch" [rows]="data!.searches" caption="Pesquisas mais feitas" [sub]="searchSub"></rep-bars>
+        <ng-template #noSearch><p class="aa-off">Sem pesquisas registadas neste período.</p></ng-template>
+      </div>
+    </section>
+    <section class="enc-card">
+      <div class="enc-card-head"><h3>Cidades</h3><span class="enc-cell-sub">visitantes</span></div>
+      <div class="enc-card-body"><rep-bars [rows]="data!.cities" caption="Visitantes por cidade"></rep-bars></div>
+    </section>
+    <section class="enc-card">
+      <div class="enc-card-head"><h3>Dispositivos</h3><span class="enc-cell-sub">visitantes</span></div>
+      <div class="enc-card-body"><rep-bars [rows]="data!.devices" caption="Visitantes por dispositivo"></rep-bars></div>
+    </section>
+    <section class="enc-card">
+      <div class="enc-card-head"><h3>Sistemas</h3><span class="enc-cell-sub">visitantes</span></div>
+      <div class="enc-card-body"><rep-bars [rows]="data!.os" caption="Visitantes por sistema"></rep-bars></div>
+    </section>
+  </div>
+  <p class="enc-cell-sub au-foot">Atualizado {{ data!.generatedAt | date: 'dd/MM HH:mm' }} · fonte PostHog · o website conta só encontrarshopping.com (sem staging nem testes).</p>
+</ng-container>
