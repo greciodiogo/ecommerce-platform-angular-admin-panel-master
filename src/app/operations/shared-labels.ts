@@ -10,6 +10,7 @@ export const ACTION_LABELS: Record<string, { label: string; tone: string }> = {
   'login failed': { label: 'Login falhado', tone: 'pending' },
   'login locked': { label: 'Login bloqueado', tone: 'cancelled' },
   'login blocked': { label: 'Login bloqueado', tone: 'cancelled' },
+  'login unlocked': { label: 'Desbloqueou', tone: 'done' },
   'session expired': { label: 'Sessão expirada', tone: 'neutral' },
 };
 

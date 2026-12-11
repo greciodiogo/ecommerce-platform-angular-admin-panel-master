@@ -43,5 +43,17 @@
     {{ (loading$ | async) ? 'A entrar…' : 'Entrar' }}
   </button>
 
-  <p class="lf-help">Esqueceste a palavra-passe? Pede a um administrador para a repor.</p>
+  <div class="lf-alert lf-info lf-support" *ngIf="failures >= 2" role="status">
+    <mat-icon fontSet="material-icons-outlined" aria-hidden="true">support_agent</mat-icon>
+    <div>
+      <strong>Não consegue entrar?</strong>
+      <ul>
+        <li>Confirme que usa o email com que se registou.</li>
+        <li>As lojas criam a conta na app <strong>Encontrar Partner</strong>.</li>
+        <li>Fale connosco pelo <a [href]="supportWhatsapp" target="_blank" rel="noopener">WhatsApp +244 935 016 838</a>: desbloqueamos a conta ou repomos a palavra-passe.</li>
+      </ul>
+    </div>
+  </div>
+
+  <p class="lf-help" *ngIf="failures < 2">Esqueceste a palavra-passe? Pede a um administrador para a repor.</p>
 </form>
