@@ -18,7 +18,10 @@ import { FormBuilder, FormGroup } from '@angular/forms';
 import { Router } from '@angular/router';
 import { MatDialog, MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
 import { NotificationsService } from 'src/app/services/notification.service';
-import { needsAction, orderSource, orderStatus, pendingAge } from 'src/app/shared/ui/order-labels';
+import { claimedAge, isClaimed, needsAction, orderSource, orderStatus, pendingAge } from 'src/app/shared/ui/order-labels';
+import { OrderClaimService } from '../../services/order-claim.service';
+import { NewOrderAlertService } from '../../../core/alerts/new-order-alert.service';
+import { selectUser } from 'src/app/core/auth/store';
 import { ActivatedRoute } from '@angular/router';
 import { CancelOrderDialogComponent, CancelOrderResult } from '../../components/cancel-order-dialog/cancel-order-dialog.component';
 
@@ -65,6 +68,8 @@ export class OrdersListComponent implements OnInit, AfterViewInit, OnDestroy {
     public router: Router,
     private route: ActivatedRoute,
     private dialog: MatDialog,
+    private claims: OrderClaimService,
+    private alerts: NewOrderAlertService,
     private notificationsService: NotificationsService) {
     this.filterForm = this.fb.group({
       orderNumber: [''],
@@ -150,6 +155,70 @@ export class OrdersListComponent implements OnInit, AfterViewInit, OnDestroy {
 
   age(order: Order) {
     return pendingAge(order);
+  }
+
+  me$ = this.store.select(selectUser);
+  claimingId: number | null = null;
+  claimError: Record<number, string> = {};
+
+  isClaimed(order: Order) {
+    return isClaimed(order);
+  }
+
+  claimedAge(order: Order) {
+    return claimedAge(order);
+  }
+
+  /** Assumir (ou passar para mim, se já estiver com outra pessoa) */
+  claim(order: Order, takeOver = false, event?: Event) {
+    event?.stopPropagation();
+    if (takeOver) {
+      const ref = this.dialog.open(ConfirmDialogComponent, {
+        data: {
+          message: `A encomenda ${order.order_number || '#' + order.id} está com ${(order as any).claimedByName || 'outra pessoa'}. Passar para si?`,
+          confirmText: 'Sim, passar para mim',
+        },
+      });
+      ref.afterClosed().subscribe((ok) => ok && this.doClaim(order, true));
+      return;
+    }
+    this.doClaim(order, false);
+  }
+
+  release(order: Order, event?: Event) {
+    event?.stopPropagation();
+    this.claims.release(order.id).subscribe({
+      next: (o) => this.replace(o),
+      error: (e) => (this.claimError[order.id] = [].concat(e?.error?.message || 'Não foi possível largar.').join(' ')),
+    });
+  }
+
+  private doClaim(order: Order, takeOver: boolean) {
+    this.claimingId = order.id;
+    delete this.claimError[order.id];
+    this.claims.claim(order.id, takeOver).subscribe({
+      next: (o) => {
+        this.claimingId = null;
+        this.replace(o);
+        this.alerts.refresh();
+      },
+      error: (e) => {
+        this.claimingId = null;
+        this.claimError[order.id] = [].concat(e?.error?.message || 'Não foi possível assumir.').join(' ');
+        this.alerts.refresh();
+      },
+    });
+  }
+
+  private replace(o: any) {
+    this.store.dispatch(OrdersActions.getOrderSuccess({ order: o }));
+    const data = this.dataSource.data;
+    const i = data.findIndex((x) => x.id === o.id);
+    if (i !== -1) {
+      data[i] = { ...data[i], ...o };
+      this.dataSource.data = [...data];
+      this.updateCounts();
+    }
   }
 
   needsAction(order: Order) {

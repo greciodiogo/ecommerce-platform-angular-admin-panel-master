@@ -1,8 +1,8 @@
 import { Injectable, NgZone } from '@angular/core';
-import { NavigationEnd, Router } from '@angular/router';
-import { BehaviorSubject } from 'rxjs';
-import { filter } from 'rxjs/operators';
+import { Router } from '@angular/router';
+import { BehaviorSubject, Subject, Subscription, debounceTime, filter, firstValueFrom, merge } from 'rxjs';
 import { NotificationsService, isNewOrderNotification } from '../../services/notification.service';
+import { OrderClaimService } from '../../sales/services/order-claim.service';
 
 export interface NewOrderAlert {
   id: number;
@@ -11,40 +11,50 @@ export interface NewOrderAlert {
   at: number;
 }
 
-const UNSEEN_KEY = 'enc:new-orders';
-const ACK_KEY = 'enc:new-orders-ack';
 const RING_KEY = 'enc:new-orders-ring';
-const SOUND_KEY = 'enc:new-orders-sound';
-/** Repetição do som enquanto houver encomendas novas por ver */
+const SNOOZE_KEY = 'enc:new-orders-snooze';
+const KNOWN_KEY = 'enc:new-orders-known';
+/** Repetição do som enquanto houver encomendas por assumir */
 const RING_EVERY_MS = 60_000;
+/** Só tocam as encomendas desta janela; as mais antigas ficam na fila e nos lembretes */
+const RING_WINDOW_MS = 72 * 60 * 60 * 1000;
+const SNOOZE_MS = 15 * 60 * 1000;
+const POLL_MS = 60_000;
 
 /**
- * Alertas de encomendas novas, em qualquer página do admin:
- * som que repete a cada minuto até alguém as ver, faixa no topo, título do separador a piscar
- * e alerta do computador que fica até ser clicado. Partilhado entre separadores (só um toca).
+ * Alarme das encomendas por assumir, em qualquer página do admin.
+ * A lista vem do servidor (GET /orders/unclaimed): só pára quando alguém carrega em "Assumir",
+ * e pára em todos os computadores ao mesmo tempo. Som a cada minuto (pode silenciar 15 min),
+ * título do separador a piscar e alerta do computador para cada encomenda nova.
  */
 @Injectable({ providedIn: 'root' })
 export class NewOrderAlertService {
-  readonly unseen$ = new BehaviorSubject<NewOrderAlert[]>(this.readUnseen());
-  readonly soundOn$ = new BehaviorSubject<boolean>(localStorage.getItem(SOUND_KEY) !== 'off');
+  readonly unseen$ = new BehaviorSubject<NewOrderAlert[]>([]);
+  readonly snoozedUntil$ = new BehaviorSubject<number>(Number(localStorage.getItem(SNOOZE_KEY) || 0));
   readonly permission$ = new BehaviorSubject<NotificationPermission | 'unsupported'>(
     'Notification' in window ? Notification.permission : 'unsupported',
   );
 
   private started = false;
+  private subs: Subscription[] = [];
   private audio?: AudioContext;
   private ringTimer?: ReturnType<typeof setInterval>;
   private titleTimer?: ReturnType<typeof setInterval>;
+  private pollTimer?: ReturnType<typeof setInterval>;
+  private refresh$ = new Subject<void>();
   private systemNotes = new Map<number, Notification>();
 
-  constructor(private notifications: NotificationsService, private router: Router, private zone: NgZone) {}
+  constructor(
+    private notifications: NotificationsService,
+    private claims: OrderClaimService,
+    private router: Router,
+    private zone: NgZone,
+  ) {}
 
   start() {
     if (this.started) return;
     this.started = true;
-    if (!localStorage.getItem(ACK_KEY)) localStorage.setItem(ACK_KEY, String(Date.now()));
 
-    // O som só pode tocar depois de um clique na página (regra dos browsers): preparar no 1.º clique
     const unlock = () => {
       this.ctx()?.resume().catch(() => undefined);
       window.removeEventListener('pointerdown', unlock);
@@ -53,54 +63,55 @@ export class NewOrderAlertService {
     window.addEventListener('pointerdown', unlock);
     window.addEventListener('keydown', unlock);
 
-    // Tempo real
-    this.notifications.orderCreated$.pipe(filter(Boolean)).subscribe((o: any) => {
-      if (o?.status && o.status !== 'pending') return;
-      if (o?.payment?.paymentStatus === 'awaiting_payment') return; // ainda não pagou online
-      this.add({ id: o.id, number: o.order_number || '#' + o.id, name: o.fullName, at: Date.now() }, true);
+    // Qualquer sinal de mudança → perguntar ao servidor (agrupado)
+    this.subs.push(
+      merge(
+        this.notifications.orderCreated$.pipe(filter(Boolean)),
+        this.notifications.orderUpdated$.pipe(filter(Boolean)),
+        this.notifications.incoming$.pipe(filter((n) => isNewOrderNotification(n))),
+        this.notifications.reconnected$,
+        this.refresh$,
+      )
+        .pipe(debounceTime(800))
+        .subscribe(() => void this.load()),
+    );
+    this.zone.runOutsideAngular(() => {
+      this.pollTimer = setInterval(() => this.zone.run(() => void this.load()), POLL_MS);
     });
-    this.notifications.incoming$.subscribe((n) => {
-      if (!isNewOrderNotification(n)) return;
-      const id = Number(n.relatedEntityId ?? n.orderId);
-      if (!id) return;
-      this.add({ id, number: n.orderNumber || this.numberFrom(n.title) || '#' + id, at: Date.now() }, true);
-    });
-    // Ao abrir o admin ou depois de o socket voltar: o que chegou enquanto ninguém via
-    this.notifications.notifications$.subscribe((list) => this.catchUp(list));
-
-    // Ver a lista de encomendas = viu as novas; abrir uma encomenda = viu essa
-    this.router.events.pipe(filter((e) => e instanceof NavigationEnd)).subscribe(() => this.onRoute());
-    this.onRoute();
-
-    // Outros separadores
-    window.addEventListener('storage', (e) => {
-      if (e.key === UNSEEN_KEY) this.zone.run(() => this.unseen$.next(this.readUnseen()));
-    });
-
-    this.unseen$.subscribe((list) => this.onUnseenChange(list));
+    void this.load();
   }
 
   stop() {
     this.started = false;
+    this.subs.forEach((s) => s.unsubscribe());
+    this.subs = [];
+    if (this.pollTimer) clearInterval(this.pollTimer);
+    this.pollTimer = undefined;
     this.clearTimers();
+    this.unseen$.next([]);
   }
 
-  /** Marcar todas como vistas (botão "Ver" ou "Dispensar") */
-  acknowledgeAll() {
-    localStorage.setItem(ACK_KEY, String(Date.now()));
-    this.systemNotes.forEach((n) => n.close());
-    this.systemNotes.clear();
-    this.write([]);
+  /** Depois de assumir/abrir/cancelar: atualizar já */
+  refresh() {
+    this.refresh$.next();
   }
 
-  toggleSound() {
-    const on = !this.soundOn$.value;
-    localStorage.setItem(SOUND_KEY, on ? 'on' : 'off');
-    this.soundOn$.next(on);
-    if (on) this.chime();
+  get snoozed() {
+    return this.snoozedUntil$.value > Date.now();
   }
 
-  /** Pedir permissão para alertas do computador (tem de vir de um clique) */
+  snooze() {
+    const until = Date.now() + SNOOZE_MS;
+    localStorage.setItem(SNOOZE_KEY, String(until));
+    this.snoozedUntil$.next(until);
+  }
+
+  unsnooze() {
+    localStorage.removeItem(SNOOZE_KEY);
+    this.snoozedUntil$.next(0);
+    this.chime();
+  }
+
   async enableSystemAlerts() {
     if (!('Notification' in window)) return;
     const p = await Notification.requestPermission();
@@ -110,7 +121,6 @@ export class NewOrderAlertService {
     }
   }
 
-  /** Som de teste */
   test() {
     this.ctx()?.resume().catch(() => undefined);
     this.chime();
@@ -118,47 +128,42 @@ export class NewOrderAlertService {
 
   // ------------------------------------------------------------------
 
-  private add(a: NewOrderAlert, live: boolean) {
-    const list = this.readUnseen();
-    if (list.some((x) => x.id === a.id)) return;
-    this.write([a, ...list].slice(0, 50));
-    if (live) {
+  private async load() {
+    if (!this.started) return;
+    let list: NewOrderAlert[];
+    try {
+      const rows = await firstValueFrom(this.claims.unclaimed());
+      const cutoff = Date.now() - RING_WINDOW_MS;
+      list = (rows || [])
+        .filter((r) => new Date(r.created).getTime() >= cutoff)
+        .map((r) => ({ id: r.id, number: r.order_number || '#' + r.id, name: r.fullName, at: new Date(r.created).getTime() }))
+        .sort((a, b) => b.at - a.at);
+    } catch {
+      return; // sem rede / sessão: mantém o que tinha
+    }
+
+    // Novas desde a última vez (neste browser): tocar já e alerta do computador
+    const known = new Set<number>(this.readKnown());
+    const fresh = list.filter((a) => !known.has(a.id));
+    this.writeKnown(list.map((a) => a.id));
+    if (fresh.length && this.readKnownInitialized()) {
       this.ringNow();
-      this.systemAlert(a);
+      fresh.forEach((a) => this.systemAlert(a));
     }
-  }
+    this.markKnownInitialized();
 
-  private catchUp(list: any[]) {
-    const ack = Number(localStorage.getItem(ACK_KEY) || Date.now());
-    const missed = (list || []).filter(
-      (n) => isNewOrderNotification(n) && !n.isRead && new Date(n.createdAt).getTime() > ack,
-    );
-    const known = new Set(this.readUnseen().map((x) => x.id));
-    for (const n of missed) {
-      const id = Number(n.relatedEntityId ?? n.orderId);
-      if (!id || known.has(id)) continue;
-      this.add({ id, number: this.numberFrom(n.title) || '#' + id, at: new Date(n.createdAt).getTime() }, false);
-    }
-  }
-
-  private onRoute() {
-    const url = this.router.url.split('?')[0];
-    if (url === '/sales/orders') {
-      if (this.readUnseen().length) this.acknowledgeAll();
-      return;
-    }
-    const m = url.match(/^\/sales\/orders\/(\d+)$/);
-    if (m) {
-      const id = Number(m[1]);
-      const list = this.readUnseen();
-      if (list.some((x) => x.id === id)) {
-        this.systemNotes.get(id)?.close();
-        this.write(list.filter((x) => x.id !== id));
+    // Assumidas entretanto: fechar os alertas do computador
+    for (const [id, n] of this.systemNotes) {
+      if (!list.some((a) => a.id === id)) {
+        n.close();
+        this.systemNotes.delete(id);
       }
     }
+    this.unseen$.next(list);
+    this.onListChange(list);
   }
 
-  private onUnseenChange(list: NewOrderAlert[]) {
+  private onListChange(list: NewOrderAlert[]) {
     if (!list.length) {
       this.clearTimers();
       return;
@@ -171,7 +176,7 @@ export class NewOrderAlertService {
           const n = this.unseen$.value.length;
           const clean = document.title.replace(/^\(\d+\)[^·]*·\s*/, '');
           on = !on;
-          document.title = on ? `(${n}) ${n === 1 ? 'Nova encomenda' : 'Novas encomendas'}! · ${clean}` : clean;
+          document.title = on ? `(${n}) ${n === 1 ? 'Encomenda por assumir' : 'Encomendas por assumir'}! · ${clean}` : clean;
         }, 1500);
       }
     });
@@ -184,15 +189,14 @@ export class NewOrderAlertService {
     document.title = document.title.replace(/^\(\d+\)[^·]*·\s*/, '');
   }
 
-  /** Toca já (encomenda acabada de chegar), marcando a hora para os outros separadores não repetirem */
   private ringNow() {
     localStorage.setItem(RING_KEY, String(Date.now()));
-    if (this.soundOn$.value) this.chime();
+    if (!this.snoozed) this.chime();
   }
 
-  /** Repetição a cada minuto: só o separador que "ganha" o turno toca */
+  /** A cada minuto: só o separador que "ganha" o turno toca */
   private ringIfLeader() {
-    if (!this.unseen$.value.length || !this.soundOn$.value) return;
+    if (!this.unseen$.value.length || this.snoozed) return;
     const last = Number(localStorage.getItem(RING_KEY) || 0);
     if (Date.now() - last < RING_EVERY_MS) return;
     localStorage.setItem(RING_KEY, String(Date.now()));
@@ -203,10 +207,10 @@ export class NewOrderAlertService {
     if (!('Notification' in window) || Notification.permission !== 'granted') return;
     try {
       const n = new Notification(`Nova encomenda ${a.number}`, {
-        body: `${a.name ? a.name + ' · ' : ''}Abra o painel para a aceitar.`,
+        body: `${a.name ? a.name + ' · ' : ''}Abra o painel e assuma a encomenda.`,
         icon: 'favicon.ico',
         tag: `new-order-${a.id}`,
-        requireInteraction: true, // fica no ecrã até alguém clicar
+        requireInteraction: true,
       });
       n.onclick = () => {
         window.focus();
@@ -228,7 +232,7 @@ export class NewOrderAlertService {
     }
   }
 
-  /** Campainha de 3 notas (fácil de distinguir do resto) */
+  /** Campainha de 3 notas */
   private chime() {
     const ctx = this.ctx();
     if (!ctx) return;
@@ -248,21 +252,24 @@ export class NewOrderAlertService {
     });
   }
 
-  private numberFrom(title?: string) {
-    const m = String(title || '').match(/#\s*([A-Za-z0-9/._-]+)/);
-    return m ? m[1] : '';
-  }
-
-  private readUnseen(): NewOrderAlert[] {
+  private readKnown(): number[] {
     try {
-      return JSON.parse(localStorage.getItem(UNSEEN_KEY) || '[]');
+      return JSON.parse(localStorage.getItem(KNOWN_KEY) || '[]');
     } catch {
       return [];
     }
   }
 
-  private write(list: NewOrderAlert[]) {
-    localStorage.setItem(UNSEEN_KEY, JSON.stringify(list));
-    this.zone.run(() => this.unseen$.next(list));
+  private writeKnown(ids: number[]) {
+    localStorage.setItem(KNOWN_KEY, JSON.stringify(ids.slice(0, 200)));
+  }
+
+  /** Na 1.ª carga deste browser não toca por encomendas que já existiam (só faixa e som periódico) */
+  private readKnownInitialized() {
+    return localStorage.getItem(KNOWN_KEY + ':init') === '1';
+  }
+
+  private markKnownInitialized() {
+    localStorage.setItem(KNOWN_KEY + ':init', '1');
   }
 }

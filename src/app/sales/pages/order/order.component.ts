@@ -1,4 +1,7 @@
-import { cancellationReasonLabel, needsAction, pendingAge } from '../../../shared/ui/order-labels';
+import { cancellationReasonLabel, claimedAge, isClaimed, needsAction, pendingAge } from '../../../shared/ui/order-labels';
+import { OrderClaimService } from '../../services/order-claim.service';
+import { NewOrderAlertService } from '../../../core/alerts/new-order-alert.service';
+import { selectUser } from 'src/app/core/auth/store';
 import { CancelOrderDialogComponent, CancelOrderResult } from '../../components/cancel-order-dialog/cancel-order-dialog.component';
 import { Component, OnDestroy, OnInit } from '@angular/core';
 import { MatDialog } from '@angular/material/dialog';
@@ -18,7 +21,61 @@ import { ConfirmDialogComponent } from '../orders-list/orders-list.component';
 export class OrderComponent implements OnInit, OnDestroy {
   order$ = this.store.select(selectSelectedOrder);
 
-  constructor(private store: Store, private route: ActivatedRoute, private dialog: MatDialog, private router: Router) {}
+  me$ = this.store.select(selectUser);
+  claiming = false;
+  claimError = '';
+
+  constructor(
+    private store: Store,
+    private route: ActivatedRoute,
+    private dialog: MatDialog,
+    private router: Router,
+    private claims: OrderClaimService,
+    private alerts: NewOrderAlertService,
+  ) {}
+
+  isClaimed(order: Order) {
+    return isClaimed(order);
+  }
+
+  claimedAge(order: Order) {
+    return claimedAge(order);
+  }
+
+  claim(order: Order, takeOver = false) {
+    const run = () => {
+      this.claiming = true;
+      this.claimError = '';
+      this.claims.claim(order.id, takeOver).subscribe({
+        next: (o) => {
+          this.claiming = false;
+          this.store.dispatch(OrdersActions.getOrderSuccess({ order: o }));
+          this.alerts.refresh();
+        },
+        error: (e) => {
+          this.claiming = false;
+          this.claimError = [].concat(e?.error?.message || 'Não foi possível assumir.').join(' ');
+        },
+      });
+    };
+    if (!takeOver) return run();
+    this.dialog
+      .open(ConfirmDialogComponent, {
+        data: { message: `Esta encomenda está com ${(order as any).claimedByName || 'outra pessoa'}. Passar para si?`, confirmText: 'Sim, passar para mim' },
+      })
+      .afterClosed()
+      .subscribe((ok) => ok && run());
+  }
+
+  release(order: Order) {
+    this.claims.release(order.id).subscribe({
+      next: (o) => {
+        this.store.dispatch(OrdersActions.getOrderSuccess({ order: o }));
+        this.alerts.refresh();
+      },
+      error: (e) => (this.claimError = [].concat(e?.error?.message || 'Não foi possível largar.').join(' ')),
+    });
+  }
 
   ngOnInit() {
     this.store.dispatch(

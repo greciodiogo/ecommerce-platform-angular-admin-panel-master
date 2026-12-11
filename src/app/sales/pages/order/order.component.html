@@ -30,10 +30,18 @@
     <mat-icon fontSet="material-icons-outlined" aria-hidden="true">block</mat-icon>
     <span><strong>Motivo do cancelamento:</strong> {{ reasonLabel($any(order).cancellationReason) }}<ng-container *ngIf="$any(order).cancellationNote"> — {{ $any(order).cancellationNote }}</ng-container></span>
   </div>
-  <div class="order-cancel-note is-wait" *ngIf="needsAction(order)" role="note">
+  <div class="order-cancel-note is-wait" *ngIf="needsAction(order) && !isClaimed(order)" role="note">
     <mat-icon fontSet="material-icons-outlined" aria-hidden="true">schedule</mat-icon>
-    <span><strong>À espera da equipa há {{ age(order).text }}.</strong> Confirme com a loja e abra ou cancele a encomenda.</span>
+    <span><strong>Por assumir há {{ age(order).text }}.</strong> Assuma a encomenda para a validar com o cliente e a loja.</span>
+    <button type="button" class="enc-btn enc-btn-sm enc-btn-primary order-claim-btn" [disabled]="claiming" (click)="claim(order)">{{ claiming ? 'A assumir…' : 'Assumir' }}</button>
   </div>
+  <div class="order-cancel-note is-claimed" *ngIf="isClaimed(order)" role="note">
+    <mat-icon fontSet="material-icons-outlined" aria-hidden="true">support_agent</mat-icon>
+    <span><strong>Em validação por {{ $any(order).claimedByName }}</strong> há {{ claimedAge(order) }}. Depois de falar com o cliente e a loja, abra ou cancele a encomenda.</span>
+    <button type="button" class="enc-btn enc-btn-sm order-claim-btn" *ngIf="(me$ | async)?.id === $any(order).claimedById" (click)="release(order)">Largar</button>
+    <button type="button" class="enc-btn enc-btn-sm order-claim-btn" *ngIf="(me$ | async)?.id !== $any(order).claimedById" (click)="claim(order, true)">Passar para mim</button>
+  </div>
+  <div class="order-cancel-note" *ngIf="claimError" role="alert"><span>{{ claimError }}</span></div>
 
   <div class="order-grid">
     <div class="order-main">

@@ -81,3 +81,6 @@
   &.is-warn { background: #fef6e0; color: #8a5a00; }
   &.is-late { background: #fdecec; color: #a52222; }
 }
+
+.orders-age.is-claimed { background: #eef4ff; color: #1d3f8a; }
+.orders-claim-error { display: block; font-size: 11px; color: #a52222; margin-top: 4px; }

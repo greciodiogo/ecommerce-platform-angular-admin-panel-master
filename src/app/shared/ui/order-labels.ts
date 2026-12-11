@@ -111,3 +111,13 @@ export function pendingAge(o: any, now = Date.now()): { text: string; tone: 'ok'
 
 /** Encomenda à espera da equipa (pendente e sem pagamento online por fazer) */
 export const needsAction = (o: any) => o?.status === 'pending' && o?.payment?.paymentStatus !== 'awaiting_payment';
+
+/** Assumida por alguém da equipa (em validação com cliente e loja) */
+export const isClaimed = (o: any) => o?.status === 'pending' && !!o?.claimedAt;
+
+/** "há 5 min" desde que foi assumida */
+export function claimedAge(o: any, now = Date.now()): string {
+  if (!o?.claimedAt) return '';
+  const min = Math.max(0, Math.floor((now - new Date(o.claimedAt).getTime()) / 60000));
+  return min < 60 ? `${min} min` : min < 48 * 60 ? `${Math.floor(min / 60)} h` : `${Math.floor(min / 1440)} dias`;
+}
