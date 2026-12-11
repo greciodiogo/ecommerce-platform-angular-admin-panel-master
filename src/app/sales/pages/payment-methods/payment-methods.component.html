@@ -1,2 +1,139 @@
-<app-payment-methods-list></app-payment-methods-list>
-<app-payment-method-add-form></app-payment-method-add-form>
+<enc-page-header pretitle="Vendas" title="Métodos de pagamento" subtitle="Ligue ou desligue cada método no website e nas apps. A alteração tem efeito imediato, sem novo deploy.">
+  <button type="button" class="enc-btn enc-btn-primary" *ngIf="!adding" [appAuthRole]="['admin']" (click)="adding = true; addError = ''">
+    <mat-icon fontSet="material-icons-outlined">add</mat-icon>Novo método
+  </button>
+</enc-page-header>
+
+<div class="pm-kpis" *ngIf="methods.length">
+  <div class="enc-card pm-kpi"><span class="pm-kpi-label">Ativos no website</span><strong>{{ activeWeb }}</strong></div>
+  <div class="enc-card pm-kpi"><span class="pm-kpi-label">Ativos nas apps</span><strong>{{ activeApp }}</strong></div>
+  <div class="enc-card pm-kpi" [class.is-warn]="wipayServerEnabled === false">
+    <span class="pm-kpi-label">Integração WiPay</span>
+    <strong>{{ wipayServerEnabled === undefined ? '—' : wipayServerEnabled ? 'Ligada' : 'Desligada' }}</strong>
+    <span class="enc-cell-sub" *ngIf="wipayServerEnabled === false">neste ambiente (servidor)</span>
+  </div>
+</div>
+
+<section class="enc-card pm-new" *ngIf="adding">
+  <div class="enc-card-head"><h3>Novo método de pagamento</h3></div>
+  <div class="enc-card-body">
+    <div class="enc-form-grid">
+      <div class="enc-field">
+        <label for="pm-new-name">Nome<span class="enc-req">*</span></label>
+        <input id="pm-new-name" class="enc-input" [(ngModel)]="addForm.name" maxlength="60" placeholder="Ex.: TPA" />
+      </div>
+      <div class="enc-field">
+        <label for="pm-new-price">Taxa</label>
+        <div class="enc-input-group">
+          <input id="pm-new-price" class="enc-input" [(ngModel)]="addForm.price" inputmode="decimal" />
+          <span class="enc-addon">Kz</span>
+        </div>
+      </div>
+      <div class="enc-field pm-wide">
+        <label for="pm-new-desc">Descrição</label>
+        <input id="pm-new-desc" class="enc-input" [(ngModel)]="addForm.description" maxlength="255" placeholder="Texto que o cliente vê" />
+      </div>
+    </div>
+    <p class="enc-hint pm-hint">O método novo fica logo ligado no website e nas apps. Na app só funcionam os métodos que a app conhece.</p>
+    <div class="pm-alert" *ngIf="addError" role="alert">{{ addError }}</div>
+    <div class="enc-form-actions">
+      <button type="button" class="enc-btn" [disabled]="addSaving" (click)="adding = false">Cancelar</button>
+      <button type="button" class="enc-btn enc-btn-primary" [disabled]="addSaving" (click)="saveNew()">{{ addSaving ? 'A gravar…' : 'Criar método' }}</button>
+    </div>
+  </div>
+</section>
+
+<section class="enc-card">
+  <mat-progress-bar *ngIf="loading" mode="indeterminate"></mat-progress-bar>
+  <div class="pm-alert pm-alert-pad" *ngIf="error" role="alert">{{ error }}</div>
+
+  <div class="enc-table-wrap" *ngIf="!error && methods.length">
+    <table mat-table class="enc-table" [dataSource]="methods" [trackBy]="trackById" multiTemplateDataRows>
+      <ng-container matColumnDef="method">
+        <th mat-header-cell *matHeaderCellDef>Método</th>
+        <td mat-cell *matCellDef="let m">
+          <span class="enc-cell-strong">{{ label(m) }}</span>
+          <span class="enc-cell-sub">{{ m.description || '—' }}</span>
+          <span class="pm-row-error" *ngIf="rowError[m.id]" role="alert">{{ rowError[m.id] }}</span>
+        </td>
+      </ng-container>
+      <ng-container matColumnDef="price">
+        <th mat-header-cell *matHeaderCellDef class="enc-cell-num">Taxa</th>
+        <td mat-cell *matCellDef="let m" class="enc-cell-num">{{ m.price ? (m.price | formatCurrency) : 'Sem taxa' }}</td>
+      </ng-container>
+      <ng-container matColumnDef="web">
+        <th mat-header-cell *matHeaderCellDef>Website</th>
+        <td mat-cell *matCellDef="let m">
+          <label class="enc-switch pm-switch">
+            <input type="checkbox" [checked]="m.enabledWeb" [disabled]="isSaving(m, 'enabledWeb')" (change)="toggle(m, 'enabledWeb', $any($event.target).checked)" [attr.aria-label]="'Ativo no website: ' + label(m)" />
+            <span>
+              {{ m.enabledWeb ? 'Ativo' : 'Desligado' }}
+              <small *ngIf="isWipay(m) && m.enabledWeb && wipayServerEnabled === false">Escondido: WiPay desligada no servidor</small>
+            </span>
+          </label>
+        </td>
+      </ng-container>
+      <ng-container matColumnDef="app">
+        <th mat-header-cell *matHeaderCellDef>Apps</th>
+        <td mat-cell *matCellDef="let m">
+          <span class="enc-status is-neutral" *ngIf="isWipay(m)" title="As apps ainda não têm pagamento online">Ainda não suportado</span>
+          <label class="enc-switch pm-switch" *ngIf="!isWipay(m)">
+            <input type="checkbox" [checked]="m.enabledApp" [disabled]="isSaving(m, 'enabledApp')" (change)="toggle(m, 'enabledApp', $any($event.target).checked)" [attr.aria-label]="'Ativo nas apps: ' + label(m)" />
+            <span>{{ m.enabledApp ? 'Ativo' : 'Desligado' }}</span>
+          </label>
+        </td>
+      </ng-container>
+      <ng-container matColumnDef="actions">
+        <th mat-header-cell *matHeaderCellDef><span class="cdk-visually-hidden">Ações</span></th>
+        <td mat-cell *matCellDef="let m" class="pm-actions">
+          <button type="button" class="enc-btn enc-btn-sm" [appAuthRole]="['admin']" *ngIf="editingId !== m.id" (click)="startEdit(m)">
+            <mat-icon fontSet="material-icons-outlined">edit</mat-icon>Editar
+          </button>
+        </td>
+      </ng-container>
+
+      <ng-container matColumnDef="detail">
+        <td mat-cell *matCellDef="let m" [attr.colspan]="columns.length" class="enc-detail-cell">
+          <div class="enc-detail" *ngIf="editingId === m.id">
+            <div class="enc-detail-inner">
+              <div class="enc-form-grid">
+                <div class="enc-field">
+                  <label [for]="'pm-name-' + m.id">Nome<span class="enc-req">*</span></label>
+                  <input [id]="'pm-name-' + m.id" class="enc-input" [(ngModel)]="editForm.name" maxlength="60" [readonly]="isWipay(m)" />
+                  <span class="enc-hint" *ngIf="isWipay(m)">O nome “wipay” liga este método à integração e não pode mudar.</span>
+                </div>
+                <div class="enc-field">
+                  <label [for]="'pm-price-' + m.id">Taxa</label>
+                  <div class="enc-input-group">
+                    <input [id]="'pm-price-' + m.id" class="enc-input" [(ngModel)]="editForm.price" inputmode="decimal" />
+                    <span class="enc-addon">Kz</span>
+                  </div>
+                </div>
+                <div class="enc-field pm-wide">
+                  <label [for]="'pm-desc-' + m.id">Descrição</label>
+                  <input [id]="'pm-desc-' + m.id" class="enc-input" [(ngModel)]="editForm.description" maxlength="255" />
+                </div>
+              </div>
+              <div class="pm-alert" *ngIf="editError" role="alert">{{ editError }}</div>
+              <div class="enc-form-actions">
+                <button type="button" class="enc-btn" [disabled]="editSaving" (click)="editingId = null">Cancelar</button>
+                <button type="button" class="enc-btn enc-btn-primary" [disabled]="editSaving" (click)="saveEdit(m)">{{ editSaving ? 'A gravar…' : 'Gravar' }}</button>
+              </div>
+            </div>
+          </div>
+        </td>
+      </ng-container>
+
+      <tr mat-header-row *matHeaderRowDef="columns"></tr>
+      <tr mat-row *matRowDef="let m; columns: columns" [class.is-off]="!m.enabledWeb && !m.enabledApp"></tr>
+      <tr mat-row *matRowDef="let m; columns: ['detail']" class="enc-detail-row"></tr>
+    </table>
+  </div>
+
+  <div class="enc-empty" *ngIf="!loading && !error && !methods.length">Sem métodos de pagamento.</div>
+</section>
+
+<p class="enc-hint pm-foot">
+  Desligar um método não altera encomendas já feitas. Um cliente que o tenha escolhido vê um aviso e escolhe outro.
+  Desligar a WiPay no website também impede novas tentativas de pagamento nas encomendas pendentes.
+</p>
