@@ -90,6 +90,11 @@
         <mat-icon fontSet="material-icons-outlined" aria-hidden="true">settings</mat-icon>Definições
       </button>
     </div>
+    <button type="button" class="um-version" (click)="copyVersion($event)" title="Copiar a versão para enviar ao suporte">
+      <span>Painel {{ adminVersion }}</span>
+      <span>API {{ (version.apiLabel$ | async) || '…' }}</span>
+      <small>{{ versionCopied ? 'Copiado' : 'Copiar versão' }}</small>
+    </button>
     <button type="button" class="um-item um-logout" (click)="logout()">
       <mat-icon fontSet="material-icons-outlined" aria-hidden="true">logout</mat-icon>Terminar sessão
     </button>

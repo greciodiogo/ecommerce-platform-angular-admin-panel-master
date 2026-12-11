@@ -7,6 +7,7 @@
       <span class="lg-env" *ngIf="envLabel !== 'PRODUÇÃO'" [class.is-local]="envLabel === 'LOCAL'">{{ envLabel === 'LOCAL' ? 'Ambiente local' : 'Ambiente de teste' }}</span>
       <app-login-form></app-login-form>
       <p class="lg-foot">Painel de gestão da loja Encontrar · acesso só para a equipa</p>
+      <p class="lg-foot lg-version" translate="no">Versão {{ adminVersion }}</p>
     </div>
   </main>
 
