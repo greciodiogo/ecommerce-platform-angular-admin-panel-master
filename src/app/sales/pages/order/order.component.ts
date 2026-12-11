@@ -1,3 +1,5 @@
+import { cancellationReasonLabel, needsAction, pendingAge } from '../../../shared/ui/order-labels';
+import { CancelOrderDialogComponent, CancelOrderResult } from '../../components/cancel-order-dialog/cancel-order-dialog.component';
 import { Component, OnDestroy, OnInit } from '@angular/core';
 import { MatDialog } from '@angular/material/dialog';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -38,7 +40,31 @@ export class OrderComponent implements OnInit, OnDestroy {
     return this.itemsTotal(order) + (order.delivery?.price || 0) + (order.payment?.method?.price || 0);
   }
 
+  reasonLabel(v: string) {
+    return cancellationReasonLabel(v);
+  }
+
+  needsAction(order: Order) {
+    return needsAction(order);
+  }
+
+  age(order: Order) {
+    return pendingAge(order);
+  }
+
   updateStatus(order: Order, status: Order.StatusEnum) {
+    if (status === 'cancelled') {
+      this.dialog
+        .open<CancelOrderDialogComponent, any, CancelOrderResult>(CancelOrderDialogComponent, {
+          data: { orderNumber: order.order_number || '#' + order.id },
+          width: '520px',
+        })
+        .afterClosed()
+        .subscribe((r) => {
+          if (r) this.store.dispatch(OrdersActions.updateOrder({ orderId: order.id, data: { status, ...r } as any }));
+        });
+      return;
+    }
     this.dialog
       .open(ConfirmDialogComponent, {
         data: {

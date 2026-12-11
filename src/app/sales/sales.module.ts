@@ -24,6 +24,7 @@ import { CashoutsComponent } from './pages/cashouts/cashouts.component';
 import { DeliveryMethodsComponent } from './pages/delivery-methods/delivery-methods.component';
 import { OrderComponent } from './pages/order/order.component';
 import { OrdersListComponent, ConfirmDialogComponent } from './pages/orders-list/orders-list.component';
+import { CancelOrderDialogComponent } from './components/cancel-order-dialog/cancel-order-dialog.component';
 import { CreateOrderFormComponent } from './pages/create-order-form/create-order-form.component';
 import { CreateReturnFormComponent } from './pages/create-return-form/create-return-form.component';
 import { ReturnsListComponent } from './pages/returns-list/returns-list.component';
@@ -95,6 +96,7 @@ import { MatListModule } from '@angular/material/list';
     OrderComponent,
     OrdersListComponent,
     ConfirmDialogComponent,
+    CancelOrderDialogComponent,
     CreateOrderFormComponent,
     CreateReturnFormComponent,
     ReturnsListComponent,

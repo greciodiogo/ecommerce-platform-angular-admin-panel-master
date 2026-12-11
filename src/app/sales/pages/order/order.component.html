@@ -26,6 +26,15 @@
     </ng-container>
   </enc-page-header>
 
+  <div class="order-cancel-note" *ngIf="order.status === 'cancelled' && $any(order).cancellationReason" role="note">
+    <mat-icon fontSet="material-icons-outlined" aria-hidden="true">block</mat-icon>
+    <span><strong>Motivo do cancelamento:</strong> {{ reasonLabel($any(order).cancellationReason) }}<ng-container *ngIf="$any(order).cancellationNote"> — {{ $any(order).cancellationNote }}</ng-container></span>
+  </div>
+  <div class="order-cancel-note is-wait" *ngIf="needsAction(order)" role="note">
+    <mat-icon fontSet="material-icons-outlined" aria-hidden="true">schedule</mat-icon>
+    <span><strong>À espera da equipa há {{ age(order).text }}.</strong> Confirme com a loja e abra ou cancele a encomenda.</span>
+  </div>
+
   <div class="order-grid">
     <div class="order-main">
       <section class="enc-card">

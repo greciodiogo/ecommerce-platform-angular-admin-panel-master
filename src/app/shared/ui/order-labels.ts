@@ -83,3 +83,31 @@ export function orderSource(source: string | null | undefined): SourceInfo {
   const unknown = source && source !== 'unknown' ? source : 'Desconhecida';
   return { label: unknown, short: unknown, icon: 'help_outline', color: '#98a2b3' };
 }
+
+/** Motivos de cancelamento (iguais ao Nest); system = só o sistema usa */
+export const CANCELLATION_REASONS: { value: string; label: string; system?: boolean }[] = [
+  { value: 'no_stock', label: 'Sem stock na loja' },
+  { value: 'customer_unreachable', label: 'Cliente não atende' },
+  { value: 'customer_request', label: 'Cliente desistiu' },
+  { value: 'fake_order', label: 'Pedido falso ou teste' },
+  { value: 'price_error', label: 'Erro de preço ou produto' },
+  { value: 'delivery_area', label: 'Fora da zona de entrega' },
+  { value: 'duplicate', label: 'Encomenda duplicada' },
+  { value: 'other', label: 'Outro motivo' },
+  { value: 'online_not_paid', label: 'Pagamento online não concluído', system: true },
+];
+
+export function cancellationReasonLabel(value?: string | null) {
+  return CANCELLATION_REASONS.find((r) => r.value === value)?.label ?? (value || '');
+}
+
+/** Idade de uma encomenda pendente (desde a última mudança de estado) e o tom da fila */
+export function pendingAge(o: any, now = Date.now()): { text: string; tone: 'ok' | 'warn' | 'late' } {
+  const since = new Date(o?.statusChangedAt || o?.created).getTime();
+  const min = Math.max(0, Math.floor((now - since) / 60000));
+  const text = min < 60 ? `${min} min` : min < 48 * 60 ? `${Math.floor(min / 60)} h` : `${Math.floor(min / 1440)} dias`;
+  return { text, tone: min < 30 ? 'ok' : min < 120 ? 'warn' : 'late' };
+}
+
+/** Encomenda à espera da equipa (pendente e sem pagamento online por fazer) */
+export const needsAction = (o: any) => o?.status === 'pending' && o?.payment?.paymentStatus !== 'awaiting_payment';
