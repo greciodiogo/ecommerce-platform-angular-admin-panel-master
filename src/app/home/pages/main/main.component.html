@@ -179,7 +179,7 @@
       <header>
         <h3>Estado das encomendas</h3>
       </header>
-      <grafico-pie-chart *ngIf="orderStatusSeries.length > 0; else noStatus" [series]="orderStatusSeries" [labels]="orderStatusLabels"></grafico-pie-chart>
+      <grafico-pie-chart *ngIf="orderStatusSeries.length > 0; else noStatus" [series]="orderStatusSeries" [labels]="orderStatusLabels" [colors]="orderStatusColors"></grafico-pie-chart>
       <ng-template #noStatus>
         <div class="dash-empty">
           <strong>Ainda não há encomendas</strong>

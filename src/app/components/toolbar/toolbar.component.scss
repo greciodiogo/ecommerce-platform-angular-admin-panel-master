@@ -393,6 +393,6 @@
   font: 12px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace;
   color: var(--enc-muted, #6b7280);
   cursor: pointer;
-  small { font-family: Inter, sans-serif; color: var(--enc-primary, #1a6f7a); }
+  small { font-family: Inter, sans-serif; color: var(--enc-accent-strong); }
   &:hover { background: var(--enc-hover, #f7f8fa); }
 }
