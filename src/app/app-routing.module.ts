@@ -30,7 +30,8 @@ const routes: Routes = [
         title: 'Clientes',
         path: 'customers',
         canActivate: [AuthRoleGuard],
-        data: { roles: [RoleEnum.Admin] },
+        // A API dos clientes (overview) já permite manager
+        data: { roles: [RoleEnum.Admin, RoleEnum.Manager] },
         loadChildren: () =>
           import('./customers/customers.module').then((m) => m.CustomersModule),
       },

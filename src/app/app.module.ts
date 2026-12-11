@@ -9,6 +9,7 @@ import { HttpClientModule, HTTP_INTERCEPTORS } from '@angular/common/http';
 import { CoreAuthInterceptor } from './core/auth/core/core-auth.interceptor';
 import { SessionExpiredInterceptor } from './core/auth/session/session-expired.interceptor';
 import { SessionWarningComponent } from './core/auth/session/session-warning.component';
+import { NewOrderBannerComponent } from './core/alerts/new-order-banner.component';
 import { ChunkReloadErrorHandler } from './core/chunk-reload-error-handler';
 import { BrowserAnimationsModule } from '@angular/platform-browser/animations';
 import { MatToolbarModule } from '@angular/material/toolbar';
@@ -50,6 +51,7 @@ export const apiConfigFactory = () => {
     ToolbarComponent,
     SidenavComponent,
     SessionWarningComponent,
+    NewOrderBannerComponent,
   ],
   imports: [
     BrowserModule,
