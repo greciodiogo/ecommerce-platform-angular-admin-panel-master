@@ -34,6 +34,7 @@ import { MatPaginatorIntl } from '@angular/material/paginator';
 import { PtPaginatorIntl } from './core/i18n/pt-paginator-intl';
 
 import * as fromCatalog from './catalog/store';
+import { clearStateOnAuthChange } from './core/auth/store/clear-state.meta-reducer';
 import { NotificationsEffects } from './catalog/store/effects';
 
 export const apiConfigFactory = () => {
@@ -68,7 +69,7 @@ export const apiConfigFactory = () => {
     MatButtonModule,
     MatSidenavModule,
     MatListModule,
-    StoreModule.forRoot([], {}),
+    StoreModule.forRoot({}, { metaReducers: [clearStateOnAuthChange] }),
     StoreModule.forFeature(
       fromCatalog.catalogFeatureKey, 
       fromCatalog.reducers,
