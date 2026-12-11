@@ -14,7 +14,7 @@ import { selectLogsList } from '../../store/selectors/logs.selectors';
 
 type Log = OperationLog & { userName?: string; groupCount?: number; groupFrom?: string };
 
-/** Falhas de login seguidas do mesmo email e IP (até 30 min) contam como uma linha */
+/** Falhas de login seguidas do mesmo email (até 30 min; o IP móvel muda entre pedidos) contam como uma linha */
 const GROUP_GAP_MS = 30 * 60 * 1000;
 const GROUPABLE = ['login failed', 'login blocked'];
 
@@ -27,7 +27,7 @@ function groupLoginFailures(list: Log[]): Log[] {
       out.push(l);
       continue;
     }
-    const key = `${l.action}|${(l.details?.email || '').toLowerCase()}|${l.details?.ip || ''}`;
+    const key = `${l.action}|${(l.details?.email || '').toLowerCase()}`;
     const head = heads.get(key);
     const t = new Date(l.timestamp).getTime();
     if (head && new Date(head.groupFrom || head.timestamp).getTime() - t <= GROUP_GAP_MS) {
