@@ -69,6 +69,9 @@ export class ToolbarComponent implements OnInit, OnDestroy {
     });
     this.subscriptions.push(userSub);
 
+    // Socket voltou (computador acordou, rede caiu): recarregar o que chegou entretanto
+    this.subscriptions.push(this.notificationsService.reconnected$.subscribe(() => this.loadNotifications()));
+
     // Subscribe to notifications
     const notifSub = this.notificationsService.notifications$.subscribe((list) => {
       this.notifications = list.slice(0, 10); // Show only last 10

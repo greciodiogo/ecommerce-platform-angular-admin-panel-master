@@ -25,6 +25,7 @@
           >
             <mat-icon fontSet="material-icons-outlined" aria-hidden="true">{{ section.icon }}</mat-icon>
             <span>{{ section.label }}</span>
+            <span class="enc-nav-badge" *ngIf="!isOpen(section) && hasOrders(section) && (newOrders$ | async)?.length as n">{{ n }}</span>
             <mat-icon class="enc-nav-chevron" fontSet="material-icons-outlined" aria-hidden="true">expand_more</mat-icon>
           </button>
           <div class="enc-nav-items" [class.is-nested]="!section.alwaysOpen" *ngIf="isOpen(section)">
@@ -44,6 +45,11 @@
             >
               <mat-icon fontSet="material-icons-outlined" aria-hidden="true">{{ item.icon }}</mat-icon>
               <span>{{ item.label }}</span>
+              <span
+                class="enc-nav-badge"
+                *ngIf="item.link === '/sales/orders' && (newOrders$ | async)?.length as n"
+                [attr.aria-label]="n + ' encomendas novas'"
+              >{{ n }}</span>
             </a>
           </ng-container>
           </div>

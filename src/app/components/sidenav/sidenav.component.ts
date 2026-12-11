@@ -7,6 +7,7 @@ import { Subscription } from 'rxjs';
 import { MatSidenav } from '@angular/material/sidenav';
 import { Store } from '@ngrx/store';
 import { selectUser, selectUserRole } from '../../core/auth/store';
+import { NewOrderAlertService } from '../../core/alerts/new-order-alert.service';
 
 type Role = 'admin' | 'manager' | 'sales';
 
@@ -34,7 +35,7 @@ const ALL: Role[] = ['admin', 'manager', 'sales'];
 const AM: Role[] = ['admin', 'manager'];
 const A: Role[] = ['admin'];
 
-/** Menu do admin. A visibilidade por perfil é a mesma que tinha o menu antigo. */
+/** Menu do admin. Cada item só aparece aos perfis que a rota (e a API) deixam entrar. */
 const MENU: NavSection[] = [
   {
     label: 'Visão geral',
@@ -66,7 +67,7 @@ const MENU: NavSection[] = [
       { label: 'Tendências', icon: 'trending_up', link: '/catalog/categories/2/trending', roles: AM },
       { label: 'Promoções', icon: 'local_offer', link: '/catalog/promotions', roles: AM },
       { label: 'Lojas', icon: 'storefront', link: '/catalog/shops', roles: A },
-      { label: 'Tags de pesquisa', icon: 'label', link: '/settings/search-tags', roles: AM },
+      { label: 'Tags de pesquisa', icon: 'label', link: '/settings/search-tags', roles: A },
     ],
   },
   {
@@ -93,8 +94,8 @@ const MENU: NavSection[] = [
     items: [
       { label: 'Métodos de pagamento', icon: 'credit_card', link: '/sales/payment-methods', roles: AM },
       { label: 'Moradas', icon: 'location_on', link: '/catalog/addresses', roles: AM },
-      { label: 'Entregas', icon: 'local_shipping', link: '/settings/delivery-settings', roles: AM },
-      { label: 'Zonas de entrega', icon: 'map', link: '/settings/delivery-zones', roles: AM },
+      { label: 'Entregas', icon: 'local_shipping', link: '/settings/delivery-settings', roles: A },
+      { label: 'Zonas de entrega', icon: 'map', link: '/settings/delivery-zones', roles: A },
       { label: 'FAQs', icon: 'help_outline', link: '/catalog/faqs', roles: AM },
       { label: 'Definições', icon: 'settings', link: '/settings', roles: A, exact: true },
       { label: 'Splash screens', icon: 'smartphone', link: '/splash-screens', roles: A },
@@ -129,7 +130,10 @@ export class SidenavComponent implements OnDestroy {
   open = new Set<string>();
   private navSub: Subscription;
 
-  constructor(breakpointObserver: BreakpointObserver, private store: Store, private router: Router) {
+  /** Encomendas novas por ver (badge em "Encomendas") */
+  newOrders$ = this.alerts.unseen$;
+
+  constructor(breakpointObserver: BreakpointObserver, private store: Store, private router: Router, private alerts: NewOrderAlertService) {
     this.matchesMedium = breakpointObserver
       .observe([Breakpoints.XSmall, Breakpoints.Small])
       .pipe(map((v) => v.matches));
@@ -142,6 +146,10 @@ export class SidenavComponent implements OnDestroy {
 
   ngOnDestroy() {
     this.navSub?.unsubscribe();
+  }
+
+  hasOrders(section: NavSection) {
+    return section.items.some((i) => i.link === '/sales/orders');
   }
 
   isOpen(section: NavSection) {

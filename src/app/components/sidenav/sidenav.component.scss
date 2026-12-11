@@ -211,3 +211,18 @@
   .enc-nav-item { padding-left: 42px; font-size: 13.5px; }
   .enc-nav-item .mat-icon { display: none; }
 }
+
+.enc-nav-group .enc-nav-badge + .enc-nav-chevron { margin-left: 6px; }
+.enc-nav-badge {
+  margin-left: auto;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 10px;
+  background: #d92d20;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 20px;
+  text-align: center;
+}
