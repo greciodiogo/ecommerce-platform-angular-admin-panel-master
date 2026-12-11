@@ -1,3 +1,5 @@
+import { BUILD_INFO } from 'src/environments/build-info';
+import { versionLabel } from 'src/app/core/version/app-version.service';
 import { Component, OnInit } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { Store } from '@ngrx/store';
@@ -13,6 +15,8 @@ import { APP_ENV } from '../../../env/app-env';
 })
 export class LoginComponent implements OnInit {
   readonly envLabel = APP_ENV === 'production' ? 'PRODUÇÃO' : APP_ENV === 'local' ? 'LOCAL' : 'TESTE';
+
+  readonly adminVersion = versionLabel(BUILD_INFO);
 
   constructor(private route: ActivatedRoute, private store: Store) {}
 
