@@ -1,0 +1,52 @@
+:host {
+  display: block;
+}
+
+.sm-dl {
+  margin-top: 14px;
+}
+
+.sm-muted {
+  color: var(--enc-text-2);
+  font-size: 13px;
+}
+
+.sm-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.sm-ask {
+  margin-top: 16px;
+  padding: 12px 14px;
+  border: 1px solid var(--enc-border, #e4e7ec);
+  border-radius: 8px;
+  background: var(--enc-surface-2, #f9fafb);
+
+  p {
+    margin: 0;
+  }
+
+  .sm-actions {
+    justify-content: flex-start;
+    margin: 12px 0 8px;
+  }
+}
+
+/* sufixo "%" à direita (o tema só prevê prefixo à esquerda) */
+.enc-input-group {
+  max-width: 220px;
+
+  .sm-input {
+    border-radius: var(--enc-radius-sm) 0 0 var(--enc-radius-sm);
+  }
+
+  .sm-suffix {
+    border-left: 0;
+    border-right: 1px solid var(--enc-border-strong);
+    border-radius: 0 var(--enc-radius-sm) var(--enc-radius-sm) 0;
+  }
+}
