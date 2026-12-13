@@ -94,6 +94,7 @@ import { MatCheckboxModule } from '@angular/material/checkbox';
 import { ProductsReportComponent } from './pages/products-report/products-report.component';
 import { ShopsCardsPageComponent } from './pages/shops/shops-cards-page.component';
 import { ShopDetailTabsComponent } from './pages/shop-detail/shop-detail-tabs.component';
+import { ShopMarginComponent } from './pages/shop-detail/shop-margin.component';
 import { PromotionDetailsComponent } from './components/promotion-details/promotion-details.component';
 import { PromotionProductsComponent } from './components/promotion-products/promotion-products.component';
 import { AddProductDialogComponent } from './components/add-product-dialog/add-product-dialog.component';
@@ -148,6 +149,7 @@ import { EditPromotionFormComponent } from './pages/edit-promotion-form/edit-pro
     ProductsReportComponent,
     ShopsCardsPageComponent,
     ShopDetailTabsComponent,
+    ShopMarginComponent,
     PromotionDetailsComponent,
     PromotionFormComponent,
     PromotionProductsComponent,

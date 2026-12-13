@@ -29,6 +29,10 @@ export class ShopDetailTabsComponent implements OnInit {
     }
   }
 
+  reloadProducts() {
+    if (this.shopId !== null) this.store.dispatch(ProductsActions.loadProductsByShopId({ shopId: this.shopId }));
+  }
+
   stats(products: Product[] | null) {
     const list = products || [];
     return {

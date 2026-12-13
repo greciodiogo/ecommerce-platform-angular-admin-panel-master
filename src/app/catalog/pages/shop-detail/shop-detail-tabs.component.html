@@ -21,6 +21,11 @@
             <div class="enc-card-head"><h3>Dados da loja</h3></div>
             <app-shop-detail [shop]="shop"></app-shop-detail>
           </section>
+          <div class="st-side">
+          <section class="enc-card">
+            <div class="enc-card-head"><h3>Margem de lucro</h3></div>
+            <app-shop-margin [shopId]="shop.id" (pricesChanged)="reloadProducts()"></app-shop-margin>
+          </section>
           <section class="enc-card">
             <div class="enc-card-head"><h3>Resumo</h3></div>
             <div class="enc-card-body">
@@ -39,6 +44,7 @@
               <p class="st-note">A conta de acesso do lojista está em <a routerLink="/users">Utilizadores</a> (perfil Sales).</p>
             </div>
           </section>
+          </div>
         </div>
       </mat-tab>
     </mat-tab-group>

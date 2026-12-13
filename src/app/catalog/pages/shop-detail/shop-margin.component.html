@@ -1,0 +1,50 @@
+<div class="enc-card-body">
+  <ng-container *ngIf="margin; else loadingTpl">
+    <div class="enc-field" [class.is-invalid]="pct.invalid && pct.touched">
+      <label for="sm-pct">Margem da loja</label>
+      <div class="enc-input-group">
+        <input id="sm-pct" type="number" min="0" max="100" step="0.5" inputmode="decimal" [formControl]="pct" class="sm-input" [placeholder]="margin.globalPct + ' (global)'" (input)="asking = false" />
+        <span class="enc-addon sm-suffix">%</span>
+      </div>
+      <span class="enc-error" *ngIf="pct.invalid && pct.touched">Entre 0 e 100.</span>
+      <span class="enc-hint" *ngIf="!(pct.invalid && pct.touched)">
+        Vazio = usa a margem global ({{ margin.globalPct }}%). Ex.: compra {{ 10000 | formatCurrency }} → venda {{ example() | formatCurrency }}.
+      </span>
+    </div>
+
+    <dl class="enc-dl sm-dl">
+      <dt>Em vigor</dt>
+      <dd>{{ margin.effectivePct }}% <span class="sm-muted">{{ margin.commissionPct === null ? '(global)' : '(da loja)' }}</span></dd>
+      <dt>Produtos</dt>
+      <dd>
+        {{ margin.products }}
+        <span class="sm-muted" *ngIf="margin.productsOffMargin > 0">· {{ margin.productsOffMargin }} com outro preço</span>
+      </dd>
+    </dl>
+
+    <div class="sm-ask" *ngIf="asking" role="alert">
+      <p>
+        A margem passa de <strong>{{ margin.effectivePct }}%</strong> para <strong>{{ newEffective }}%</strong>.
+        O que fazer aos <strong>{{ margin.products }}</strong> produtos que a loja já tem?
+      </p>
+      <div class="sm-actions">
+        <button type="button" class="enc-btn enc-btn-primary" [disabled]="saving" (click)="recalcExisting()">Recalcular os preços</button>
+        <button type="button" class="enc-btn" [disabled]="saving" (click)="send(false)">Só novos ou editados</button>
+        <button type="button" class="enc-btn" [disabled]="saving" (click)="discard()">Cancelar</button>
+      </div>
+      <p class="sm-muted">Recalcular muda logo o preço no site e nas apps (preço de compra + {{ newEffective }}%).</p>
+    </div>
+
+    <div class="sm-actions" *ngIf="!asking">
+      <button type="button" class="enc-btn" (click)="discard()" [disabled]="!pct.dirty || saving">Descartar</button>
+      <button type="button" class="enc-btn" *ngIf="!pct.dirty && margin.productsOffMargin > 0" [disabled]="saving" (click)="recalcExisting()">
+        Acertar {{ margin.productsOffMargin }} preços
+      </button>
+      <button type="button" class="enc-btn enc-btn-primary" (click)="save()" [disabled]="!pct.dirty || saving">Guardar</button>
+    </div>
+  </ng-container>
+  <ng-template #loadingTpl>
+    <p class="sm-muted" *ngIf="!loadError">A carregar…</p>
+    <p class="sm-muted" *ngIf="loadError">Não foi possível ler a margem. <a href="" (click)="$event.preventDefault(); load()">Tentar de novo</a></p>
+  </ng-template>
+</div>
