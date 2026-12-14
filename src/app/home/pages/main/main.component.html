@@ -20,9 +20,11 @@
 
   <!-- Linha 1: boas-vindas + destaque -->
   <div class="dash-grid">
-    <section class="enc-card dash-welcome">
+    <section class="enc-card dash-welcome" [class.is-christmas]="season.season === 'christmas'">
+      <app-christmas-decor *ngIf="season.season === 'christmas'" kind="lights"></app-christmas-decor>
       <div class="dash-welcome-text">
         <h2>{{ greeting }}, {{ (username$ | async) || 'bem-vindo' }}</h2>
+        <p class="dash-season-msg" *ngIf="season.message">{{ season.message }}</p>
         <p *ngIf="role !== 'sales'">
           Tens <strong>{{ configService.formatarQuantidade(summary.confirmedToday) }}</strong> encomendas confirmadas hoje e
           <strong>{{ configService.formatarQuantidade(summary.lowStockProductsCount) }}</strong> produtos com stock baixo.
@@ -55,7 +57,8 @@
           </div>
         </div>
       </div>
-      <svg class="dash-illustration" width="230" height="170" viewBox="0 0 230 170" role="img" aria-label="Ilustração: caixas de encomendas prontas a enviar">
+      <app-christmas-decor *ngIf="season.season === 'christmas'"></app-christmas-decor>
+      <svg *ngIf="season.season !== 'christmas'" class="dash-illustration" width="230" height="170" viewBox="0 0 230 170" role="img" aria-label="Ilustração: caixas de encomendas prontas a enviar">
         <ellipse cx="118" cy="86" rx="104" ry="72" fill="#F4F6FA" />
         <ellipse cx="118" cy="152" rx="86" ry="6" fill="#E4E7EC" />
         <rect x="44" y="92" width="64" height="58" rx="4" fill="#E9B949" />

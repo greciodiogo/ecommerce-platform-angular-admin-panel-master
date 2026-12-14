@@ -18,9 +18,13 @@
 }
 
 .enc-nav {
+  position: relative;
   display: flex;
   flex-direction: column;
   height: 100%;
+
+  /* o conteúdo fica por cima da neve da época de Natal */
+  > .enc-brand, > .enc-nav-scroll, > .enc-nav-user { position: relative; z-index: 1; }
 }
 
 .enc-brand {
