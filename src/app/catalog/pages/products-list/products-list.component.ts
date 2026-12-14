@@ -25,6 +25,9 @@ import { Product } from 'src/app/core/api';
 import { selectUserRole } from 'src/app/core/auth/store';
 import { FnService } from 'src/app/services/fn.helper.service';
 import { ProductsActions, selectProductsList } from '../../store';
+import { MatSnackBar } from '@angular/material/snack-bar';
+import { CategorizationService, CategorySuggestion, shortPath } from '../../categorization/categorization.service';
+import { AssignCategoryDialogComponent, AssignCategoryDialogData } from '../../categorization/assign-category-dialog.component';
 
 @Component({
   selector: 'app-products-list',
@@ -47,7 +50,25 @@ export class ProductsListComponent implements OnInit, AfterViewInit, OnDestroy {
   private subscription!: Subscription;
 
   filterForm: FormGroup;
-  displayedColumns: string[] = ['expand', 'name', 'purchasePrice', 'stock', 'visible', 'actions'];
+  private readonly categorizeColumns = ['select', 'expand', 'name', 'suggestion', 'stock', 'actions'];
+  private baseColumns: string[] = ['expand', 'name', 'purchasePrice', 'stock', 'visible', 'actions'];
+  /** No separador "Sem categoria" aparecem a seleção e a sugestão de categoria */
+  get displayedColumns(): string[] {
+    return this.categorizing ? this.categorizeColumns : this.baseColumns;
+  }
+  set displayedColumns(v: string[]) {
+    this.baseColumns = v;
+  }
+
+  get categorizing(): boolean {
+    return this.tab === 'uncategorized' && (this.role === 'admin' || this.role === 'manager');
+  }
+
+  /** sugestões por produto (API: palavras do nome + produtos já categorizados) */
+  suggestions: Record<number, CategorySuggestion[]> = {};
+  private suggestionsLoaded = false;
+  selection = new Set<number>();
+  assigning = false;
 
   readonly tabs: { value: string; label: string }[] = [
     { value: '', label: 'Todos' },
@@ -75,6 +96,8 @@ export class ProductsListComponent implements OnInit, AfterViewInit, OnDestroy {
     private dialog: MatDialog,
     private route: ActivatedRoute,
     private http: HttpClient,
+    private categorization: CategorizationService,
+    private snack: MatSnackBar,
   ) {
     this.filterForm = this.fb.group({
       id: [''],
@@ -199,7 +222,160 @@ export class ProductsListComponent implements OnInit, AfterViewInit, OnDestroy {
 
   setTab(tab: string) {
     this.tab = tab;
+    this.selection.clear();
     this.refilter();
+    if (this.categorizing) this.loadSuggestions();
+  }
+
+  // ---- Categorizar (separador "Sem categoria") ----
+
+  private loadSuggestions(force = false) {
+    if (this.suggestionsLoaded && !force) return;
+    this.suggestionsLoaded = true;
+    this.categorization.suggestions().subscribe({
+      next: (s) => (this.suggestions = s || {}),
+      error: () => (this.suggestionsLoaded = false),
+    });
+  }
+
+  topSuggestion(p: Product): CategorySuggestion | null {
+    return this.suggestions[p.id]?.[0] ?? null;
+  }
+
+  short(path: string) {
+    return shortPath(path);
+  }
+
+  get filteredIds(): number[] {
+    return this.dataSource.filteredData.map((p) => p.id);
+  }
+
+  get allSelected(): boolean {
+    const ids = this.filteredIds;
+    return ids.length > 0 && ids.every((id) => this.selection.has(id));
+  }
+
+  get someSelected(): boolean {
+    return this.selection.size > 0 && !this.allSelected;
+  }
+
+  toggleAll(on: boolean) {
+    this.selection = on ? new Set(this.filteredIds) : new Set();
+  }
+
+  toggleSelect(p: Product, event?: Event) {
+    event?.stopPropagation();
+    this.selection.has(p.id) ? this.selection.delete(p.id) : this.selection.add(p.id);
+    this.selection = new Set(this.selection);
+  }
+
+  /** selecionados que têm sugestão */
+  get selectedWithSuggestion(): number[] {
+    return Array.from(this.selection).filter((id) => this.suggestions[id]?.length);
+  }
+
+  acceptSuggestion(p: Product, event?: Event) {
+    event?.stopPropagation();
+    const s = this.topSuggestion(p);
+    if (s) this.assign([p.id], [s.categoryId], `«${p.name}» em ${shortPath(s.path)}`);
+  }
+
+  /** aceita a 1.ª sugestão de cada selecionado (agrupado por categoria) */
+  acceptSelectedSuggestions() {
+    const groups = new Map<number, number[]>();
+    for (const id of this.selectedWithSuggestion) {
+      const cid = this.suggestions[id][0].categoryId;
+      groups.set(cid, [...(groups.get(cid) || []), id]);
+    }
+    const all = Array.from(groups.entries());
+    let done = 0;
+    this.assigning = true;
+    const next = () => {
+      if (!all.length) {
+        this.assigning = false;
+        this.afterAssigned([], `${done} ${done === 1 ? 'produto categorizado' : 'produtos categorizados'} com a sugestão`);
+        return;
+      }
+      const [cid, ids] = all.shift()!;
+      this.categorization.assign(ids, [cid]).subscribe({
+        next: () => {
+          done += ids.length;
+          this.markCategorized(ids);
+          next();
+        },
+        error: () => {
+          this.assigning = false;
+          this.snack.open('Algumas sugestões não foram gravadas. Tenta de novo.', '', { duration: 4000 });
+        },
+      });
+    };
+    next();
+  }
+
+  /** abre o seletor para um produto ou para os selecionados */
+  openAssign(p?: Product, event?: Event) {
+    event?.stopPropagation();
+    const ids = p ? [p.id] : Array.from(this.selection);
+    if (!ids.length) return;
+    const byId = new Map(this.dataSource.data.map((x) => [x.id, x]));
+    const data: AssignCategoryDialogData = {
+      names: ids.map((id) => byId.get(id)?.name || '#' + id),
+      suggestions: p ? this.suggestions[p.id] : this.commonSuggestions(ids),
+    };
+    this.dialog
+      .open(AssignCategoryDialogComponent, { width: '560px', maxWidth: '96vw', data, autoFocus: false })
+      .afterClosed()
+      .subscribe((categoryIds?: number[]) => {
+        if (categoryIds?.length) {
+          this.assign(ids, categoryIds, ids.length === 1 ? `«${data.names[0]}» categorizado` : `${ids.length} produtos categorizados`);
+        }
+      });
+  }
+
+  /** sugestões que aparecem em vários dos selecionados (para o diálogo em massa) */
+  private commonSuggestions(ids: number[]): CategorySuggestion[] {
+    const count = new Map<number, { s: CategorySuggestion; n: number }>();
+    for (const id of ids) {
+      for (const s of this.suggestions[id] || []) {
+        const c = count.get(s.categoryId);
+        count.set(s.categoryId, { s, n: (c?.n || 0) + 1 });
+      }
+    }
+    return Array.from(count.values())
+      .sort((a, b) => b.n - a.n)
+      .slice(0, 4)
+      .map((x) => x.s);
+  }
+
+  private assign(productIds: number[], categoryIds: number[], message: string) {
+    this.assigning = true;
+    this.categorization.assign(productIds, categoryIds).subscribe({
+      next: () => {
+        this.assigning = false;
+        this.markCategorized(productIds);
+        this.afterAssigned(productIds, message);
+      },
+      error: () => {
+        this.assigning = false;
+        this.snack.open('Não foi possível atribuir a categoria.', '', { duration: 4000 });
+      },
+    });
+  }
+
+  private markCategorized(ids: number[]) {
+    for (const id of ids) {
+      this.uncategorized.delete(id);
+      this.selection.delete(id);
+    }
+    this.selection = new Set(this.selection);
+  }
+
+  private afterAssigned(_ids: number[], message: string) {
+    const data = this.dataSource.data;
+    this.counts = { ...this.counts, uncategorized: data.filter((p) => this.uncategorized.has(p.id)).length };
+    // volta a aplicar o filtro sem saltar para a 1.ª página
+    this.dataSource.filter = JSON.stringify({ tab: this.tab, q: this.search.trim().toLowerCase(), t: Date.now() });
+    this.snack.open(message, '', { duration: 3000 });
   }
 
   onSearch(q: string) {

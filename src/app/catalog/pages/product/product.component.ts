@@ -1,3 +1,4 @@
+import { selectUserRole } from 'src/app/core/auth/store';
 import { Component, OnDestroy, OnInit } from '@angular/core';
 import { ProductsActions, selectSelectedProduct } from '../../store';
 import { Store } from '@ngrx/store';
@@ -10,6 +11,7 @@ import { ActivatedRoute } from '@angular/router';
 })
 export class ProductComponent implements OnInit, OnDestroy {
   product$ = this.store.select(selectSelectedProduct);
+  role$ = this.store.select(selectUserRole);
 
   constructor(private store: Store, private route: ActivatedRoute) {}
 
