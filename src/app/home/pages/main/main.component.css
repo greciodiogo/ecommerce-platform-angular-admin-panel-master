@@ -254,3 +254,15 @@
 .dash-shop-card li small { display: block; color: var(--enc-muted, #6b7280); font-size: 12px; }
 .dash-shop-card .is-zero { color: var(--enc-danger-text); }
 .dash-stat-icon.is-red { background: var(--enc-danger-soft, #fdecec); color: var(--enc-danger-text); }
+
+/* Época de Natal (ativa sozinha de 1/12 a 6/1) */
+.dash-welcome.is-christmas {
+  position: relative;
+  overflow: hidden;
+  padding-top: 38px;
+}
+
+.dash-welcome p.dash-season-msg {
+  color: #2f855a;
+  font-weight: 600;
+}

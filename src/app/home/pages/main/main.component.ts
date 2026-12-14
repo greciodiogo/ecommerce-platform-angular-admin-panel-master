@@ -16,6 +16,7 @@ import {
   selectOrdersByPeriod,
 } from 'src/app/sales/store';
 import { FnService } from 'src/app/services/fn.helper.service';
+import { currentSeason } from 'src/app/shared/season/season';
 
 type Period = 'weekly' | 'monthly' | 'yearly';
 
@@ -121,6 +122,9 @@ export class MainComponent implements OnInit, OnDestroy {
   get periodLabel(): string {
     return { weekly: 'esta semana', monthly: 'este mês', yearly: 'este ano' }[this.periodControl.value];
   }
+
+  /** época festiva (liga/desliga sozinha pela data) */
+  readonly season = currentSeason();
 
   get greeting(): string {
     const h = new Date().getHours();

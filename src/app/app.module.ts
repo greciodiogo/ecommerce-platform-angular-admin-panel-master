@@ -23,6 +23,8 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatSidenavModule } from '@angular/material/sidenav';
 import { MatListModule } from '@angular/material/list';
 import { SidenavComponent } from './components/sidenav/sidenav.component';
+import { SidebarSnowComponent } from './shared/season/sidebar-snow.component';
+import { SidebarWinterSceneComponent } from './shared/season/sidebar-winter-scene.component';
 import { StoreModule } from '@ngrx/store';
 import { StoreDevtoolsModule } from '@ngrx/store-devtools';
 import { EffectsModule } from '@ngrx/effects';
@@ -52,6 +54,8 @@ export const apiConfigFactory = () => {
     LayoutComponent,
     ToolbarComponent,
     SidenavComponent,
+    SidebarSnowComponent,
+    SidebarWinterSceneComponent,
     SessionWarningComponent,
     NewOrderBannerComponent,
     NewVersionBannerComponent,

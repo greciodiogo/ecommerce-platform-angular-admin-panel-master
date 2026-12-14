@@ -1,3 +1,4 @@
+import { ChristmasDecorComponent } from './components/christmas-decor.component';
 import { NgModule } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ReactiveFormsModule } from '@angular/forms';
@@ -20,7 +21,7 @@ import { MatSelectModule } from '@angular/material/select';
 import { MatOptionModule } from '@angular/material/core';
 
 @NgModule({
-  declarations: [MainComponent, PieChartComponent, BarChartComponent],
+  declarations: [MainComponent, PieChartComponent, BarChartComponent, ChristmasDecorComponent],
   imports: [
     CommonModule, 
     HomeRoutingModule, 

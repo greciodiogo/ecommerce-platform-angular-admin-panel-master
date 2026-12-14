@@ -7,6 +7,7 @@
     [opened]="(matchesMedium | async) === false"
   >
     <nav class="enc-nav" aria-label="Menu principal">
+      <app-sidebar-snow></app-sidebar-snow>
       <a class="enc-brand" routerLink="/" aria-label="Encontrar — Dashboard">
         <img src="assets/brand/logo-encontrar.png" alt="Encontrar — o produto certo para o cliente certo" width="180" height="49" />
       </a>
@@ -56,6 +57,7 @@
         </ng-container>
       </div>
 
+      <app-sidebar-winter-scene></app-sidebar-winter-scene>
       <div class="enc-nav-user" *ngIf="user$ | async as user">
         <span class="enc-avatar" aria-hidden="true">{{ initials(user) }}</span>
         <div class="enc-nav-user-text">
