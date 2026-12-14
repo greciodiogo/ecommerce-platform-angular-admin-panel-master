@@ -24,6 +24,11 @@
     <mat-tab [label]="'Atributos (' + (product.attributes?.length || 0) + ')'">
       <app-product-attributes [product]="product"></app-product-attributes>
     </mat-tab>
+    <mat-tab label="Categorias" *ngIf="(role$ | async) === 'admin' || (role$ | async) === 'manager'">
+      <ng-template matTabContent>
+        <app-product-categories [productId]="product.id"></app-product-categories>
+      </ng-template>
+    </mat-tab>
     <mat-tab [label]="'Avaliações (' + (product.ratings?.length || 0) + ')'">
       <app-product-ratings [product]="product"></app-product-ratings>
     </mat-tab>

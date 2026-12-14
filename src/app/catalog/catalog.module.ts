@@ -1,3 +1,6 @@
+import { CategoryPickerComponent } from './categorization/category-picker.component';
+import { AssignCategoryDialogComponent } from './categorization/assign-category-dialog.component';
+import { ProductCategoriesComponent } from './categorization/product-categories.component';
 import { ProductApprovalDialogComponent } from './approval/product-approval-dialog.component';
 import { PromotionFormComponent } from './components/promotion-form/promotion-form.component';
 import { NgModule } from '@angular/core';
@@ -149,6 +152,9 @@ import { EditPromotionFormComponent } from './pages/edit-promotion-form/edit-pro
     ProductsReportComponent,
     ShopsCardsPageComponent,
     ShopDetailTabsComponent,
+    CategoryPickerComponent,
+    AssignCategoryDialogComponent,
+    ProductCategoriesComponent,
     ShopMarginComponent,
     PromotionDetailsComponent,
     PromotionFormComponent,

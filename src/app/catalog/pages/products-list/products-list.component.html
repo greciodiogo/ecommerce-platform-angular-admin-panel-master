@@ -55,8 +55,52 @@
       </div>
     </div>
 
+    <div class="pl-cat-bar" *ngIf="categorizing" role="region" aria-label="Categorizar produtos">
+      <mat-icon fontSet="material-icons-outlined" aria-hidden="true">category</mat-icon>
+      <span *ngIf="!selection.size">
+        Aceita a <strong>sugestão</strong> de cada produto, ou seleciona vários e atribui a categoria de uma vez.
+      </span>
+      <ng-container *ngIf="selection.size">
+        <strong>{{ selection.size }} {{ selection.size === 1 ? 'selecionado' : 'selecionados' }}</strong>
+        <span class="pl-cat-spacer"></span>
+        <button type="button" class="enc-btn" *ngIf="selectedWithSuggestion.length" [disabled]="assigning" (click)="acceptSelectedSuggestions()">
+          <mat-icon fontSet="material-icons-outlined">done_all</mat-icon>Aceitar sugestões ({{ selectedWithSuggestion.length }})
+        </button>
+        <button type="button" class="enc-btn enc-btn-primary" [disabled]="assigning" (click)="openAssign()">
+          <mat-icon fontSet="material-icons-outlined">category</mat-icon>Atribuir categoria…
+        </button>
+        <button type="button" class="enc-btn" (click)="toggleAll(false)">Limpar seleção</button>
+      </ng-container>
+    </div>
+
     <div class="enc-table-wrap">
       <table mat-table class="enc-table" [dataSource]="dataSource" multiTemplateDataRows matSort>
+        <ng-container matColumnDef="select">
+          <th mat-header-cell *matHeaderCellDef style="width: 40px">
+            <input type="checkbox" [checked]="allSelected" [indeterminate]="someSelected" (change)="toggleAll($any($event.target).checked)" aria-label="Selecionar todos" />
+          </th>
+          <td mat-cell *matCellDef="let p" style="width: 40px" (click)="$event.stopPropagation()">
+            <input type="checkbox" [checked]="selection.has(p.id)" (change)="toggleSelect(p)" [attr.aria-label]="'Selecionar ' + p.name" />
+          </td>
+        </ng-container>
+
+        <ng-container matColumnDef="suggestion">
+          <th mat-header-cell *matHeaderCellDef>Categoria sugerida</th>
+          <td mat-cell *matCellDef="let p" (click)="$event.stopPropagation()">
+            <span class="pl-sug" *ngIf="topSuggestion(p) as s; else noSug">
+              <button type="button" class="pl-sug-accept" [disabled]="assigning" (click)="acceptSuggestion(p, $event)" [title]="'Aceitar: ' + s.path">
+                <mat-icon fontSet="material-icons-outlined" aria-hidden="true">check</mat-icon><span class="pl-sug-text">{{ short(s.path) }}</span>
+              </button>
+              <button type="button" class="enc-btn enc-btn-sm" [disabled]="assigning" (click)="openAssign(p, $event)">Outra…</button>
+            </span>
+            <ng-template #noSug>
+              <button type="button" class="enc-btn enc-btn-sm" [disabled]="assigning" (click)="openAssign(p, $event)">
+                <mat-icon fontSet="material-icons-outlined">category</mat-icon>Escolher…
+              </button>
+            </ng-template>
+          </td>
+        </ng-container>
+
         <ng-container matColumnDef="expand">
           <th mat-header-cell *matHeaderCellDef><span class="cdk-visually-hidden">Detalhes</span></th>
           <td mat-cell *matCellDef="let p" style="width: 44px">
@@ -174,7 +218,7 @@
         </ng-container>
 
         <tr mat-header-row *matHeaderRowDef="displayedColumns; sticky: true"></tr>
-        <tr mat-row *matRowDef="let p; columns: displayedColumns" class="enc-row" [class.is-expanded]="expandedId === p.id" (click)="toggle(p)"></tr>
+        <tr mat-row *matRowDef="let p; columns: displayedColumns" class="enc-row" [class.is-expanded]="expandedId === p.id" [class.is-selected]="selection.has(p.id)" (click)="toggle(p)"></tr>
         <tr mat-row *matRowDef="let p; columns: ['detail']" class="enc-detail-row" [class.is-expanded]="expandedId === p.id"></tr>
       </table>
     </div>
