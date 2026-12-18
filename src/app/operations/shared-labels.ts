@@ -34,6 +34,21 @@ export const ENTITY_LABELS: Record<string, string> = {
   'splash-screens': 'Splash screens',
   attributes: 'Atributos',
   'attribute-types': 'Tipos de atributo',
+  'payment-methods': 'Métodos de pagamento',
+  'delivery-methods': 'Métodos de entrega',
+  'app-stores': 'Lojas de apps',
+  'products-approval': 'Aprovação de produtos',
+  categorization: 'Categorização',
+  'my-shop': 'Portal do lojista',
+  shopkeepersales: 'Vendas de lojista',
+  pages: 'Páginas',
+  codes: 'Códigos',
+  import: 'Importação',
+  export: 'Exportação',
+  carts: 'Carrinho',
+  wishlists: 'Favoritos',
+  feedback: 'Opiniões',
+  chat: 'Chat',
 };
 
 export function actionInfo(a: string) {
