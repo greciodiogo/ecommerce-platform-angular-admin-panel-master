@@ -1,4 +1,5 @@
 import { orderStatus } from '../shared/ui/order-labels';
+import { entityLabel } from './shared-labels';
 
 /** Nome dos campos em português (para "o que mudou"). */
 export const FIELD_LABELS: Record<string, string> = {
@@ -10,6 +11,8 @@ export const FIELD_LABELS: Record<string, string> = {
   question: 'pergunta', answer: 'resposta', message: 'mensagem', shopName: 'nome da loja', nif: 'NIF', alvara: 'alvará',
   contactPhone: 'telefone', contactEmail: 'email de contacto', address: 'morada', city: 'cidade', parentAddressId: 'zona-mãe',
   seo_slug: 'SEO', groups: 'grupos', ids: 'ordem', valueType: 'tipo de valor', productId: 'produto',
+  enabledWeb: 'ativo no website', enabledApp: 'ativo na app', commissionPct: 'margem (%)', categoryIds: 'categorias',
+  hours: 'horário', recalculate: 'recalcular',
 };
 
 const ROLE_PT: Record<string, string> = { admin: 'Admin', manager: 'Manager', sales: 'Sales', customer: 'Cliente', disabled: 'Desativada' };
@@ -168,6 +171,10 @@ export function describeLog(l: { action: string; entity: string; entityId?: stri
       return { text: withChanges(`${verb} o banner ${q(r.title || r.name) || id}`), system: false, changes };
     case 'attribute-types':
       return { text: `${verb} o tipo de atributo ${q(r.name || body.name)}`, system: false, changes };
+    case 'payment-methods':
+      return { text: withChanges(`${verb} o método de pagamento ${q(r.name || body.name) || id}`), system: false, changes };
+    case 'app-stores':
+      return { text: `${verb} a configuração das lojas de apps`, system: false, changes: [] };
     case 'payments':
       return { text: `Iniciou um pagamento online da encomenda #${body.orderId ?? ''}`.trim(), system: false, changes: [] };
     case 'chat':
@@ -175,6 +182,6 @@ export function describeLog(l: { action: string; entity: string; entityId?: stri
     case 'feedback':
       return { text: `Enviou feedback ${q(body.subject)}`.trim(), system: false, changes: [] };
     default:
-      return { text: withChanges(`${verb} ${l.entity || ''} ${id}`.trim()), system: false, changes };
+      return { text: withChanges(`${verb} ${entityLabel(l.entity).toLowerCase()} ${id}`.trim()), system: false, changes };
   }
 }
