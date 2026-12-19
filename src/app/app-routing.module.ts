@@ -93,7 +93,7 @@ const routes: Routes = [
         title: 'Comunicação',
         path: 'communications',
         canActivate: [AuthRoleGuard],
-        data: { roles: [RoleEnum.Admin] },
+        data: { roles: [RoleEnum.Admin, RoleEnum.Manager] },
         loadChildren: () =>
           import('./communications/communications.module').then((m) => m.CommunicationsModule),
       },

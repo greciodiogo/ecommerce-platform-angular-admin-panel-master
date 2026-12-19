@@ -50,6 +50,7 @@ export interface RecipientSuggestion {
   email: string;
   name: string | null;
   kind: 'contact' | 'customer' | 'shop' | 'team';
+  userId?: number;
 }
 
 export interface Page<T> {
@@ -92,12 +93,97 @@ export const RECIPIENT_KIND: Record<RecipientSuggestion['kind'], string> = {
   team: 'Equipa',
 };
 
+export type CampaignStatus = 'draft' | 'scheduled' | 'sending' | 'sent' | 'cancelled' | 'failed';
+export type CampaignKind = 'promotion' | 'product' | 'institutional' | 'direct';
+export type CampaignChannel = 'push' | 'inbox' | 'email';
+export type AudienceType = 'customers' | 'shops' | 'users' | 'contacts';
+export type LinkType = 'none' | 'product' | 'promotion' | 'category' | 'url';
+
+export interface CampaignAudience {
+  type: AudienceType;
+  userIds?: number[];
+  tags?: string[];
+}
+
+export interface CampaignLink {
+  type: LinkType;
+  id?: number;
+  url?: string;
+}
+
+/** Totais por canal e estado: { push: { sent: 10, failed: 1 }, ... } */
+export type CampaignStats = Partial<Record<CampaignChannel, Record<string, number>>>;
+
+export interface Campaign {
+  id: number;
+  created: string;
+  updated: string;
+  name: string;
+  kind: CampaignKind;
+  channels: CampaignChannel[];
+  audience: CampaignAudience;
+  pushTitle?: string | null;
+  pushBody?: string | null;
+  pushImageUrl?: string | null;
+  link: CampaignLink;
+  emailSubject?: string | null;
+  emailPreheader?: string | null;
+  emailHtml?: string | null;
+  status: CampaignStatus;
+  scheduledAt?: string | null;
+  startedAt?: string | null;
+  finishedAt?: string | null;
+  createdByUserId?: number | null;
+  sentByUserId?: number | null;
+  error?: string | null;
+  stats?: CampaignStats;
+}
+
+export interface AudiencePreview {
+  people: number;
+  push: number;
+  inbox: number;
+  email: number;
+  blocked: number;
+  total: number;
+  sample: string[];
+}
+
+export const CAMPAIGN_STATUS: Record<CampaignStatus, { label: string; tone: string }> = {
+  draft: { label: 'Rascunho', tone: 'neutral' },
+  scheduled: { label: 'Agendada', tone: 'warning' },
+  sending: { label: 'A enviar', tone: 'warning' },
+  sent: { label: 'Enviada', tone: 'success' },
+  cancelled: { label: 'Cancelada', tone: 'neutral' },
+  failed: { label: 'Falhou', tone: 'danger' },
+};
+
+export const CAMPAIGN_KIND: Record<CampaignKind, string> = {
+  promotion: 'Promoção',
+  product: 'Produto',
+  institutional: 'Institucional',
+  direct: 'Mensagem direta',
+};
+
+export const CHANNEL_LABEL: Record<CampaignChannel, string> = {
+  push: 'Push',
+  inbox: 'Caixa de notificações',
+  email: 'Email',
+};
+
+export const AUDIENCE_LABEL: Record<AudienceType, string> = {
+  customers: 'Todos os clientes',
+  shops: 'Lojas parceiras',
+  users: 'Pessoas escolhidas',
+  contacts: 'Contactos externos',
+};
+
 /** Mensagem legível a partir do erro da API */
 export function commsErrorMessage(err: any): string {
   if (err?.status === 401 || err?.status === 403) {
     const raw = ([] as string[]).concat(err?.error?.message || []).join(' ');
     if (/sender not allowed/.test(raw)) return 'Não tens autorização para enviar com este remetente.';
-    return 'Sem permissão: só administradores.';
+    return 'Sem permissão para esta ação.';
   }
   if (err?.status === 503) return 'O envio de email não está configurado neste ambiente (RESEND_API_KEY).';
   if (err?.status === 413) return 'Os anexos ultrapassam 25 MB.';
@@ -108,6 +194,16 @@ export function commsErrorMessage(err: any): string {
   if (/not allowed in this environment/.test(raw))
     return `Neste ambiente de testes só se envia para emails da equipa: ${raw.replace(/.*environment: /, '')}`;
   if (/already exists/.test(raw)) return 'Já existe com esse email.';
+  if (/choose at least one channel/.test(raw)) return 'Escolhe pelo menos um canal.';
+  if (/push title and text are required/.test(raw)) return 'O push precisa de título e texto.';
+  if (/email subject and content are required/.test(raw)) return 'O email precisa de assunto e conteúdo.';
+  if (/external contacts only receive email/.test(raw)) return 'Os contactos externos só recebem email. Tira o push e a caixa de notificações.';
+  if (/choose at least one user/.test(raw)) return 'Escolhe pelo menos uma pessoa.';
+  if (/invalid link url/.test(raw)) return 'A ligação tem de começar por https://';
+  if (/invalid link id/.test(raw)) return 'Indica o número (ID) do destino.';
+  if (/campaign already sent/.test(raw)) return 'Esta campanha já foi enviada e não pode ser alterada.';
+  if (/only drafts can be deleted/.test(raw)) return 'Só se podem apagar rascunhos.';
+  if (/not scheduled or sending/.test(raw)) return 'A campanha não está agendada nem a enviar.';
   return raw || 'Não foi possível concluir. Tenta novamente.';
 }
 
@@ -177,6 +273,41 @@ export class CommunicationsService {
   }
   importContacts(csv: string, tags: string[]): Observable<ImportResult> {
     return this.http.post<ImportResult>(`${this.base}/contacts/import`, { csv, tags }, this.opts);
+  }
+
+  // Campanhas
+  campaigns(q: string, status: string, page: number, limit: number): Observable<Page<Campaign>> {
+    let params = new HttpParams().set('page', page).set('limit', limit);
+    if (q) params = params.set('q', q);
+    if (status) params = params.set('status', status);
+    return this.http.get<Page<Campaign>>(`${this.base}/campaigns`, { ...this.opts, params });
+  }
+  campaign(id: number): Observable<Campaign> {
+    return this.http.get<Campaign>(`${this.base}/campaigns/${id}`, this.opts);
+  }
+  campaignStats(id: number): Observable<{ campaign: Campaign; byChannel: CampaignStats; failures: { channel: string; email?: string; error?: string; n: number }[] }> {
+    return this.http.get<any>(`${this.base}/campaigns/${id}/stats`, this.opts);
+  }
+  createCampaign(body: Partial<Campaign>): Observable<Campaign> {
+    return this.http.post<Campaign>(`${this.base}/campaigns`, body, this.opts);
+  }
+  updateCampaign(id: number, body: Partial<Campaign>): Observable<Campaign> {
+    return this.http.patch<Campaign>(`${this.base}/campaigns/${id}`, body, this.opts);
+  }
+  deleteCampaign(id: number): Observable<unknown> {
+    return this.http.delete(`${this.base}/campaigns/${id}`, this.opts);
+  }
+  previewAudience(audience: CampaignAudience, channels: CampaignChannel[]): Observable<AudiencePreview> {
+    return this.http.post<AudiencePreview>(`${this.base}/campaigns/audience/preview`, { audience, channels }, this.opts);
+  }
+  testCampaign(id: number): Observable<{ to: string; result: Record<string, string> }> {
+    return this.http.post<any>(`${this.base}/campaigns/${id}/test`, {}, this.opts);
+  }
+  sendCampaign(id: number, scheduledAt?: string | null): Observable<Campaign> {
+    return this.http.post<Campaign>(`${this.base}/campaigns/${id}/send`, { scheduledAt: scheduledAt || null }, this.opts);
+  }
+  cancelCampaign(id: number): Observable<Campaign> {
+    return this.http.post<Campaign>(`${this.base}/campaigns/${id}/cancel`, {}, this.opts);
   }
 
   /** Equipa (todos menos clientes), para autorizar o uso de um remetente */
