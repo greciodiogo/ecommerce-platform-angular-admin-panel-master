@@ -12,7 +12,12 @@ import {
   Campaign,
   CampaignChannel,
   CampaignKind,
+  CampaignRecurrence,
+  CampaignRun,
   CampaignStats,
+  RecurrenceFreq,
+  WEEKDAY_LABEL,
+  recurrenceText,
   CommunicationsService,
   LinkType,
   RecipientSuggestion,
@@ -95,8 +100,17 @@ export class CampaignEditComponent implements OnInit, OnDestroy {
   actionError = '';
   testResult = '';
   confirming = false;
-  schedule = false;
+  /** Quando enviar: já, uma vez mais tarde, ou repetir */
+  sendMode: 'now' | 'once' | 'repeat' = 'now';
   scheduledAt = '';
+  repeatFreq: RecurrenceFreq = 'daily';
+  repeatTime = '10:00';
+  repeatWeekday = 5;
+  repeatMonthday = 1;
+  repeatUntil = '';
+  readonly weekdays = WEEKDAY_LABEL.map((label, value) => ({ value, label }));
+  readonly recurrenceText = recurrenceText;
+  runs: CampaignRun[] = [];
   sending = false;
 
   stats?: CampaignStats;
@@ -150,7 +164,22 @@ export class CampaignEditComponent implements OnInit, OnDestroy {
   }
 
   get editable(): boolean {
-    return !this.campaign || this.campaign.status === 'draft' || this.campaign.status === 'scheduled';
+    return !this.campaign || ['draft', 'scheduled', 'recurring'].includes(this.campaign.status);
+  }
+
+  get recurring(): boolean {
+    return this.campaign?.status === 'recurring';
+  }
+
+  /** Repetição escolhida no painel de envio (para a frase de confirmação) */
+  get repeatDraft(): CampaignRecurrence {
+    return {
+      freq: this.repeatFreq,
+      time: this.repeatTime,
+      ...(this.repeatFreq === 'weekly' ? { weekday: Number(this.repeatWeekday) } : {}),
+      ...(this.repeatFreq === 'monthly' ? { monthday: Number(this.repeatMonthday) } : {}),
+      until: this.repeatUntil || null,
+    };
   }
 
   get usesPush(): boolean {
@@ -167,8 +196,8 @@ export class CampaignEditComponent implements OnInit, OnDestroy {
       next: (c) => {
         this.fill(c);
         this.loading = false;
-        if (!this.editable) this.loadStats();
-        else this.preview$.next();
+        if (!this.editable || c.status === 'recurring') this.loadStats();
+        if (this.editable) this.preview$.next();
       },
       error: (err) => {
         this.loading = false;
@@ -194,6 +223,13 @@ export class CampaignEditComponent implements OnInit, OnDestroy {
     this.emailSubject = c.emailSubject || '';
     this.emailPreheader = c.emailPreheader || '';
     this.emailHtml = c.emailHtml || '';
+    if (c.recurrence) {
+      this.repeatFreq = c.recurrence.freq;
+      this.repeatTime = c.recurrence.time;
+      this.repeatWeekday = c.recurrence.weekday ?? 5;
+      this.repeatMonthday = c.recurrence.monthday ?? 1;
+      this.repeatUntil = c.recurrence.until || '';
+    }
     // O editor só existe quando o email está escolhido
     setTimeout(() => {
       if (this.editor && this.editor.html !== this.emailHtml) this.editor.value = this.emailHtml;
@@ -206,7 +242,8 @@ export class CampaignEditComponent implements OnInit, OnDestroy {
         this.campaign = s.campaign;
         this.stats = s.byChannel;
         this.failures = s.failures;
-        const live = s.campaign.status === 'sending';
+        this.runs = s.runs || [];
+        const live = s.campaign.status === 'sending' || (s.runs || []).some((r) => r.status === 'sending');
         if (live && !this.timer) this.timer = setInterval(() => this.loadStats(), 5000);
         if (!live && this.timer) {
           clearInterval(this.timer);
@@ -380,7 +417,8 @@ export class CampaignEditComponent implements OnInit, OnDestroy {
   confirmSend() {
     if (!this.id) return;
     let when: string | null = null;
-    if (this.schedule) {
+    let recurrence: CampaignRecurrence | null = null;
+    if (this.sendMode === 'once') {
       const d = new Date(this.scheduledAt);
       if (!this.scheduledAt || isNaN(d.getTime()) || d.getTime() < Date.now() + 2 * 60_000) {
         this.actionError = 'Escolhe uma data e hora pelo menos 2 minutos no futuro.';
@@ -388,13 +426,15 @@ export class CampaignEditComponent implements OnInit, OnDestroy {
       }
       when = d.toISOString();
     }
+    if (this.sendMode === 'repeat') recurrence = this.repeatDraft;
     this.sending = true;
-    this.comms.sendCampaign(this.id, when).subscribe({
+    this.actionError = '';
+    this.comms.sendCampaign(this.id, when, recurrence).subscribe({
       next: (c) => {
         this.sending = false;
         this.confirming = false;
         this.campaign = c;
-        if (c.status === 'sending') this.loadStats();
+        if (c.status === 'sending' || c.status === 'recurring') this.loadStats();
       },
       error: (err) => {
         this.sending = false;

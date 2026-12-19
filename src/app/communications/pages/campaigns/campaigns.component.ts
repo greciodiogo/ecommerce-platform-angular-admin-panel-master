@@ -11,6 +11,7 @@ import {
   CampaignChannel,
   CommunicationsService,
   commsErrorMessage,
+  recurrenceText,
 } from '../../communications.service';
 
 /** Lista de campanhas com estado e resultados por canal */
@@ -25,10 +26,12 @@ export class CampaignsComponent implements OnInit, OnDestroy {
   readonly kindLabels = CAMPAIGN_KIND;
   readonly audienceLabels = AUDIENCE_LABEL;
   readonly channelLabels = CHANNEL_LABEL;
+  readonly recurrenceText = recurrenceText;
   readonly filters = [
     { value: '', label: 'Todas' },
     { value: 'draft', label: 'Rascunhos' },
     { value: 'scheduled', label: 'Agendadas' },
+    { value: 'recurring', label: 'Repetem-se' },
     { value: 'sending', label: 'A enviar' },
     { value: 'sent', label: 'Enviadas' },
   ];

@@ -93,7 +93,25 @@ export const RECIPIENT_KIND: Record<RecipientSuggestion['kind'], string> = {
   team: 'Equipa',
 };
 
-export type CampaignStatus = 'draft' | 'scheduled' | 'sending' | 'sent' | 'cancelled' | 'failed';
+export type CampaignStatus = 'draft' | 'scheduled' | 'recurring' | 'sending' | 'sent' | 'cancelled' | 'failed';
+export type RecurrenceFreq = 'daily' | 'weekly' | 'monthly';
+
+export interface CampaignRecurrence {
+  freq: RecurrenceFreq;
+  time: string;
+  weekday?: number;
+  monthday?: number;
+  until?: string | null;
+}
+
+export interface CampaignRun {
+  id: number;
+  name: string;
+  status: CampaignStatus;
+  startedAt?: string | null;
+  finishedAt?: string | null;
+  stats: CampaignStats;
+}
 export type CampaignKind = 'promotion' | 'product' | 'institutional' | 'direct';
 export type CampaignChannel = 'push' | 'inbox' | 'email';
 export type AudienceType = 'customers' | 'shops' | 'users' | 'contacts';
@@ -136,6 +154,9 @@ export interface Campaign {
   createdByUserId?: number | null;
   sentByUserId?: number | null;
   error?: string | null;
+  recurrence?: CampaignRecurrence | null;
+  nextRunAt?: string | null;
+  parentId?: number | null;
   stats?: CampaignStats;
 }
 
@@ -152,6 +173,7 @@ export interface AudiencePreview {
 export const CAMPAIGN_STATUS: Record<CampaignStatus, { label: string; tone: string }> = {
   draft: { label: 'Rascunho', tone: 'neutral' },
   scheduled: { label: 'Agendada', tone: 'warning' },
+  recurring: { label: 'Repete-se', tone: 'success' },
   sending: { label: 'A enviar', tone: 'warning' },
   sent: { label: 'Enviada', tone: 'success' },
   cancelled: { label: 'Cancelada', tone: 'neutral' },
@@ -170,6 +192,22 @@ export const CHANNEL_LABEL: Record<CampaignChannel, string> = {
   inbox: 'Caixa de notificações',
   email: 'Email',
 };
+
+const WEEKDAYS = ['domingo', 'segunda-feira', 'terça-feira', 'quarta-feira', 'quinta-feira', 'sexta-feira', 'sábado'];
+export const WEEKDAY_LABEL = WEEKDAYS;
+
+/** "Todos os dias às 10:00", "Todas as sextas-feiras às 21:00", "Todos os meses, dia 5, às 09:30" */
+export function recurrenceText(r?: CampaignRecurrence | null): string {
+  if (!r) return '';
+  const end = r.until ? `, até ${r.until.split('-').reverse().join('/')}` : '';
+  if (r.freq === 'daily') return `Todos os dias às ${r.time}${end}`;
+  if (r.freq === 'weekly') {
+    const plural = ['domingos', 'segundas-feiras', 'terças-feiras', 'quartas-feiras', 'quintas-feiras', 'sextas-feiras', 'sábados'];
+    const all = r.weekday === 0 || r.weekday === 6 ? 'Todos os' : 'Todas as';
+    return `${all} ${plural[r.weekday ?? 0]} às ${r.time}${end}`;
+  }
+  return `Todos os meses, dia ${r.monthday}, às ${r.time}${end}`;
+}
 
 export const AUDIENCE_LABEL: Record<AudienceType, string> = {
   customers: 'Todos os clientes',
@@ -204,6 +242,12 @@ export function commsErrorMessage(err: any): string {
   if (/campaign already sent/.test(raw)) return 'Esta campanha já foi enviada e não pode ser alterada.';
   if (/only drafts can be deleted/.test(raw)) return 'Só se podem apagar rascunhos.';
   if (/not scheduled or sending/.test(raw)) return 'A campanha não está agendada nem a enviar.';
+  if (/recurrence time/.test(raw)) return 'Indica a hora no formato HH:mm.';
+  if (/recurrence weekday/.test(raw)) return 'Escolhe o dia da semana.';
+  if (/recurrence monthday/.test(raw)) return 'Escolhe um dia do mês entre 1 e 28.';
+  if (/recurrence end/.test(raw)) return 'A data de fim não é válida.';
+  if (/recurrence already ended/.test(raw)) return 'A data de fim já passou.';
+  if (/invalid recurrence/.test(raw)) return 'Escolhe como se repete (diário, semanal ou mensal).';
   return raw || 'Não foi possível concluir. Tenta novamente.';
 }
 
@@ -285,7 +329,7 @@ export class CommunicationsService {
   campaign(id: number): Observable<Campaign> {
     return this.http.get<Campaign>(`${this.base}/campaigns/${id}`, this.opts);
   }
-  campaignStats(id: number): Observable<{ campaign: Campaign; byChannel: CampaignStats; failures: { channel: string; email?: string; error?: string; n: number }[] }> {
+  campaignStats(id: number): Observable<{ campaign: Campaign; byChannel: CampaignStats; failures: { channel: string; email?: string; error?: string; n: number }[]; runs: CampaignRun[] }> {
     return this.http.get<any>(`${this.base}/campaigns/${id}/stats`, this.opts);
   }
   createCampaign(body: Partial<Campaign>): Observable<Campaign> {
@@ -303,8 +347,8 @@ export class CommunicationsService {
   testCampaign(id: number): Observable<{ to: string; result: Record<string, string> }> {
     return this.http.post<any>(`${this.base}/campaigns/${id}/test`, {}, this.opts);
   }
-  sendCampaign(id: number, scheduledAt?: string | null): Observable<Campaign> {
-    return this.http.post<Campaign>(`${this.base}/campaigns/${id}/send`, { scheduledAt: scheduledAt || null }, this.opts);
+  sendCampaign(id: number, scheduledAt?: string | null, recurrence?: CampaignRecurrence | null): Observable<Campaign> {
+    return this.http.post<Campaign>(`${this.base}/campaigns/${id}/send`, { scheduledAt: scheduledAt || null, recurrence: recurrence || null }, this.opts);
   }
   cancelCampaign(id: number): Observable<Campaign> {
     return this.http.post<Campaign>(`${this.base}/campaigns/${id}/cancel`, {}, this.opts);

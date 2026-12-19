@@ -44,6 +44,8 @@
         <td mat-cell *matCellDef="let r" style="white-space: nowrap">
           <span class="enc-status is-{{ statusInfo[r.status]?.tone }}">{{ statusInfo[r.status]?.label }}</span>
           <span class="enc-cell-sub" *ngIf="r.status === 'scheduled'">{{ r.scheduledAt | date: 'dd/MM, HH:mm' }}</span>
+          <span class="enc-cell-sub" *ngIf="r.status === 'recurring'">{{ recurrenceText(r.recurrence) }}</span>
+          <span class="enc-cell-sub" *ngIf="r.status === 'recurring' && r.nextRunAt">próxima {{ r.nextRunAt | date: 'dd/MM, HH:mm' }}</span>
           <span class="enc-cell-sub" *ngIf="r.status === 'sent'">{{ r.finishedAt | date: 'dd/MM, HH:mm' }}</span>
         </td>
       </ng-container>
@@ -53,7 +55,7 @@
           <ng-container *ngFor="let ch of r.channels">
             <span class="enc-cell-sub" *ngIf="summary(r, ch)"><strong>{{ channelLabels[ch] }}:</strong> {{ summary(r, ch) }}</span>
           </ng-container>
-          <span class="enc-cell-sub" *ngIf="r.status === 'draft' || r.status === 'scheduled'">—</span>
+          <span class="enc-cell-sub" *ngIf="(r.status === 'draft' || r.status === 'scheduled' || r.status === 'recurring') && !r.stats?.email && !r.stats?.push && !r.stats?.inbox">—</span>
         </td>
       </ng-container>
       <tr mat-header-row *matHeaderRowDef="columns"></tr>
