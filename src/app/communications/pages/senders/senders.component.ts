@@ -88,11 +88,16 @@ export class SendersComponent implements OnInit {
   }
 
   save() {
+    if (!this.form.email.trim()) {
+      this.formError = 'Indica o email.';
+      return;
+    }
     if (!this.form.displayName.trim()) {
       this.formError = 'Indica o nome a mostrar.';
       return;
     }
     const body: Partial<SenderIdentity> = {
+      email: this.form.email.trim(),
       displayName: this.form.displayName.trim(),
       replyTo: this.form.replyTo.trim() || null,
       signatureHtml: this.form.signatureHtml.trim() || null,
@@ -101,7 +106,7 @@ export class SendersComponent implements OnInit {
     };
     this.saving = true;
     this.formError = '';
-    const req = this.editing ? this.comms.updateSender(this.editing.id, body) : this.comms.createSender({ ...body, email: this.form.email.trim() });
+    const req = this.editing ? this.comms.updateSender(this.editing.id, body) : this.comms.createSender(body);
     req.subscribe({
       next: () => {
         this.saving = false;

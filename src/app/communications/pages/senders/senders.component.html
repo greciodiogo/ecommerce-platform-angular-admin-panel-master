@@ -8,11 +8,11 @@
     <div class="enc-form-grid">
       <div class="enc-field">
         <label for="sd-email">Email<span class="enc-req">*</span></label>
-        <input id="sd-email" class="enc-input" type="email" [(ngModel)]="form.email" [disabled]="!!editing" placeholder="nome@encontrarshopping.com" />
+        <input id="sd-email" class="enc-input" type="email" [(ngModel)]="form.email" placeholder="nome.apelido@encontrarshopping.com" />
       </div>
       <div class="enc-field">
         <label for="sd-name">Nome a mostrar<span class="enc-req">*</span></label>
-        <input id="sd-name" class="enc-input" [(ngModel)]="form.displayName" maxlength="120" placeholder="Grécio Diogo" />
+        <input id="sd-name" class="enc-input" [(ngModel)]="form.displayName" maxlength="120" placeholder="Nome Apelido" />
       </div>
       <div class="enc-field">
         <label for="sd-reply">Responder para</label>
@@ -24,7 +24,7 @@
     </div>
     <div class="enc-field">
       <label for="sd-signature">Assinatura (HTML)</label>
-      <textarea id="sd-signature" class="enc-input sd-signature" rows="4" [(ngModel)]="form.signatureHtml" placeholder="<p><strong>Grécio Diogo</strong><br>Encontrar Shopping</p>"></textarea>
+      <textarea id="sd-signature" class="enc-input sd-signature" rows="4" [(ngModel)]="form.signatureHtml" placeholder="<p><strong>Nome Apelido</strong><br>Cargo · Encontrar Shopping<br>+244 900 000 000 · encontrarshopping.com</p>"></textarea>
       <div class="sd-preview" *ngIf="form.signatureHtml.trim()" [innerHTML]="form.signatureHtml"></div>
     </div>
     <fieldset class="sd-users">

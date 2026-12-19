@@ -1,0 +1,231 @@
+<enc-page-header pretitle="Comunicação · Campanhas" [title]="campaign ? campaign.name : 'Nova campanha'" subtitle="Escolhe o público e os canais, escreve a mensagem, envia um teste para ti e só depois para todos.">
+  <a class="enc-btn" routerLink="/communications/campaigns"><mat-icon fontSet="material-icons-outlined">arrow_back</mat-icon>Campanhas</a>
+</enc-page-header>
+
+<mat-progress-bar *ngIf="loading" mode="indeterminate"></mat-progress-bar>
+<div class="ce-msg is-bad" *ngIf="error" role="alert">{{ error }}</div>
+
+<!-- Resultados (campanha enviada, a enviar ou cancelada) -->
+<ng-container *ngIf="campaign && !editable">
+  <section class="enc-card ce-card">
+    <div class="enc-card-head ce-head">
+      <h3>Resultados</h3>
+      <span class="enc-status is-{{ statusInfo[campaign.status].tone }}">{{ statusInfo[campaign.status].label }}</span>
+    </div>
+    <div class="enc-card-body">
+      <p class="ce-sub">
+        {{ audienceLabels[campaign.audience.type] }} · iniciada {{ campaign.startedAt | date: 'dd/MM/yyyy HH:mm' }}
+        <ng-container *ngIf="campaign.finishedAt"> · terminada {{ campaign.finishedAt | date: 'dd/MM/yyyy HH:mm' }}</ng-container>
+      </p>
+      <div class="ce-kpis">
+        <div class="ce-kpi" *ngFor="let ch of campaign.channels">
+          <span class="ce-kpi-label">{{ channelLabels[ch] }}</span>
+          <strong>{{ sentCount(ch) }}</strong>
+          <span class="ce-kpi-sub">enviados</span>
+          <span class="ce-kpi-sub" *ngIf="ch === 'email' && openedCount()">{{ openedCount() }} abertos</span>
+          <span class="ce-kpi-sub" *ngIf="queuedCount(ch)">{{ queuedCount(ch) }} na fila</span>
+          <span class="ce-kpi-sub is-bad" *ngIf="failedCount(ch)">{{ failedCount(ch) }} falhados</span>
+        </div>
+      </div>
+      <p class="ce-hint" *ngIf="campaign.channels.includes('email')">Aberturas e cliques só aparecem com o webhook do Resend ligado.</p>
+      <div *ngIf="failures.length" class="ce-failures">
+        <h4>Falhas mais comuns</h4>
+        <ul>
+          <li *ngFor="let f of failures">{{ channelLabels[$any(f.channel)] }} · {{ f.email || 'sem email' }} · {{ f.error || 'sem detalhe' }} <small *ngIf="f.n > 1">({{ f.n }})</small></li>
+        </ul>
+      </div>
+      <div class="ce-msg is-bad" *ngIf="campaign.error">{{ campaign.error }}</div>
+      <div class="enc-form-actions">
+        <button type="button" class="enc-btn" *ngIf="campaign.status === 'sending'" (click)="cancelCampaign()">Parar o envio</button>
+      </div>
+    </div>
+  </section>
+</ng-container>
+
+<div class="ce-grid" *ngIf="!loading && !error">
+  <div class="ce-main">
+    <fieldset class="ce-fieldset" [disabled]="!editable">
+      <!-- 1. Básico -->
+      <section class="enc-card ce-card">
+        <div class="enc-card-head"><h3>1. Campanha</h3></div>
+        <div class="enc-card-body enc-form-grid">
+          <div class="enc-field">
+            <label for="ce-name">Nome interno<span class="enc-req">*</span></label>
+            <input id="ce-name" class="enc-input" [(ngModel)]="name" (ngModelChange)="saved = false" maxlength="160" placeholder="Ex.: Natal 2026 — eletrodomésticos" />
+          </div>
+          <div class="enc-field">
+            <label for="ce-kind">Tipo</label>
+            <select id="ce-kind" class="enc-input" [(ngModel)]="kind" (ngModelChange)="saved = false">
+              <option *ngFor="let k of kinds" [ngValue]="k">{{ kindLabels[k] }}</option>
+            </select>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. Público -->
+      <section class="enc-card ce-card">
+        <div class="enc-card-head"><h3>2. Público</h3></div>
+        <div class="enc-card-body">
+          <div class="ce-options" role="radiogroup" aria-label="Público">
+            <label class="ce-option" *ngFor="let a of audiences" [class.is-on]="audienceType === a.type">
+              <input type="radio" name="ce-audience" [checked]="audienceType === a.type" (change)="setAudience(a.type)" />
+              <span><strong>{{ audienceLabels[a.type] }}</strong><small>{{ a.hint }}</small></span>
+            </label>
+          </div>
+
+          <div class="ce-users" *ngIf="audienceType === 'users'">
+            <div class="ce-suggest-wrap">
+              <input class="enc-input" [(ngModel)]="userQuery" (ngModelChange)="onUserQuery($event)" (blur)="closeUserSuggestions()" placeholder="Procurar por nome ou email" aria-label="Procurar pessoas" autocomplete="off" />
+              <ul class="ce-suggest" *ngIf="userSuggestions.length" role="listbox" aria-label="Sugestões">
+                <li *ngFor="let s of userSuggestions" role="option" (mousedown)="pickUser(s)">
+                  <span class="enc-cell-strong">{{ s.name || s.email }}</span>
+                  <span class="enc-cell-sub">{{ s.email }}</span>
+                </li>
+              </ul>
+            </div>
+            <div class="ce-chips">
+              <span class="ce-chip" *ngFor="let p of picked">{{ p.name }}
+                <button type="button" (click)="removeUser(p.id)" [attr.aria-label]="'Remover ' + p.name"><mat-icon>close</mat-icon></button>
+              </span>
+            </div>
+          </div>
+
+          <div class="ce-tags" *ngIf="audienceType === 'contacts'">
+            <span class="ce-sub">Etiquetas (nenhuma escolhida = todos os contactos):</span>
+            <button type="button" class="ce-tag" *ngFor="let t of allTags" [class.is-on]="tags.includes(t)" [attr.aria-pressed]="tags.includes(t)" (click)="toggleTag(t)">{{ t }}</button>
+            <span class="ce-sub" *ngIf="!allTags.length">Ainda não há etiquetas nos contactos externos.</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. Canais -->
+      <section class="enc-card ce-card">
+        <div class="enc-card-head"><h3>3. Canais</h3></div>
+        <div class="enc-card-body ce-options">
+          <label class="ce-option" *ngFor="let c of channelList" [class.is-on]="channels.includes(c.ch)" [class.is-disabled]="channelDisabled(c.ch)">
+            <input type="checkbox" [checked]="channels.includes(c.ch)" [disabled]="channelDisabled(c.ch)" (change)="toggleChannel(c.ch, $any($event.target).checked)" />
+            <span><strong>{{ channelLabels[c.ch] }}</strong><small>{{ c.hint }}</small></span>
+          </label>
+        </div>
+      </section>
+
+      <!-- 4. Push / caixa de notificações -->
+      <section class="enc-card ce-card" *ngIf="usesPush">
+        <div class="enc-card-head"><h3>4. Mensagem na app</h3></div>
+        <div class="enc-card-body">
+          <div class="enc-field">
+            <label for="ce-ptitle">Título<span class="enc-req">*</span> <small class="ce-count">{{ pushTitle.length }}/65</small></label>
+            <input id="ce-ptitle" class="enc-input" [(ngModel)]="pushTitle" (ngModelChange)="changed()" maxlength="120" placeholder="Ex.: Só hoje: -20% em air fryers" />
+          </div>
+          <div class="enc-field">
+            <label for="ce-pbody">Texto<span class="enc-req">*</span> <small class="ce-count">{{ pushBody.length }}/178</small></label>
+            <textarea id="ce-pbody" class="enc-input" rows="3" [(ngModel)]="pushBody" (ngModelChange)="changed()" maxlength="400" placeholder="Curto e direto. O telemóvel corta textos longos."></textarea>
+          </div>
+          <div class="enc-form-grid">
+            <div class="enc-field">
+              <label for="ce-pimg">Imagem (opcional)</label>
+              <input id="ce-pimg" class="enc-input" [(ngModel)]="pushImageUrl" (ngModelChange)="changed()" placeholder="https://… (JPG ou PNG, até 1 MB)" />
+            </div>
+            <div class="enc-field">
+              <label for="ce-link">Ao tocar abre</label>
+              <select id="ce-link" class="enc-input" [(ngModel)]="linkType" (ngModelChange)="changed()">
+                <option *ngFor="let l of linkTypes" [ngValue]="l.type">{{ l.label }}</option>
+              </select>
+            </div>
+            <div class="enc-field" *ngIf="linkType !== 'none' && linkType !== 'url'">
+              <label for="ce-linkid">N.º (ID) do destino</label>
+              <input id="ce-linkid" class="enc-input" type="number" min="1" [(ngModel)]="linkId" (ngModelChange)="changed()" placeholder="Ex.: 123" />
+            </div>
+            <div class="enc-field" *ngIf="linkType === 'url'">
+              <label for="ce-linkurl">Ligação</label>
+              <input id="ce-linkurl" class="enc-input" [(ngModel)]="linkUrl" (ngModelChange)="changed()" placeholder="https://encontrarshopping.com/…" />
+            </div>
+          </div>
+          <p class="ce-hint" *ngIf="linkType !== 'none'">Abrir o destino ao tocar precisa da próxima versão das apps. Até lá, o toque abre a app.</p>
+        </div>
+      </section>
+
+      <!-- 5. Email -->
+      <section class="enc-card ce-card" *ngIf="usesEmail">
+        <div class="enc-card-head"><h3>{{ usesPush ? '5' : '4' }}. Email</h3></div>
+        <div class="enc-card-body">
+          <div class="enc-field">
+            <label for="ce-subject">Assunto<span class="enc-req">*</span></label>
+            <input id="ce-subject" class="enc-input" [(ngModel)]="emailSubject" (ngModelChange)="changed()" maxlength="300" placeholder="Ex.: As ofertas de Natal chegaram" />
+          </div>
+          <div class="enc-field">
+            <label for="ce-pre">Pré-visualização (opcional)</label>
+            <input id="ce-pre" class="enc-input" [(ngModel)]="emailPreheader" (ngModelChange)="changed()" maxlength="300" placeholder="Texto curto que aparece a seguir ao assunto na caixa de entrada" />
+          </div>
+          <app-rich-editor label="Conteúdo do email" placeholder="Escreve o email…" (htmlChange)="emailHtml = $event; changed()"></app-rich-editor>
+          <p class="ce-hint">O email leva automaticamente o cabeçalho da Encontrar e, no fim, a ligação "Cancelar subscrição".</p>
+        </div>
+      </section>
+    </fieldset>
+  </div>
+
+  <!-- Lado: contagem, pré-visualização e ações -->
+  <aside class="ce-side">
+    <section class="enc-card ce-card">
+      <div class="enc-card-head"><h3>Quem recebe</h3></div>
+      <div class="enc-card-body">
+        <mat-progress-bar *ngIf="previewLoading" mode="indeterminate"></mat-progress-bar>
+        <ng-container *ngIf="preview">
+          <div class="ce-big"><strong>{{ preview.people }}</strong> {{ preview.people === 1 ? 'pessoa' : 'pessoas' }}</div>
+          <ul class="ce-counts">
+            <li *ngIf="channels.includes('push')">Push: <strong>{{ preview.push }}</strong> <small>(com a app e notificações ativas)</small></li>
+            <li *ngIf="channels.includes('inbox')">Caixa de notificações: <strong>{{ preview.inbox }}</strong></li>
+            <li *ngIf="channels.includes('email')">Email: <strong>{{ preview.email }}</strong> <small>(sem quem cancelou a subscrição)</small></li>
+          </ul>
+          <p class="ce-hint" *ngIf="preview.blocked">{{ preview.blocked }} ficam de fora neste ambiente de testes (só emails permitidos em Definições).</p>
+        </ng-container>
+        <p class="ce-sub" *ngIf="!preview && !previewLoading">Escolhe o público para ver a contagem.</p>
+      </div>
+    </section>
+
+    <section class="enc-card ce-card" *ngIf="usesPush && (pushTitle || pushBody)">
+      <div class="enc-card-head"><h3>Pré-visualização do push</h3></div>
+      <div class="enc-card-body">
+        <div class="ce-phone">
+          <div class="ce-push">
+            <div class="ce-push-app"><span class="ce-push-icon">E</span>Encontrar · agora</div>
+            <strong>{{ pushTitle || 'Título' }}</strong>
+            <p>{{ pushBody || 'Texto da notificação' }}</p>
+            <img *ngIf="pushImageUrl" [src]="pushImageUrl" alt="" />
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="enc-card ce-card" *ngIf="editable">
+      <div class="enc-card-body">
+        <div class="ce-msg is-bad" *ngIf="actionError" role="alert">{{ actionError }}</div>
+        <div class="ce-msg is-ok" *ngIf="testResult" role="status">Teste enviado para ti. {{ testResult }}</div>
+        <div class="ce-msg" *ngIf="campaign?.status === 'scheduled'" role="status">Agendada para {{ campaign?.scheduledAt | date: 'dd/MM/yyyy HH:mm' }}. Se alterares algo, volta a rascunho.</div>
+
+        <div class="ce-actions">
+          <button type="button" class="enc-btn" [disabled]="saving" (click)="save()">{{ saving ? 'A guardar…' : saved ? 'Guardado' : 'Guardar rascunho' }}</button>
+          <button type="button" class="enc-btn" [disabled]="saving" (click)="sendTest()"><mat-icon fontSet="material-icons-outlined">science</mat-icon>Enviar teste para mim</button>
+          <button type="button" class="enc-btn enc-btn-primary" *ngIf="!confirming" [disabled]="saving" (click)="askSend()"><mat-icon fontSet="material-icons-outlined">send</mat-icon>Enviar…</button>
+        </div>
+
+        <div class="ce-confirm" *ngIf="confirming">
+          <label class="enc-switch"><input type="checkbox" [(ngModel)]="schedule" /><span>Agendar para mais tarde</span></label>
+          <input *ngIf="schedule" class="enc-input" type="datetime-local" [(ngModel)]="scheduledAt" aria-label="Data e hora do envio" />
+          <p>
+            {{ schedule ? 'Agendar' : 'Enviar agora' }} "<strong>{{ name }}</strong>" para
+            <strong>{{ preview?.people ?? '…' }}</strong> {{ preview?.people === 1 ? 'pessoa' : 'pessoas' }}?
+            Depois de começar não se pode desfazer.
+          </p>
+          <div class="ce-actions">
+            <button type="button" class="enc-btn" [disabled]="sending" (click)="confirming = false">Voltar</button>
+            <button type="button" class="enc-btn enc-btn-primary" [disabled]="sending" (click)="confirmSend()">{{ sending ? 'A enviar…' : schedule ? 'Confirmar agendamento' : 'Confirmar envio' }}</button>
+          </div>
+        </div>
+
+        <button type="button" class="enc-link-btn ce-delete" *ngIf="campaign?.status === 'draft'" (click)="deleteDraft()">Apagar rascunho</button>
+        <button type="button" class="enc-link-btn ce-delete" *ngIf="campaign?.status === 'scheduled'" (click)="cancelCampaign()">Cancelar agendamento</button>
+      </div>
+    </section>
+  </aside>
+</div>
