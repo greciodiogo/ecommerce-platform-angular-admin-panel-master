@@ -42,6 +42,37 @@
   </section>
 </ng-container>
 
+<section class="enc-card ce-card" *ngIf="recurring && campaign">
+  <div class="enc-card-head ce-head">
+    <h3>{{ recurrenceText(campaign.recurrence) }}</h3>
+    <span class="enc-status is-success">Repete-se</span>
+  </div>
+  <div class="enc-card-body">
+    <p class="ce-sub">Próxima execução: <strong>{{ campaign.nextRunAt | date: 'EEEE, dd/MM/yyyy HH:mm' }}</strong>. Cada execução envia o conteúdo atual desta campanha ao público escolhido. Se alterares algo e guardares, vale para as próximas.</p>
+    <div class="ce-kpis" *ngIf="stats">
+      <div class="ce-kpi" *ngFor="let ch of campaign.channels">
+        <span class="ce-kpi-label">{{ channelLabels[ch] }} (total)</span>
+        <strong>{{ sentCount(ch) }}</strong>
+        <span class="ce-kpi-sub">enviados</span>
+        <span class="ce-kpi-sub" *ngIf="ch === 'email' && openedCount()">{{ openedCount() }} abertos</span>
+        <span class="ce-kpi-sub is-bad" *ngIf="failedCount(ch)">{{ failedCount(ch) }} falhados</span>
+      </div>
+    </div>
+    <h4 class="ce-runs-title">Execuções</h4>
+    <p class="ce-sub" *ngIf="!runs.length">Ainda não houve nenhuma execução.</p>
+    <ul class="ce-runs" *ngIf="runs.length">
+      <li *ngFor="let r of runs">
+        <a [routerLink]="['/communications/campaigns', r.id]">{{ r.startedAt | date: 'dd/MM/yyyy HH:mm' }}</a>
+        <span class="enc-status is-{{ statusInfo[r.status].tone }}">{{ statusInfo[r.status].label }}</span>
+        <span class="ce-sub" *ngFor="let ch of campaign.channels">{{ channelLabels[ch] }}: {{ (r.stats[ch]?.['sent'] || 0) + (r.stats[ch]?.['delivered'] || 0) + (r.stats[ch]?.['opened'] || 0) + (r.stats[ch]?.['clicked'] || 0) }}</span>
+      </li>
+    </ul>
+    <div class="enc-form-actions">
+      <button type="button" class="enc-btn" (click)="cancelCampaign()">Parar a repetição</button>
+    </div>
+  </div>
+</section>
+
 <div class="ce-grid" *ngIf="!loading && !error">
   <div class="ce-main">
     <fieldset class="ce-fieldset" [disabled]="!editable">
@@ -75,7 +106,7 @@
 
           <div class="ce-users" *ngIf="audienceType === 'users'">
             <div class="ce-suggest-wrap">
-              <input class="enc-input" [(ngModel)]="userQuery" (ngModelChange)="onUserQuery($event)" (blur)="closeUserSuggestions()" placeholder="Procurar por nome ou email" aria-label="Procurar pessoas" autocomplete="off" />
+              <input class="enc-input" [(ngModel)]="userQuery" (ngModelChange)="onUserQuery($event)" (blur)="closeUserSuggestions()" placeholder="Escreve pelo menos 2 letras do nome ou email e escolhe da lista" aria-label="Procurar pessoas" autocomplete="off" />
               <ul class="ce-suggest" *ngIf="userSuggestions.length" role="listbox" aria-label="Sugestões">
                 <li *ngFor="let s of userSuggestions" role="option" (mousedown)="pickUser(s)">
                   <span class="enc-cell-strong">{{ s.name || s.email }}</span>
@@ -206,20 +237,41 @@
         <div class="ce-actions">
           <button type="button" class="enc-btn" [disabled]="saving" (click)="save()">{{ saving ? 'A guardar…' : saved ? 'Guardado' : 'Guardar rascunho' }}</button>
           <button type="button" class="enc-btn" [disabled]="saving" (click)="sendTest()"><mat-icon fontSet="material-icons-outlined">science</mat-icon>Enviar teste para mim</button>
-          <button type="button" class="enc-btn enc-btn-primary" *ngIf="!confirming" [disabled]="saving" (click)="askSend()"><mat-icon fontSet="material-icons-outlined">send</mat-icon>Enviar…</button>
+          <button type="button" class="enc-btn enc-btn-primary" *ngIf="!confirming && !recurring" [disabled]="saving" (click)="askSend()"><mat-icon fontSet="material-icons-outlined">send</mat-icon>Enviar…</button>
         </div>
 
         <div class="ce-confirm" *ngIf="confirming">
-          <label class="enc-switch"><input type="checkbox" [(ngModel)]="schedule" /><span>Agendar para mais tarde</span></label>
-          <input *ngIf="schedule" class="enc-input" type="datetime-local" [(ngModel)]="scheduledAt" aria-label="Data e hora do envio" />
+          <div class="ce-modes" role="radiogroup" aria-label="Quando enviar">
+            <label><input type="radio" name="ce-mode" [checked]="sendMode === 'now'" (change)="sendMode = 'now'" /> Agora</label>
+            <label><input type="radio" name="ce-mode" [checked]="sendMode === 'once'" (change)="sendMode = 'once'" /> Uma vez, mais tarde</label>
+            <label><input type="radio" name="ce-mode" [checked]="sendMode === 'repeat'" (change)="sendMode = 'repeat'" /> Repetir</label>
+          </div>
+          <input *ngIf="sendMode === 'once'" class="enc-input" type="datetime-local" [(ngModel)]="scheduledAt" aria-label="Data e hora do envio" />
+          <div class="ce-repeat" *ngIf="sendMode === 'repeat'">
+            <select class="enc-input" [(ngModel)]="repeatFreq" aria-label="Frequência">
+              <option value="daily">Todos os dias</option>
+              <option value="weekly">Todas as semanas</option>
+              <option value="monthly">Todos os meses</option>
+            </select>
+            <select *ngIf="repeatFreq === 'weekly'" class="enc-input" [(ngModel)]="repeatWeekday" aria-label="Dia da semana">
+              <option *ngFor="let d of weekdays" [ngValue]="d.value">{{ d.label }}</option>
+            </select>
+            <label *ngIf="repeatFreq === 'monthly'" class="ce-inline">Dia <input class="enc-input" type="number" min="1" max="28" [(ngModel)]="repeatMonthday" aria-label="Dia do mês" /></label>
+            <label class="ce-inline">às <input class="enc-input" type="time" [(ngModel)]="repeatTime" aria-label="Hora (Luanda)" /></label>
+            <label class="ce-inline">até <input class="enc-input" type="date" [(ngModel)]="repeatUntil" aria-label="Data de fim (opcional)" /></label>
+            <small>Hora de Luanda. A data de fim é opcional. Quem já recebeu outra campanha nas últimas 20 horas não recebe de novo nesse dia.</small>
+          </div>
           <p>
-            {{ schedule ? 'Agendar' : 'Enviar agora' }} "<strong>{{ name }}</strong>" para
-            <strong>{{ preview?.people ?? '…' }}</strong> {{ preview?.people === 1 ? 'pessoa' : 'pessoas' }}?
-            Depois de começar não se pode desfazer.
+            <ng-container *ngIf="sendMode === 'now'">Enviar agora</ng-container>
+            <ng-container *ngIf="sendMode === 'once'">Agendar</ng-container>
+            <ng-container *ngIf="sendMode === 'repeat'">{{ recurrenceText(repeatDraft) }}, enviar</ng-container>
+            "<strong>{{ name }}</strong>" para <strong>{{ preview?.people ?? '…' }}</strong> {{ preview?.people === 1 ? 'pessoa' : 'pessoas' }}?
+            <ng-container *ngIf="sendMode !== 'repeat'">Depois de começar não se pode desfazer.</ng-container>
+            <ng-container *ngIf="sendMode === 'repeat'">Podes parar a repetição a qualquer momento.</ng-container>
           </p>
           <div class="ce-actions">
             <button type="button" class="enc-btn" [disabled]="sending" (click)="confirming = false">Voltar</button>
-            <button type="button" class="enc-btn enc-btn-primary" [disabled]="sending" (click)="confirmSend()">{{ sending ? 'A enviar…' : schedule ? 'Confirmar agendamento' : 'Confirmar envio' }}</button>
+            <button type="button" class="enc-btn enc-btn-primary" [disabled]="sending" (click)="confirmSend()">{{ sending ? 'A enviar…' : sendMode === 'now' ? 'Confirmar envio' : sendMode === 'once' ? 'Confirmar agendamento' : 'Confirmar repetição' }}</button>
           </div>
         </div>
 
