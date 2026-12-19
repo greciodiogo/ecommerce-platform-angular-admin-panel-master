@@ -1,0 +1,62 @@
+<enc-page-header pretitle="Comunicação" title="Remetentes" subtitle="Endereços de onde a equipa pode enviar email. Têm de ser do domínio verificado no Resend.">
+  <button type="button" class="enc-btn enc-btn-primary" (click)="openNew()"><mat-icon fontSet="material-icons-outlined">add</mat-icon>Novo remetente</button>
+</enc-page-header>
+
+<section class="enc-card sd-panel" *ngIf="showForm">
+  <div class="enc-card-head"><h3>{{ editing ? 'Editar remetente' : 'Novo remetente' }}</h3></div>
+  <div class="enc-card-body">
+    <div class="enc-form-grid">
+      <div class="enc-field">
+        <label for="sd-email">Email<span class="enc-req">*</span></label>
+        <input id="sd-email" class="enc-input" type="email" [(ngModel)]="form.email" [disabled]="!!editing" placeholder="nome@encontrarshopping.com" />
+      </div>
+      <div class="enc-field">
+        <label for="sd-name">Nome a mostrar<span class="enc-req">*</span></label>
+        <input id="sd-name" class="enc-input" [(ngModel)]="form.displayName" maxlength="120" placeholder="Grécio Diogo" />
+      </div>
+      <div class="enc-field">
+        <label for="sd-reply">Responder para</label>
+        <input id="sd-reply" class="enc-input" type="email" [(ngModel)]="form.replyTo" placeholder="Por omissão, o próprio email" />
+      </div>
+      <div class="enc-field">
+        <label class="enc-switch sd-active"><input type="checkbox" [(ngModel)]="form.active" /><span>Ativo</span></label>
+      </div>
+    </div>
+    <div class="enc-field">
+      <label for="sd-signature">Assinatura (HTML)</label>
+      <textarea id="sd-signature" class="enc-input sd-signature" rows="4" [(ngModel)]="form.signatureHtml" placeholder="<p><strong>Grécio Diogo</strong><br>Encontrar Shopping</p>"></textarea>
+      <div class="sd-preview" *ngIf="form.signatureHtml.trim()" [innerHTML]="form.signatureHtml"></div>
+    </div>
+    <fieldset class="sd-users">
+      <legend>Quem pode enviar com este endereço</legend>
+      <label class="sd-user" *ngFor="let u of team">
+        <input type="checkbox" [checked]="form.allowedUserIds.includes(u.id)" (change)="toggleUser(u.id, $any($event.target).checked)" />
+        <span>{{ userName(u) }} <small>{{ u.email }} · {{ u.role | roleName }}</small></span>
+      </label>
+    </fieldset>
+    <div class="sd-alert" *ngIf="formError" role="alert">{{ formError }}</div>
+    <div class="enc-form-actions">
+      <button type="button" class="enc-btn" (click)="showForm = false">Cancelar</button>
+      <button type="button" class="enc-btn enc-btn-primary" [disabled]="saving" (click)="save()">{{ saving ? 'A guardar…' : 'Guardar' }}</button>
+    </div>
+  </div>
+</section>
+
+<section class="enc-card">
+  <mat-progress-bar *ngIf="loading" mode="indeterminate"></mat-progress-bar>
+  <div class="sd-alert sd-pad" *ngIf="error" role="alert">{{ error }}</div>
+  <ul class="sd-list" *ngIf="senders.length">
+    <li *ngFor="let s of senders">
+      <div class="sd-main">
+        <span class="enc-cell-strong">{{ s.displayName }} &lt;{{ s.email }}&gt;</span>
+        <span class="enc-cell-sub">Pode enviar: {{ allowedNames(s) }}<ng-container *ngIf="s.replyTo"> · responder para {{ s.replyTo }}</ng-container></span>
+      </div>
+      <span class="enc-status" [class.is-success]="s.active" [class.is-neutral]="!s.active">{{ s.active ? 'Ativo' : 'Inativo' }}</span>
+      <button type="button" class="enc-btn" (click)="edit(s)" aria-label="Editar"><mat-icon fontSet="material-icons-outlined">edit</mat-icon></button>
+      <button type="button" class="enc-btn" [class.enc-btn-danger]="deletingId === s.id" (click)="remove(s)" [attr.aria-label]="deletingId === s.id ? 'Confirmar apagar' : 'Apagar'">
+        <mat-icon fontSet="material-icons-outlined">delete</mat-icon><ng-container *ngIf="deletingId === s.id">Confirmar</ng-container>
+      </button>
+    </li>
+  </ul>
+  <enc-empty *ngIf="!loading && !error && !senders.length" title="Sem remetentes" text="Cria um remetente com o teu email e marca quem o pode usar."></enc-empty>
+</section>
