@@ -136,7 +136,8 @@ export class CampaignEditComponent implements OnInit, OnDestroy {
       this.route.paramMap.subscribe((pm) => {
         const raw = pm.get('id');
         this.id = raw ? Number(raw) : null;
-        if (this.id) this.load();
+        // Depois de criar, a navegação para /:id não precisa de recarregar
+        if (this.id && this.campaign?.id !== this.id) this.load();
         else this.preview$.next();
       }),
     );
@@ -261,6 +262,13 @@ export class CampaignEditComponent implements OnInit, OnDestroy {
 
   closeUserSuggestions() {
     setTimeout(() => (this.userSuggestions = []), 150);
+  }
+
+  /** O editor também emite ao ser preenchido: só conta como alteração se o conteúdo mudou */
+  onEmailHtml(html: string) {
+    if (html === this.emailHtml) return;
+    this.emailHtml = html;
+    this.changed();
   }
 
   changed() {
