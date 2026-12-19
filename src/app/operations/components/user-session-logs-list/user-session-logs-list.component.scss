@@ -17,3 +17,44 @@
     flex: 0 1 200px;
   }
 }
+
+.sl-online-count {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #0b6b3a;
+
+  &::before {
+    content: '';
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #12b76a;
+  }
+}
+
+/* Bolinha acesa: utilizador online agora */
+.enc-status.sl-online::before {
+  background: #12b76a;
+  animation: sl-pulse 2s ease-out infinite;
+}
+
+@keyframes sl-pulse {
+  0% {
+    box-shadow: 0 0 0 0 rgba(18, 183, 106, 0.6);
+  }
+  70% {
+    box-shadow: 0 0 0 6px rgba(18, 183, 106, 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(18, 183, 106, 0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .enc-status.sl-online::before {
+    animation: none;
+  }
+}
