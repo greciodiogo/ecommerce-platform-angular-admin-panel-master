@@ -1,0 +1,179 @@
+<enc-page-header pretitle="Comunicação" title="Email" subtitle="Escreve a qualquer pessoa em teu nome, por exemplo a um investidor. As respostas chegam à tua caixa de correio."></enc-page-header>
+
+<div class="em-off" *ngIf="!configured" role="status">
+  <mat-icon fontSet="material-icons-outlined" aria-hidden="true">power_settings_new</mat-icon>
+  <div><strong>O envio de email não está ligado neste ambiente.</strong> Falta configurar o Resend (RESEND_API_KEY).</div>
+</div>
+
+<section class="enc-card em-compose">
+  <div class="enc-card-head"><h3>Novo email</h3></div>
+  <div class="enc-card-body">
+    <div class="em-alert" *ngIf="sendersLoaded && !senders.length" role="alert">
+      Ainda não tens nenhum remetente autorizado. Pede a um administrador para te dar acesso em <a routerLink="/communications/senders">Remetentes</a>.
+    </div>
+
+    <div class="em-row">
+      <label for="em-from">De</label>
+      <select id="em-from" class="enc-input" [(ngModel)]="senderId" [disabled]="!senders.length">
+        <option *ngFor="let s of senders" [ngValue]="s.id">{{ s.displayName }} &lt;{{ s.email }}&gt;</option>
+      </select>
+    </div>
+
+    <div class="em-row em-recipients">
+      <label for="em-to">Para</label>
+      <div class="em-field">
+        <input id="em-to" class="enc-input" [(ngModel)]="to" (ngModelChange)="onRecipientInput('to', $event)" (focus)="activeField = 'to'" (blur)="closeSuggestions()" placeholder="nome@empresa.com, …" autocomplete="off" />
+        <ng-container *ngTemplateOutlet="suggest; context: { field: 'to' }"></ng-container>
+      </div>
+      <button type="button" class="enc-link-btn" *ngIf="!showCc" (click)="showCc = true">Cc / Bcc</button>
+    </div>
+    <ng-container *ngIf="showCc">
+      <div class="em-row em-recipients">
+        <label for="em-cc">Cc</label>
+        <div class="em-field">
+          <input id="em-cc" class="enc-input" [(ngModel)]="cc" (ngModelChange)="onRecipientInput('cc', $event)" (focus)="activeField = 'cc'" (blur)="closeSuggestions()" autocomplete="off" />
+          <ng-container *ngTemplateOutlet="suggest; context: { field: 'cc' }"></ng-container>
+        </div>
+      </div>
+      <div class="em-row em-recipients">
+        <label for="em-bcc">Bcc</label>
+        <div class="em-field">
+          <input id="em-bcc" class="enc-input" [(ngModel)]="bcc" (ngModelChange)="onRecipientInput('bcc', $event)" (focus)="activeField = 'bcc'" (blur)="closeSuggestions()" autocomplete="off" />
+          <ng-container *ngTemplateOutlet="suggest; context: { field: 'bcc' }"></ng-container>
+        </div>
+      </div>
+    </ng-container>
+
+    <ng-template #suggest let-field="field">
+      <ul class="em-suggest" *ngIf="activeField === field && suggestions.length" role="listbox" aria-label="Sugestões">
+        <li *ngFor="let s of suggestions" role="option" (mousedown)="pick(s)">
+          <span class="enc-cell-strong">{{ s.name || s.email }}</span>
+          <span class="enc-cell-sub">{{ s.email }} · {{ kindLabels[s.kind] }}</span>
+        </li>
+      </ul>
+    </ng-template>
+
+    <div class="em-row">
+      <label for="em-subject">Assunto</label>
+      <input id="em-subject" class="enc-input" [(ngModel)]="subject" (ngModelChange)="confirming = false" maxlength="400" />
+    </div>
+
+    <app-rich-editor (htmlChange)="html = $event; confirming = false"></app-rich-editor>
+
+    <div class="em-attach">
+      <label class="enc-btn em-file">
+        <mat-icon fontSet="material-icons-outlined">attach_file</mat-icon>Anexar
+        <input #fileInput type="file" multiple (change)="addFiles(fileInput)" />
+      </label>
+      <span class="em-chip" *ngFor="let f of files; let i = index">
+        <mat-icon fontSet="material-icons-outlined" aria-hidden="true">description</mat-icon>{{ f.name }} <small>{{ size(f.size) }}</small>
+        <button type="button" (click)="removeFile(i)" [attr.aria-label]="'Remover ' + f.name"><mat-icon>close</mat-icon></button>
+      </span>
+      <span class="enc-cell-sub" *ngIf="files.length">{{ size(filesBytes) }} de 25 MB</span>
+    </div>
+
+    <label class="enc-switch em-signature" *ngIf="sender?.signatureHtml">
+      <input type="checkbox" [(ngModel)]="includeSignature" />
+      <span>Juntar a assinatura de {{ sender?.displayName }}</span>
+    </label>
+
+    <div class="em-confirm" *ngIf="confirming" role="alert">
+      Enviar "<strong>{{ subject }}</strong>" para <strong>{{ recipientCount }}</strong> {{ recipientCount === 1 ? 'pessoa' : 'pessoas' }}, de <code>{{ sender?.email }}</code>?
+    </div>
+    <div class="em-alert" *ngIf="sendError" role="alert">{{ sendError }}</div>
+    <div class="em-result" *ngIf="lastResult" [class.is-bad]="lastResult.status === 'failed'" role="status">
+      <ng-container *ngIf="lastResult.status !== 'failed'">Email enviado para {{ lastResult.to.join(', ') }}.</ng-container>
+      <ng-container *ngIf="lastResult.status === 'failed'">O Resend recusou o envio: {{ lastResult.error }}</ng-container>
+    </div>
+
+    <div class="enc-form-actions">
+      <button *ngIf="!confirming" type="button" class="enc-btn enc-btn-primary" [disabled]="!senders.length || !configured" (click)="askConfirm()">
+        <mat-icon fontSet="material-icons-outlined">send</mat-icon>Enviar
+      </button>
+      <ng-container *ngIf="confirming">
+        <button type="button" class="enc-btn" [disabled]="sending" (click)="confirming = false">Voltar</button>
+        <button type="button" class="enc-btn enc-btn-primary" [disabled]="sending" (click)="send()">{{ sending ? 'A enviar…' : 'Confirmar envio' }}</button>
+      </ng-container>
+    </div>
+  </div>
+</section>
+
+<section class="enc-card">
+  <div class="enc-list-toolbar">
+    <h3 class="em-title">Enviados</h3>
+    <label class="enc-search">
+      <mat-icon fontSet="material-icons-outlined" aria-hidden="true">search</mat-icon>
+      <input type="search" [(ngModel)]="search" (ngModelChange)="onSearch()" placeholder="Assunto ou email" aria-label="Pesquisar emails enviados" />
+    </label>
+  </div>
+
+  <mat-progress-bar *ngIf="loading" mode="indeterminate"></mat-progress-bar>
+  <div class="em-alert em-pad" *ngIf="error" role="alert">{{ error }}</div>
+
+  <div class="enc-table-wrap" *ngIf="!error">
+    <table mat-table class="enc-table" [dataSource]="rows" multiTemplateDataRows>
+      <ng-container matColumnDef="expand">
+        <th mat-header-cell *matHeaderCellDef><span class="cdk-visually-hidden">Detalhes</span></th>
+        <td mat-cell *matCellDef="let r" style="width: 44px">
+          <button type="button" class="enc-expand-btn" [class.is-open]="expandedId === r.id" [attr.aria-expanded]="expandedId === r.id" aria-label="Ver email" (click)="toggle(r); $event.stopPropagation()">
+            <mat-icon fontSet="material-icons-outlined">chevron_right</mat-icon>
+          </button>
+        </td>
+      </ng-container>
+      <ng-container matColumnDef="created">
+        <th mat-header-cell *matHeaderCellDef>Data</th>
+        <td mat-cell *matCellDef="let r" style="white-space: nowrap">{{ r.created | date: 'dd/MM/yyyy' }}<span class="enc-cell-sub">{{ r.created | date: 'HH:mm' }}</span></td>
+      </ng-container>
+      <ng-container matColumnDef="to">
+        <th mat-header-cell *matHeaderCellDef>Para</th>
+        <td mat-cell *matCellDef="let r">
+          <span class="enc-cell-strong">{{ r.to.join(', ') }}</span>
+          <span class="enc-cell-sub">de {{ r.fromAddress }}</span>
+        </td>
+      </ng-container>
+      <ng-container matColumnDef="subject">
+        <th mat-header-cell *matHeaderCellDef>Assunto</th>
+        <td mat-cell *matCellDef="let r">
+          {{ r.subject }}
+          <span class="enc-cell-sub" *ngIf="r.attachments?.length"><mat-icon class="em-inline-icon" fontSet="material-icons-outlined" aria-hidden="true">attach_file</mat-icon>{{ r.attachments.length }} {{ r.attachments.length === 1 ? 'anexo' : 'anexos' }}</span>
+        </td>
+      </ng-container>
+      <ng-container matColumnDef="status">
+        <th mat-header-cell *matHeaderCellDef>Estado</th>
+        <td mat-cell *matCellDef="let r">
+          <span class="enc-status is-{{ tone(r.status) }}" [attr.title]="r.error || null">{{ label(r.status) }}</span>
+          <span class="enc-cell-sub" *ngIf="r.openedAt">aberto {{ r.openedAt | date: 'dd/MM, HH:mm' }}</span>
+        </td>
+      </ng-container>
+
+      <ng-container matColumnDef="detail">
+        <td mat-cell *matCellDef="let r" [attr.colspan]="columns.length" class="enc-detail-cell">
+          <div class="enc-detail" *ngIf="expandedId === r.id">
+            <div class="enc-detail-inner">
+              <mat-progress-bar *ngIf="!expanded" mode="indeterminate"></mat-progress-bar>
+              <ng-container *ngIf="expanded">
+                <div class="enc-detail-grid">
+                  <div><span class="enc-label">De</span><span>{{ expanded.fromAddress }}</span></div>
+                  <div><span class="enc-label">Responder para</span><span>{{ expanded.replyTo || '—' }}</span></div>
+                  <div><span class="enc-label">Para</span><span>{{ expanded.to.join(', ') }}</span></div>
+                  <div *ngIf="expanded.cc.length"><span class="enc-label">Cc</span><span>{{ expanded.cc.join(', ') }}</span></div>
+                  <div *ngIf="expanded.bcc?.length"><span class="enc-label">Bcc</span><span>{{ expanded.bcc?.join(', ') }}</span></div>
+                  <div *ngIf="expanded.attachments.length"><span class="enc-label">Anexos</span><span>{{ attachmentNames(expanded) }}</span></div>
+                  <div *ngIf="expanded.error"><span class="enc-label">Erro</span><span>{{ expanded.error }}</span></div>
+                </div>
+                <div class="em-preview" [innerHTML]="expanded.html"></div>
+              </ng-container>
+            </div>
+          </div>
+        </td>
+      </ng-container>
+
+      <tr mat-header-row *matHeaderRowDef="columns"></tr>
+      <tr mat-row *matRowDef="let r; columns: columns" class="enc-row" [class.is-expanded]="expandedId === r.id" (click)="toggle(r)"></tr>
+      <tr mat-row *matRowDef="let r; columns: ['detail']" class="enc-detail-row"></tr>
+    </table>
+  </div>
+
+  <enc-empty *ngIf="!loading && !error && !rows.length" title="Ainda não enviaste emails" text="Os emails que enviares aqui aparecem nesta lista, com o estado de entrega."></enc-empty>
+  <mat-paginator *ngIf="total > perPage" [length]="total" [pageIndex]="page - 1" [pageSize]="perPage" [pageSizeOptions]="[25, 50, 100]" (page)="onPage($event)" aria-label="Páginas de emails"></mat-paginator>
+</section>

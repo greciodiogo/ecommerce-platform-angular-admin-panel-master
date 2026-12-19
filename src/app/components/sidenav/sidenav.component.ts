@@ -100,6 +100,15 @@ const MENU: NavSection[] = [
     ],
   },
   {
+    label: 'Comunicação',
+    icon: 'campaign',
+    items: [
+      { label: 'Email', icon: 'mail', link: '/communications/email', roles: A },
+      { label: 'Contactos externos', icon: 'contacts', link: '/communications/contacts', roles: A },
+      { label: 'Remetentes', icon: 'alternate_email', link: '/communications/senders', roles: A },
+    ],
+  },
+  {
     label: 'Configuração',
     icon: 'tune',
     items: [

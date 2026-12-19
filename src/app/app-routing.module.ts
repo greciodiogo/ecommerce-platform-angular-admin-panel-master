@@ -90,6 +90,14 @@ const routes: Routes = [
           import('./operations/operations.module').then((m) => m.OperationsModule),
       },
       {
+        title: 'Comunicação',
+        path: 'communications',
+        canActivate: [AuthRoleGuard],
+        data: { roles: [RoleEnum.Admin] },
+        loadChildren: () =>
+          import('./communications/communications.module').then((m) => m.CommunicationsModule),
+      },
+      {
         title: 'Splash Screens',
         path: 'splash-screens',
         canActivate: [AuthRoleGuard],
