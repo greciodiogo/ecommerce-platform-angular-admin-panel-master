@@ -35,7 +35,7 @@
   border-radius: 8px;
   cursor: pointer;
 
-  span { display: flex; flex-direction: column; gap: 2px; font-size: 14px; }
+  span { display: flex; flex-direction: column; gap: 2px; font-size: 14px; min-width: 0; overflow-wrap: anywhere; }
   small { color: var(--enc-text-2); font-size: 12.5px; }
   input { margin-top: 3px; }
   &.is-on { border-color: var(--enc-accent-strong, #dc9e00); background: #fffaf0; }
