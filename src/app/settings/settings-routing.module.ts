@@ -5,6 +5,7 @@ import { SettingsComponent } from './pages/settings/settings.component';
 import { DeliverySettingsPageComponent } from './pages/delivery-settings-page/delivery-settings-page.component';
 import { DeliveryZonesPageComponent } from './pages/delivery-zones-page/delivery-zones-page.component';
 import { SearchTagsPageComponent } from './pages/search-tags-page/search-tags-page.component';
+import { PlatformStatusPageComponent } from './pages/platform-status-page/platform-status-page.component';
 import { User } from '../core/api';
 import RoleEnum = User.RoleEnum;
 
@@ -29,6 +30,13 @@ const routes: Routes = [
     canActivate: [AuthRoleGuard],
     data: { roles: [RoleEnum.Admin] },
     component: DeliveryZonesPageComponent,
+  },
+  {
+    title: 'Estado da plataforma',
+    path: 'platform-status',
+    canActivate: [AuthRoleGuard],
+    data: { roles: [RoleEnum.Admin] },
+    component: PlatformStatusPageComponent,
   },
   {
     title: 'Tags de pesquisa',

@@ -49,10 +49,12 @@ import { SearchTagFormDialogComponent } from './components/search-tags/search-ta
 import { DeliverySettingsPageComponent } from './pages/delivery-settings-page/delivery-settings-page.component';
 import { DeliveryZonesPageComponent } from './pages/delivery-zones-page/delivery-zones-page.component';
 import { SearchTagsPageComponent } from './pages/search-tags-page/search-tags-page.component';
+import { PlatformStatusPageComponent } from './pages/platform-status-page/platform-status-page.component';
 
 @NgModule({
   declarations: [
     SettingsComponent,
+    PlatformStatusPageComponent,
     SettingsListComponent,
     SettingAddFormComponent,
     ExportComponent,

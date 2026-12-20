@@ -118,6 +118,7 @@ const MENU: NavSection[] = [
       { label: 'Entregas', icon: 'local_shipping', link: '/settings/delivery-settings', roles: A },
       { label: 'Zonas de entrega', icon: 'map', link: '/settings/delivery-zones', roles: A },
       { label: 'FAQs', icon: 'help_outline', link: '/catalog/faqs', roles: AM },
+      { label: 'Estado da plataforma', icon: 'toggle_on', link: '/settings/platform-status', roles: A },
       { label: 'Definições', icon: 'settings', link: '/settings', roles: A, exact: true },
       { label: 'Splash screens', icon: 'smartphone', link: '/splash-screens', roles: A },
       { label: 'Banners', icon: 'view_carousel', link: '/banners', roles: A, disabled: true },

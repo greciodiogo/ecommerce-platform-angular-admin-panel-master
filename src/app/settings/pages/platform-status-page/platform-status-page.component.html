@@ -1,0 +1,149 @@
+<enc-page-header pretitle="Configuração" title="Estado da plataforma"
+  subtitle="Manutenção, avisos e versão mínima do site e das apps. As mudanças chegam aos clientes em menos de 1 minuto, sem novas versões.">
+  <button type="button" class="enc-btn enc-btn-primary" (click)="save()" [disabled]="!status || saving">
+    <mat-icon fontSet="material-icons-outlined">save</mat-icon>{{ saving ? 'A guardar…' : 'Guardar' }}
+  </button>
+</enc-page-header>
+
+<mat-progress-bar *ngIf="loading" mode="indeterminate"></mat-progress-bar>
+<div class="ps-alert is-danger" *ngIf="error" role="alert">
+  {{ error }} <button type="button" class="enc-link-btn" (click)="load()">Tentar de novo</button>
+</div>
+
+<ng-container *ngIf="status">
+  <div class="ps-alert is-warning" *ngIf="maintenanceOn.length" role="status">
+    <mat-icon fontSet="material-icons-outlined" aria-hidden="true">construction</mat-icon>
+    Em manutenção agora: <strong>{{ maintenanceOn.map(channelLabel).join(', ') }}</strong>
+  </div>
+
+  <!-- 1. Manutenção -->
+  <section class="enc-card">
+    <div class="enc-card-head">
+      <h2>Modo manutenção</h2>
+      <span class="enc-cell-sub">Mostra um ecrã de manutenção em vez do site ou da app.</span>
+    </div>
+    <div class="enc-card-body ps-channels">
+      <div class="ps-channel" *ngFor="let c of channels" [class.is-on]="status.maintenance[c.key].enabled">
+        <div class="ps-channel-head">
+          <mat-icon fontSet="material-icons-outlined" aria-hidden="true">{{ c.icon }}</mat-icon>
+          <strong>{{ c.label }}</strong>
+          <label class="enc-switch">
+            <input type="checkbox" [(ngModel)]="status.maintenance[c.key].enabled" [name]="'mt-' + c.key" />
+            <span>{{ status.maintenance[c.key].enabled ? 'Em manutenção' : 'Normal' }}</span>
+          </label>
+        </div>
+        <div class="enc-field">
+          <label [for]="'mt-title-' + c.key">Título</label>
+          <input [id]="'mt-title-' + c.key" [(ngModel)]="status.maintenance[c.key].title" maxlength="120" />
+        </div>
+        <div class="enc-field">
+          <label [for]="'mt-msg-' + c.key">Mensagem</label>
+          <textarea [id]="'mt-msg-' + c.key" rows="3" [(ngModel)]="status.maintenance[c.key].message" maxlength="600"></textarea>
+        </div>
+        <div class="enc-field">
+          <label [for]="'mt-until-' + c.key">Previsão de regresso (opcional)</label>
+          <input [id]="'mt-until-' + c.key" type="datetime-local" [(ngModel)]="untilLocal[c.key]" />
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2. Avisos -->
+  <section class="enc-card">
+    <div class="enc-card-head">
+      <h2>Avisos</h2>
+      <button type="button" class="enc-btn enc-btn-sm" (click)="addNotice()">
+        <mat-icon fontSet="material-icons-outlined">add</mat-icon>Novo aviso
+      </button>
+    </div>
+    <div class="enc-card-body">
+      <p class="enc-cell-sub" *ngIf="!notices.length">Sem avisos. Um aviso aparece numa faixa no topo do site e das apps.</p>
+      <div class="ps-notice" *ngFor="let n of notices; let i = index" [class.is-off]="!n.active" [attr.data-level]="n.level">
+        <div class="ps-notice-head">
+          <label class="enc-switch">
+            <input type="checkbox" [(ngModel)]="n.active" [name]="'nt-on-' + i" />
+            <span>{{ n.active ? 'Ativo' : 'Inativo' }}</span>
+          </label>
+          <span class="ps-chips">
+            <button type="button" *ngFor="let c of channels" class="ps-chip" [class.is-on]="hasChannel(n, c.key)"
+              (click)="toggleChannel(n, c.key)" [attr.aria-pressed]="hasChannel(n, c.key)">{{ c.label }}</button>
+          </span>
+          <button type="button" class="enc-btn enc-btn-sm enc-btn-danger" (click)="removeNotice(i)" aria-label="Apagar aviso">
+            <mat-icon fontSet="material-icons-outlined">delete</mat-icon>
+          </button>
+        </div>
+        <div class="enc-form-grid">
+          <div class="enc-field is-full">
+            <label [for]="'nt-text-' + i">Texto <span class="enc-req">*</span></label>
+            <input [id]="'nt-text-' + i" [(ngModel)]="n.text" maxlength="300" placeholder="Ex.: Entregas suspensas no dia 25 de dezembro." />
+          </div>
+          <div class="enc-field">
+            <label [for]="'nt-level-' + i">Tipo</label>
+            <select [id]="'nt-level-' + i" [(ngModel)]="n.level">
+              <option *ngFor="let l of levels" [ngValue]="l.key">{{ l.label }}</option>
+            </select>
+          </div>
+          <div class="enc-field">
+            <label class="enc-switch ps-inline">
+              <input type="checkbox" [(ngModel)]="n.dismissible" [name]="'nt-dis-' + i" />
+              <span>O cliente pode fechar</span>
+            </label>
+          </div>
+          <div class="enc-field">
+            <label [for]="'nt-link-' + i">Link (opcional)</label>
+            <input [id]="'nt-link-' + i" [(ngModel)]="n.linkUrl" placeholder="https://… ou /pagina" />
+          </div>
+          <div class="enc-field">
+            <label [for]="'nt-linklabel-' + i">Texto do link</label>
+            <input [id]="'nt-linklabel-' + i" [(ngModel)]="n.linkLabel" maxlength="40" placeholder="Saber mais" />
+          </div>
+          <div class="enc-field">
+            <label [for]="'nt-start-' + i">Começa (opcional)</label>
+            <input [id]="'nt-start-' + i" type="datetime-local" [(ngModel)]="n.startsLocal" />
+          </div>
+          <div class="enc-field">
+            <label [for]="'nt-end-' + i">Acaba (opcional)</label>
+            <input [id]="'nt-end-' + i" type="datetime-local" [(ngModel)]="n.endsLocal" />
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. Versões das apps -->
+  <section class="enc-card">
+    <div class="enc-card-head">
+      <h2>Versão das apps</h2>
+      <span class="enc-cell-sub">Obrigar ou sugerir a atualização a quem tem versões antigas.</span>
+    </div>
+    <div class="enc-card-body ps-apps">
+      <div class="ps-app" *ngFor="let p of ['android', 'ios']">
+        <h3>{{ p === 'android' ? 'Android' : 'iOS' }}</h3>
+        <div class="enc-form-grid">
+          <div class="enc-field">
+            <label [for]="'ap-min-' + p">Versão mínima (obrigatória)</label>
+            <input [id]="'ap-min-' + p" [(ngModel)]="$any(status.apps)[p].minVersion" placeholder="ex.: 2.3.2" />
+            <span class="enc-hint">Abaixo desta, a app só mostra "Atualize a app".</span>
+          </div>
+          <div class="enc-field">
+            <label [for]="'ap-rec-' + p">Versão recomendada</label>
+            <input [id]="'ap-rec-' + p" [(ngModel)]="$any(status.apps)[p].recommendedVersion" placeholder="ex.: 2.3.3" />
+            <span class="enc-hint">Abaixo desta, sugere atualizar mas deixa continuar.</span>
+          </div>
+          <div class="enc-field is-full">
+            <label [for]="'ap-msg-' + p">Mensagem</label>
+            <input [id]="'ap-msg-' + p" [(ngModel)]="$any(status.apps)[p].message" maxlength="300" />
+          </div>
+          <div class="enc-field is-full">
+            <label [for]="'ap-url-' + p">Link da loja</label>
+            <input [id]="'ap-url-' + p" [(ngModel)]="$any(status.apps)[p].storeUrl" />
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <p class="enc-cell-sub" *ngIf="status.updatedAt">
+    Última alteração: {{ status.updatedAt | date: 'dd/MM/yyyy HH:mm' }}<ng-container *ngIf="status.updatedBy"> por {{ status.updatedBy }}</ng-container>
+  </p>
+</ng-container>
