@@ -1,0 +1,121 @@
+<enc-page-header pretitle="Comunicação" title="Contactos externos" subtitle="Pessoas fora da plataforma: investidores, imprensa, parceiros. Usa etiquetas para os agrupar.">
+  <button type="button" class="enc-btn" (click)="openImport()"><mat-icon fontSet="material-icons-outlined">upload_file</mat-icon>Importar CSV</button>
+  <button type="button" class="enc-btn enc-btn-primary" (click)="openNew()"><mat-icon fontSet="material-icons-outlined">person_add</mat-icon>Novo contacto</button>
+</enc-page-header>
+
+<section class="enc-card ct-panel" *ngIf="panel === 'form'">
+  <div class="enc-card-head"><h3>{{ editing ? 'Editar contacto' : 'Novo contacto' }}</h3></div>
+  <div class="enc-card-body">
+    <div class="enc-form-grid">
+      <div class="enc-field">
+        <label for="ct-email">Email<span class="enc-req">*</span></label>
+        <input id="ct-email" class="enc-input" type="email" [(ngModel)]="form.email" [disabled]="!!editing" />
+      </div>
+      <div class="enc-field">
+        <label for="ct-name">Nome</label>
+        <input id="ct-name" class="enc-input" [(ngModel)]="form.name" maxlength="160" />
+      </div>
+      <div class="enc-field">
+        <label for="ct-company">Empresa</label>
+        <input id="ct-company" class="enc-input" [(ngModel)]="form.company" maxlength="160" />
+      </div>
+      <div class="enc-field">
+        <label for="ct-tags">Etiquetas</label>
+        <input id="ct-tags" class="enc-input" [(ngModel)]="form.tags" placeholder="investidor, imprensa" list="ct-tag-list" />
+        <datalist id="ct-tag-list"><option *ngFor="let t of tags" [value]="t"></option></datalist>
+      </div>
+    </div>
+    <div class="enc-field">
+      <label for="ct-notes">Notas</label>
+      <textarea id="ct-notes" class="enc-input" rows="2" [(ngModel)]="form.notes"></textarea>
+    </div>
+    <div class="ct-alert" *ngIf="formError" role="alert">{{ formError }}</div>
+    <div class="enc-form-actions">
+      <button type="button" class="enc-btn" (click)="panel = 'none'">Cancelar</button>
+      <button type="button" class="enc-btn enc-btn-primary" [disabled]="saving" (click)="save()">{{ saving ? 'A guardar…' : 'Guardar' }}</button>
+    </div>
+  </div>
+</section>
+
+<section class="enc-card ct-panel" *ngIf="panel === 'import'">
+  <div class="enc-card-head"><h3>Importar contactos</h3></div>
+  <div class="enc-card-body">
+    <p class="ct-help">Ficheiro CSV com cabeçalho. A coluna <code>email</code> é obrigatória; <code>nome</code>, <code>empresa</code> e <code>etiquetas</code> (separadas por <code>|</code>) são opcionais. Contactos que já existem são atualizados sem apagar nada.</p>
+    <div class="ct-import-row">
+      <label class="enc-btn ct-file">
+        <mat-icon fontSet="material-icons-outlined">folder_open</mat-icon>Escolher ficheiro
+        <input #csvInput type="file" accept=".csv,text/csv" (change)="readFile(csvInput)" />
+      </label>
+      <input class="enc-input" [(ngModel)]="importTags" placeholder="Etiquetas para todos (opcional)" aria-label="Etiquetas para todos os contactos importados" />
+    </div>
+    <textarea class="enc-input ct-csv" rows="6" [(ngModel)]="csv" placeholder="email,nome,empresa,etiquetas&#10;ana@fundo.com,Ana Silva,Fundo X,investidor" aria-label="Conteúdo CSV"></textarea>
+    <div class="ct-result" *ngIf="importResult" role="status">
+      {{ importResult.created }} {{ importResult.created === 1 ? 'novo' : 'novos' }}, {{ importResult.updated }} {{ importResult.updated === 1 ? 'atualizado' : 'atualizados' }}<ng-container *ngIf="importResult.skipped.length">, {{ importResult.skipped.length }} ignorados</ng-container>.
+      <ul *ngIf="importResult.skipped.length">
+        <li *ngFor="let s of importResult.skipped.slice(0, 20)">Linha {{ s.line }}: {{ s.reason === 'invalid email' ? 'email inválido' : s.reason === 'duplicate in file' ? 'repetido no ficheiro' : s.reason }}</li>
+      </ul>
+    </div>
+    <div class="ct-alert" *ngIf="formError" role="alert">{{ formError }}</div>
+    <div class="enc-form-actions">
+      <button type="button" class="enc-btn" (click)="panel = 'none'">Fechar</button>
+      <button type="button" class="enc-btn enc-btn-primary" [disabled]="importing || !csv.trim()" (click)="runImport()">{{ importing ? 'A importar…' : 'Importar' }}</button>
+    </div>
+  </div>
+</section>
+
+<section class="enc-card">
+  <div class="enc-list-toolbar">
+    <div class="enc-tabs" role="group" aria-label="Etiqueta">
+      <button type="button" [class.is-on]="tag === ''" (click)="setTag('')">Todos</button>
+      <button type="button" *ngFor="let t of tags" [class.is-on]="tag === t" (click)="setTag(t)">{{ t }}</button>
+    </div>
+    <label class="enc-search">
+      <mat-icon fontSet="material-icons-outlined" aria-hidden="true">search</mat-icon>
+      <input type="search" [(ngModel)]="search" (ngModelChange)="onSearch()" placeholder="Nome, email ou empresa" aria-label="Pesquisar contactos" />
+    </label>
+  </div>
+
+  <mat-progress-bar *ngIf="loading" mode="indeterminate"></mat-progress-bar>
+  <div class="ct-alert ct-pad" *ngIf="error" role="alert">{{ error }}</div>
+
+  <div class="enc-table-wrap" *ngIf="!error">
+    <table mat-table class="enc-table" [dataSource]="rows">
+      <ng-container matColumnDef="name">
+        <th mat-header-cell *matHeaderCellDef>Nome</th>
+        <td mat-cell *matCellDef="let c"><span class="enc-cell-strong">{{ c.name || '—' }}</span><span class="enc-cell-sub">{{ c.company }}</span></td>
+      </ng-container>
+      <ng-container matColumnDef="email">
+        <th mat-header-cell *matHeaderCellDef>Email</th>
+        <td mat-cell *matCellDef="let c">{{ c.email }}</td>
+      </ng-container>
+      <ng-container matColumnDef="tags">
+        <th mat-header-cell *matHeaderCellDef>Etiquetas</th>
+        <td mat-cell *matCellDef="let c"><span class="ct-tag" *ngFor="let t of c.tags">{{ t }}</span></td>
+      </ng-container>
+      <ng-container matColumnDef="status">
+        <th mat-header-cell *matHeaderCellDef>Comunicações</th>
+        <td mat-cell *matCellDef="let c">
+          <span class="enc-status" [class.is-success]="!c.unsubscribedAt" [class.is-neutral]="c.unsubscribedAt">{{ c.unsubscribedAt ? 'Não recebe' : 'Recebe' }}</span>
+        </td>
+      </ng-container>
+      <ng-container matColumnDef="actions">
+        <th mat-header-cell *matHeaderCellDef><span class="cdk-visually-hidden">Ações</span></th>
+        <td mat-cell *matCellDef="let c" class="ct-actions">
+          <a class="enc-btn" [routerLink]="['/communications/email']" [queryParams]="{ to: c.email }" *ngIf="!c.unsubscribedAt"><mat-icon fontSet="material-icons-outlined">mail</mat-icon>Escrever</a>
+          <button type="button" class="enc-btn" (click)="edit(c)" aria-label="Editar"><mat-icon fontSet="material-icons-outlined">edit</mat-icon></button>
+          <button type="button" class="enc-btn" (click)="toggleSubscription(c)" [attr.aria-label]="c.unsubscribedAt ? 'Voltar a receber' : 'Deixar de receber'" [attr.title]="c.unsubscribedAt ? 'Voltar a receber' : 'Deixar de receber'">
+            <mat-icon fontSet="material-icons-outlined">{{ c.unsubscribedAt ? 'notifications_active' : 'notifications_off' }}</mat-icon>
+          </button>
+          <button type="button" class="enc-btn" [class.enc-btn-danger]="deletingId === c.id" (click)="remove(c)" [attr.aria-label]="deletingId === c.id ? 'Confirmar apagar' : 'Apagar'">
+            <mat-icon fontSet="material-icons-outlined">delete</mat-icon><ng-container *ngIf="deletingId === c.id">Confirmar</ng-container>
+          </button>
+        </td>
+      </ng-container>
+      <tr mat-header-row *matHeaderRowDef="columns"></tr>
+      <tr mat-row *matRowDef="let c; columns: columns"></tr>
+    </table>
+  </div>
+
+  <enc-empty *ngIf="!loading && !error && !rows.length" title="Sem contactos" text="Adiciona um contacto ou importa uma lista em CSV."></enc-empty>
+  <mat-paginator *ngIf="total > perPage" [length]="total" [pageIndex]="page - 1" [pageSize]="perPage" [pageSizeOptions]="[50, 100, 200]" (page)="onPage($event)" aria-label="Páginas de contactos"></mat-paginator>
+</section>
