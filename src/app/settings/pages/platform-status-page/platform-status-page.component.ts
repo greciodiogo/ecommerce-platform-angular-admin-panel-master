@@ -1,5 +1,7 @@
 import { Component, OnInit } from '@angular/core';
 import { MatSnackBar } from '@angular/material/snack-bar';
+import { MatDialog } from '@angular/material/dialog';
+import { ConfirmDialogComponent } from '../../../shared/components/confirm-dialog/confirm-dialog.component';
 import {
   CHANNELS,
   NoticeLevel,
@@ -40,11 +42,13 @@ export class PlatformStatusPageComponent implements OnInit {
   status: PlatformStatus | null = null;
   untilLocal: Record<PlatformChannel, string> = { web: '', android: '', ios: '' };
   notices: NoticeForm[] = [];
+  /** Canais que já estavam em manutenção quando a página carregou (só se pede confirmação para os novos). */
+  private wasOn = new Set<PlatformChannel>();
   loading = true;
   saving = false;
   error = '';
 
-  constructor(private service: PlatformStatusService, private snack: MatSnackBar) {}
+  constructor(private service: PlatformStatusService, private snack: MatSnackBar, private dialog: MatDialog) {}
 
   ngOnInit(): void {
     this.load();
@@ -64,6 +68,7 @@ export class PlatformStatusPageComponent implements OnInit {
 
   private apply(s: PlatformStatus): void {
     this.status = s;
+    this.wasOn = new Set(CHANNELS.filter((c) => s.maintenance[c.key].enabled).map((c) => c.key));
     for (const c of CHANNELS) this.untilLocal[c.key] = toLocal(s.maintenance[c.key].until);
     this.notices = s.notices.map((n) => ({ ...n, startsLocal: toLocal(n.startsAt), endsLocal: toLocal(n.endsAt) }));
     this.loading = false;
@@ -109,10 +114,21 @@ export class PlatformStatusPageComponent implements OnInit {
   save(): void {
     if (!this.status || this.saving) return;
     const s = this.status;
-    const turningOn = CHANNELS.filter((c) => s.maintenance[c.key].enabled).map((c) => c.label);
-    if (turningOn.length && !confirm(`Confirmas o modo manutenção em: ${turningOn.join(', ')}? Os clientes deixam de conseguir usar esses canais.`)) {
-      return;
-    }
+    const turningOn = CHANNELS.filter((c) => s.maintenance[c.key].enabled && !this.wasOn.has(c.key)).map((c) => c.label);
+    if (!turningOn.length) return this.doSave(s);
+    this.dialog
+      .open(ConfirmDialogComponent, {
+        data: {
+          title: 'Ligar o modo manutenção?',
+          message: `Em manutenção: ${turningOn.join(', ')}. Os clientes deixam de conseguir usar esses canais até desligares.`,
+          confirmButton: 'Sim, guardar',
+        },
+      })
+      .afterClosed()
+      .subscribe((ok) => ok && this.doSave(s));
+  }
+
+  private doSave(s: PlatformStatus): void {
     const payload: PlatformStatus = {
       ...s,
       maintenance: {
