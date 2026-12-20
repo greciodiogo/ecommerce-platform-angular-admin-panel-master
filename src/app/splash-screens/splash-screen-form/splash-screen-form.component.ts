@@ -48,7 +48,7 @@ export class SplashScreenFormComponent implements OnInit {
         this.currentSplashScreen = data;
         this.form.patchValue(data);
         if (data.imageUrl) {
-          this.imagePreview = this.splashScreensService.getImageUrl(data.imageUrl);
+          this.imagePreview = this.splashScreensService.getImageUrl(data.imageUrl, data.imageSrc);
         }
         this.loading = false;
       },
@@ -103,7 +103,7 @@ export class SplashScreenFormComponent implements OnInit {
   removeImage(): void {
     this.imageFile = undefined;
     this.imagePreview = this.currentSplashScreen?.imageUrl
-      ? this.splashScreensService.getImageUrl(this.currentSplashScreen.imageUrl)
+      ? this.splashScreensService.getImageUrl(this.currentSplashScreen.imageUrl, this.currentSplashScreen.imageSrc)
       : undefined;
   }
 

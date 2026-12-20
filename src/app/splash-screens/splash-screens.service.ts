@@ -8,6 +8,8 @@ export interface SplashScreen {
   title: string;
   description?: string;
   imageUrl: string;
+  /** Endereço completo devolvido pela API (fonte única das imagens). */
+  imageSrc?: string | null;
   order: number;
   duration: number;
   isActive: boolean;
@@ -62,8 +64,11 @@ export class SplashScreensService {
     return this.http.put<SplashScreen[]>(`${this.apiUrl}/reorder`, { ids }, { withCredentials: true });
   }
 
-  getImageUrl(path?: string): string {
+  /** Prefere o endereço que a API devolve; o caminho relativo só serve enquanto a API antiga estiver no ar. */
+  getImageUrl(path?: string, src?: string | null): string {
+    if (src) return src;
     if (!path) return '';
+    if (/^https?:\/\//.test(path)) return path;
     const supabaseUrl = 'https://opfiripapiqozvbopcdc.supabase.co/storage/v1/object/public/uploads/';
     return `${supabaseUrl}${path}`;
   }

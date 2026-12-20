@@ -38,8 +38,8 @@ export class BannersListComponent implements OnInit {
 
   getImageUrl(banner: Banner): string {
     // Prioriza imagem PT, depois EN
-    const path = banner.imageUrlPt || banner.imageUrlEn;
-    return path ? this.bannersService.getImageUrl(path) : '';
+    if (banner.imageUrlPt || banner.imageSrcPt) return this.bannersService.getImageUrl(banner.imageUrlPt, banner.imageSrcPt);
+    return this.bannersService.getImageUrl(banner.imageUrlEn, banner.imageSrcEn);
   }
 
   drop(event: CdkDragDrop<Banner[]>): void {
