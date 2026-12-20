@@ -50,10 +50,10 @@ export class BannerFormComponent implements OnInit {
         this.currentBanner = data;
         this.form.patchValue(data);
         if (data.imageUrlPt) {
-          this.imagePtPreview = this.bannersService.getImageUrl(data.imageUrlPt);
+          this.imagePtPreview = this.bannersService.getImageUrl(data.imageUrlPt, data.imageSrcPt);
         }
         if (data.imageUrlEn) {
-          this.imageEnPreview = this.bannersService.getImageUrl(data.imageUrlEn);
+          this.imageEnPreview = this.bannersService.getImageUrl(data.imageUrlEn, data.imageSrcEn);
         }
         this.loading = false;
       },
