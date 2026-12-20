@@ -9,6 +9,9 @@ export interface Banner {
   description?: string;
   imageUrlPt?: string;
   imageUrlEn?: string;
+  /** Endereço completo devolvido pela API (fonte única das imagens). */
+  imageSrcPt?: string | null;
+  imageSrcEn?: string | null;
   linkUrl?: string;
   order: number;
   isActive: boolean;
@@ -66,8 +69,11 @@ export class BannersService {
     return this.http.delete<Banner>(`${this.apiUrl}/${id}/image/${lang}`, { withCredentials: true });
   }
 
-  getImageUrl(path?: string): string {
+  /** Prefere o endereço que a API devolve; o caminho relativo só serve enquanto a API antiga estiver no ar. */
+  getImageUrl(path?: string, src?: string | null): string {
+    if (src) return src;
     if (!path) return '';
+    if (/^https?:\/\//.test(path)) return path;
     const supabaseUrl = 'https://opfiripapiqozvbopcdc.supabase.co/storage/v1/object/public/uploads/';
     return `${supabaseUrl}${path}`;
   }

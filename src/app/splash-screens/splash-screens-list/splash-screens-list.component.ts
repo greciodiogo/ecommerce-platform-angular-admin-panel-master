@@ -40,7 +40,7 @@ export class SplashScreensListComponent implements OnInit {
   }
 
   getImageUrl(splashScreen: SplashScreen): string {
-    return splashScreen.imageUrl ? this.splashScreensService.getImageUrl(splashScreen.imageUrl) : '';
+    return splashScreen.imageUrl ? this.splashScreensService.getImageUrl(splashScreen.imageUrl, splashScreen.imageSrc) : '';
   }
 
   drop(event: CdkDragDrop<SplashScreen[]>): void {
