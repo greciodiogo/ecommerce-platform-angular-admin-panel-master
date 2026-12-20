@@ -1,3 +1,4 @@
+import { SuperAdminGuard } from './core/auth/guards/super-admin.guard';
 import { NgModule } from '@angular/core';
 import { RouterModule, Routes } from '@angular/router';
 import { LayoutComponent } from './components/layout/layout.component';
@@ -92,7 +93,8 @@ const routes: Routes = [
       {
         title: 'Comunicação',
         path: 'communications',
-        canActivate: [AuthRoleGuard],
+        // por agora só o super admin
+        canActivate: [AuthRoleGuard, SuperAdminGuard],
         data: { roles: [RoleEnum.Admin, RoleEnum.Manager] },
         loadChildren: () =>
           import('./communications/communications.module').then((m) => m.CommunicationsModule),

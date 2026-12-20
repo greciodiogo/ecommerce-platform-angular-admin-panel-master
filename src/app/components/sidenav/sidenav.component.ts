@@ -105,10 +105,10 @@ const MENU: NavSection[] = [
     label: 'Comunicação',
     icon: 'campaign',
     items: [
-      { label: 'Campanhas', icon: 'campaign', link: '/communications/campaigns', roles: AM },
-      { label: 'Email', icon: 'mail', link: '/communications/email', roles: A },
-      { label: 'Contactos externos', icon: 'contacts', link: '/communications/contacts', roles: A },
-      { label: 'Remetentes', icon: 'alternate_email', link: '/communications/senders', roles: A },
+      { label: 'Campanhas', icon: 'campaign', link: '/communications/campaigns', roles: AM, superAdmin: true },
+      { label: 'Email', icon: 'mail', link: '/communications/email', roles: A, superAdmin: true },
+      { label: 'Contactos externos', icon: 'contacts', link: '/communications/contacts', roles: A, superAdmin: true },
+      { label: 'Remetentes', icon: 'alternate_email', link: '/communications/senders', roles: A, superAdmin: true },
     ],
   },
   {
