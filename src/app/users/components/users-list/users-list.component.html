@@ -42,6 +42,7 @@
             <span class="ul-avatar" aria-hidden="true">{{ initials(u) }}</span>
             <span>
               <span class="enc-cell-strong">{{ name(u) }}</span>
+              <span class="enc-status is-danger" *ngIf="$any(u).isBlocked" style="margin-left: 6px">Bloqueada</span>
               <span class="enc-cell-sub">{{ u.email }}</span>
             </span>
           </span>

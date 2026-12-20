@@ -28,6 +28,10 @@
     <button type="button" class="enc-btn enc-btn-danger" (click)="delete()">
       <mat-icon fontSet="material-icons-outlined">delete</mat-icon>Eliminar conta
     </button>
+    <button type="button" class="enc-btn" [class.enc-btn-danger]="!blocked" *ngIf="(role$ | async) === 'admin'" [disabled]="blocking" (click)="toggleBlock()">
+      <mat-icon fontSet="material-icons-outlined">{{ blocked ? 'lock_open' : 'block' }}</mat-icon>{{ blocked ? 'Desbloquear' : 'Bloquear' }}
+    </button>
+    <span class="enc-hint" *ngIf="blocked && $any(user).blockedReason">Motivo do bloqueio: {{ $any(user).blockedReason }}</span>
     <span class="ud-spacer"></span>
     <button type="button" class="enc-btn" (click)="cancel.emit(); resetValues()">Cancelar</button>
     <button type="submit" class="enc-btn enc-btn-primary" [disabled]="!editForm.dirty">Guardar</button>

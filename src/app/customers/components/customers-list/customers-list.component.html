@@ -49,6 +49,7 @@
             <span class="cl-avatar" aria-hidden="true">{{ initials(c) }}</span>
             <span>
               <span class="enc-cell-strong">{{ name(c) }}</span>
+              <span class="enc-status is-danger" *ngIf="c.isBlocked" style="margin-left: 6px">Bloqueada</span>
               <span class="enc-cell-sub">{{ c.email }}</span>
             </span>
           </span>

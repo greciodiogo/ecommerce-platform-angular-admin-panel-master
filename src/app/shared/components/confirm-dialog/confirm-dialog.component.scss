@@ -2,3 +2,15 @@
   justify-content: flex-end;
 }
 
+
+.cd-text {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 12px;
+
+  textarea {
+    min-width: min(420px, 70vw);
+    resize: vertical;
+  }
+}

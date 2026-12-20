@@ -1,10 +1,14 @@
 <h1 mat-dialog-title>{{ data.title || 'Confirmar' }}</h1>
 <div mat-dialog-content>
   <p>{{ data.message }}</p>
+  <label class="cd-text" *ngIf="data.textLabel">
+    <span class="enc-label">{{ data.textLabel }}</span>
+    <textarea class="enc-input" rows="3" maxlength="500" [(ngModel)]="text" [placeholder]="data.textPlaceholder || ''"></textarea>
+  </label>
 </div>
 <div mat-dialog-actions align="end">
   <button type="button" class="enc-btn" (click)="onNoClick()">Cancelar</button>
-  <button type="button" class="enc-btn enc-btn-primary" [mat-dialog-close]="true" cdkFocusInitial>
+  <button type="button" class="enc-btn" [class.enc-btn-primary]="!data.danger" [class.enc-btn-danger]="data.danger" (click)="confirm()" cdkFocusInitial>
     {{ data.confirmButton ?? 'Confirmar' }}
   </button>
 </div>

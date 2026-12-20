@@ -4,12 +4,25 @@
 <ng-container *ngIf="!loading && data as d">
   <enc-page-header pretitle="Clientes" [title]="name" backLink="/customers" [subtitle]="'#' + d.user.id + ' · cliente desde ' + (d.user.registered | date: 'dd/MM/yyyy')">
     <span encTitleExtra class="enc-status is-neutral" *ngIf="d.user.isDeleted">Conta desativada</span>
+    <span encTitleExtra class="enc-status is-danger" *ngIf="d.user.isBlocked">Bloqueada</span>
     <a class="enc-btn" [href]="'mailto:' + d.user.email"><mat-icon fontSet="material-icons-outlined">mail</mat-icon>Email</a>
     <a class="enc-btn" *ngIf="mainPhone" [href]="'tel:' + mainPhone"><mat-icon fontSet="material-icons-outlined">call</mat-icon>Ligar</a>
+    <button type="button" class="enc-btn" [class.enc-btn-danger]="!d.user.isBlocked" *ngIf="(role$ | async) === 'admin'" [disabled]="blocking" (click)="toggleBlock()">
+      <mat-icon fontSet="material-icons-outlined">{{ d.user.isBlocked ? 'lock_open' : 'block' }}</mat-icon>{{ d.user.isBlocked ? 'Desbloquear' : 'Bloquear' }}
+    </button>
     <button type="button" class="enc-btn enc-btn-primary" (click)="editing = !editing">
       <mat-icon fontSet="material-icons-outlined">edit</mat-icon>{{ editing ? 'Fechar edição' : 'Editar dados' }}
     </button>
   </enc-page-header>
+
+  <div class="cp-note cp-blocked" *ngIf="d.user.isBlocked" role="status">
+    <mat-icon fontSet="material-icons-outlined" aria-hidden="true">block</mat-icon>
+    <span>
+      Conta bloqueada<ng-container *ngIf="d.user.blockedAt"> a {{ d.user.blockedAt | date: 'dd/MM/yyyy HH:mm' }}</ng-container>.
+      Não consegue entrar no site, nas apps nem no admin.
+      <ng-container *ngIf="d.user.blockedReason"><br />Motivo: {{ d.user.blockedReason }}</ng-container>
+    </span>
+  </div>
 
   <div class="cp-note" *ngIf="!full" role="status">
     <mat-icon fontSet="material-icons-outlined" aria-hidden="true">info</mat-icon>
