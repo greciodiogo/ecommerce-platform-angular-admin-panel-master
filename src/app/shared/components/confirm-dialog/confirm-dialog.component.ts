@@ -13,7 +13,13 @@ export class ConfirmDialogComponent {
     @Inject(MAT_DIALOG_DATA) public data: ConfirmDialogData,
   ) {}
 
+  text = '';
+
   onNoClick(): void {
     this.dialogRef.close();
+  }
+
+  confirm(): void {
+    this.dialogRef.close(this.data.textLabel ? { text: this.text.trim() } : true);
   }
 }

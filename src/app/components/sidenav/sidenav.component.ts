@@ -19,6 +19,8 @@ interface NavItem {
   exact?: boolean;
   /** Visível mas sem acesso (funcionalidade ainda não ativa). */
   disabled?: boolean;
+  /** Só para o super admin (os outros nem veem o item). */
+  superAdmin?: boolean;
 }
 
 interface NavSection {
@@ -103,10 +105,10 @@ const MENU: NavSection[] = [
     label: 'Comunicação',
     icon: 'campaign',
     items: [
-      { label: 'Campanhas', icon: 'campaign', link: '/communications/campaigns', roles: AM },
-      { label: 'Email', icon: 'mail', link: '/communications/email', roles: A },
-      { label: 'Contactos externos', icon: 'contacts', link: '/communications/contacts', roles: A },
-      { label: 'Remetentes', icon: 'alternate_email', link: '/communications/senders', roles: A },
+      { label: 'Campanhas', icon: 'campaign', link: '/communications/campaigns', roles: AM, superAdmin: true },
+      { label: 'Email', icon: 'mail', link: '/communications/email', roles: A, superAdmin: true },
+      { label: 'Contactos externos', icon: 'contacts', link: '/communications/contacts', roles: A, superAdmin: true },
+      { label: 'Remetentes', icon: 'alternate_email', link: '/communications/senders', roles: A, superAdmin: true },
     ],
   },
   {
@@ -118,7 +120,7 @@ const MENU: NavSection[] = [
       { label: 'Entregas', icon: 'local_shipping', link: '/settings/delivery-settings', roles: A },
       { label: 'Zonas de entrega', icon: 'map', link: '/settings/delivery-zones', roles: A },
       { label: 'FAQs', icon: 'help_outline', link: '/catalog/faqs', roles: AM },
-      { label: 'Estado da plataforma', icon: 'toggle_on', link: '/settings/platform-status', roles: A },
+      { label: 'Estado da plataforma', icon: 'toggle_on', link: '/settings/platform-status', roles: A, superAdmin: true },
       { label: 'Definições', icon: 'settings', link: '/settings', roles: A, exact: true },
       { label: 'Splash screens', icon: 'smartphone', link: '/splash-screens', roles: A },
       { label: 'Banners', icon: 'view_carousel', link: '/banners', roles: A, disabled: true },
@@ -140,12 +142,15 @@ export class SidenavComponent implements OnDestroy {
   matchesMedium: Observable<boolean>;
   user$ = this.store.select(selectUser);
   role$ = this.store.select(selectUserRole);
-  sections$: Observable<NavSection[]> = this.role$.pipe(
-    map((role) =>
-      MENU.map((s) => ({ ...s, items: s.items.filter((i) => !!role && i.roles.includes(role as Role)) })).filter(
-        (s) => s.items.length > 0,
-      ),
-    ),
+  sections$: Observable<NavSection[]> = this.user$.pipe(
+    map((user) => {
+      const role = user?.role as Role | undefined;
+      const superAdmin = !!(user as { superAdmin?: boolean } | null)?.superAdmin;
+      return MENU.map((s) => ({
+        ...s,
+        items: s.items.filter((i) => !!role && i.roles.includes(role) && (!i.superAdmin || superAdmin)),
+      })).filter((s) => s.items.length > 0);
+    }),
   );
 
   /** Grupos abertos (por omissão só a Visão geral e o grupo da página atual) */

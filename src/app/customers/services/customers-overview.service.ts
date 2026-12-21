@@ -17,6 +17,7 @@ export interface CustomerSummary {
   lastOrderAt: string | null;
   lastOrderPhone: string | null;
   lastOrderCity: string | null;
+  isBlocked?: boolean;
 }
 
 export interface CustomerOrderRow {
@@ -47,6 +48,9 @@ export interface CustomerOverview {
     defaultCity: string | null;
     profilePhotoUrl: string | null;
     isDeleted: boolean;
+    isBlocked?: boolean;
+    blockedReason?: string | null;
+    blockedAt?: string | null;
   };
   stats: { ordersCount: number; totalSpent: number; averageOrder: number; lastOrderAt: string | null; firstOrderAt: string | null };
   orders: CustomerOrderRow[];
@@ -129,5 +133,10 @@ export class CustomersOverviewService {
       cart: [],
       devices: [],
     };
+  }
+
+  /** Bloquear / desbloquear a conta (só admin). */
+  setBlocked(id: number, blocked: boolean, reason?: string): Observable<unknown> {
+    return this.http.patch(`${this.base}/${id}/block`, { blocked, reason: reason || undefined }, { withCredentials: true });
   }
 }

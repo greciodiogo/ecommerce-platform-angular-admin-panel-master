@@ -6,6 +6,7 @@ import { DeliverySettingsPageComponent } from './pages/delivery-settings-page/de
 import { DeliveryZonesPageComponent } from './pages/delivery-zones-page/delivery-zones-page.component';
 import { SearchTagsPageComponent } from './pages/search-tags-page/search-tags-page.component';
 import { PlatformStatusPageComponent } from './pages/platform-status-page/platform-status-page.component';
+import { SuperAdminGuard } from '../core/auth/guards/super-admin.guard';
 import { User } from '../core/api';
 import RoleEnum = User.RoleEnum;
 
@@ -34,7 +35,7 @@ const routes: Routes = [
   {
     title: 'Estado da plataforma',
     path: 'platform-status',
-    canActivate: [AuthRoleGuard],
+    canActivate: [AuthRoleGuard, SuperAdminGuard],
     data: { roles: [RoleEnum.Admin] },
     component: PlatformStatusPageComponent,
   },

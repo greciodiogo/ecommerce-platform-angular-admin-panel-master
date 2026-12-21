@@ -12,6 +12,7 @@ function friendly(msg: unknown): string | null {
   if (msg == null) return null;
   // a API devolve message como lista (ex.: ['unauthorized'])
   const m = (Array.isArray(msg) ? msg.join(' ') : String(msg)).toLowerCase();
+  if (m.includes('bloqueada')) return 'Esta conta está bloqueada. Fala com um administrador.';
   if (m.includes('disabled') || m.includes('desativ')) return 'Esta conta está desativada. Fala com um administrador.';
   if (m.includes('demasiadas tentativas')) return Array.isArray(msg) ? msg.join(' ') : String(msg);
   if (m.includes('too many') || m.includes('throttl')) return 'Demasiadas tentativas. Espera um minuto e tenta de novo.';

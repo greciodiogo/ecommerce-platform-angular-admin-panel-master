@@ -1,5 +1,11 @@
 import { Component, OnInit } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
+import { MatDialog } from '@angular/material/dialog';
+import { MatSnackBar } from '@angular/material/snack-bar';
+import { Store } from '@ngrx/store';
+import { selectUserRole } from 'src/app/core/auth/store';
+import { ConfirmDialogComponent } from 'src/app/shared/components/confirm-dialog/confirm-dialog.component';
+import { ConfirmDialogTextResult } from 'src/app/shared/components/confirm-dialog/confirm-dialog-data';
 import { orderSource } from 'src/app/shared/ui/order-labels';
 import { CustomerOverview, CustomersOverviewService } from '../../services/customers-overview.service';
 
@@ -14,8 +20,16 @@ export class CustomerProfileComponent implements OnInit {
   loading = true;
   error = '';
   editing = false;
+  blocking = false;
+  role$ = this.store.select(selectUserRole);
 
-  constructor(private route: ActivatedRoute, private service: CustomersOverviewService) {}
+  constructor(
+    private route: ActivatedRoute,
+    private service: CustomersOverviewService,
+    private dialog: MatDialog,
+    private snackBar: MatSnackBar,
+    private store: Store,
+  ) {}
 
   ngOnInit() {
     this.load();
@@ -74,6 +88,54 @@ export class CustomerProfileComponent implements OnInit {
   deviceIcon(t: string): string {
     const v = (t || '').toLowerCase();
     return v === 'ios' ? 'phone_iphone' : v === 'android' ? 'android' : 'language';
+  }
+
+  /** Bloquear (com motivo) ou desbloquear a conta. */
+  toggleBlock() {
+    const u = this.data?.user;
+    if (!u || this.blocking) return;
+    if (u.isBlocked) {
+      this.dialog
+        .open(ConfirmDialogComponent, {
+          data: {
+            title: 'Desbloquear a conta?',
+            message: `${this.name} volta a poder entrar no site, nas apps e no admin.`,
+            confirmButton: 'Sim, desbloquear',
+          },
+        })
+        .afterClosed()
+        .subscribe((ok) => ok && this.saveBlock(u.id, false));
+      return;
+    }
+    this.dialog
+      .open(ConfirmDialogComponent, {
+        data: {
+          title: 'Bloquear a conta?',
+          message: `${this.name} deixa de conseguir entrar no site, nas apps e no admin, e as sessões abertas terminam. As encomendas ficam como estão.`,
+          textLabel: 'Motivo (só a equipa vê)',
+          textPlaceholder: 'Ex.: fraude, encomendas falsas, pedido do cliente…',
+          confirmButton: 'Sim, bloquear',
+          danger: true,
+        },
+      })
+      .afterClosed()
+      .subscribe((r?: ConfirmDialogTextResult) => r && this.saveBlock(u.id, true, r.text));
+  }
+
+  private saveBlock(id: number, blocked: boolean, reason?: string) {
+    this.blocking = true;
+    this.service.setBlocked(id, blocked, reason).subscribe({
+      next: () => {
+        this.blocking = false;
+        this.snackBar.open(blocked ? 'Conta bloqueada' : 'Conta desbloqueada', '', { duration: 3000 });
+        this.load();
+      },
+      error: (e) => {
+        this.blocking = false;
+        const msg = Array.isArray(e?.error?.message) ? e.error.message[0] : e?.error?.message;
+        this.snackBar.open(msg || 'Não foi possível alterar o bloqueio', '', { duration: 4000 });
+      },
+    });
   }
 
   onSaved() {

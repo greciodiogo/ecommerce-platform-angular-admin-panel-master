@@ -8,6 +8,8 @@ import { MatSnackBar } from '@angular/material/snack-bar';
 import { MatDialog } from '@angular/material/dialog';
 import { ConfirmDialogComponent } from '../../../shared/components/confirm-dialog/confirm-dialog.component';
 import { selectUserRole } from 'src/app/core/auth/store';
+import { CustomersOverviewService } from 'src/app/customers/services/customers-overview.service';
+import { ConfirmDialogTextResult } from '../../../shared/components/confirm-dialog/confirm-dialog-data';
 
 @Component({
   selector: 'app-user-detail',
@@ -44,7 +46,50 @@ export class UserDetailComponent implements OnInit {
     private store: Store,
     private snackBar: MatSnackBar,
     private dialog: MatDialog,
+    private accounts: CustomersOverviewService,
   ) {}
+
+  blocking = false;
+
+  get blocked(): boolean {
+    return !!(this.user as any)?.isBlocked;
+  }
+
+  /** Bloquear (com motivo) ou desbloquear: sem acesso ao admin, site e apps; sessões abertas terminam. */
+  toggleBlock() {
+    if (this.blocking) return;
+    const who = [this.user.firstName, this.user.lastName].filter(Boolean).join(' ') || this.user.email;
+    const ref = this.blocked
+      ? this.dialog.open(ConfirmDialogComponent, {
+          data: { title: 'Desbloquear a conta?', message: `${who} volta a poder entrar.`, confirmButton: 'Sim, desbloquear' },
+        })
+      : this.dialog.open(ConfirmDialogComponent, {
+          data: {
+            title: 'Bloquear a conta?',
+            message: `${who} deixa de conseguir entrar no admin, no site e nas apps, e as sessões abertas terminam.`,
+            textLabel: 'Motivo (só a equipa vê)',
+            confirmButton: 'Sim, bloquear',
+            danger: true,
+          },
+        });
+    ref.afterClosed().subscribe((r: boolean | ConfirmDialogTextResult | undefined) => {
+      if (!r) return;
+      const reason = typeof r === 'object' ? r.text : undefined;
+      this.blocking = true;
+      this.accounts.setBlocked(this.user.id, !this.blocked, reason).subscribe({
+        next: () => {
+          this.blocking = false;
+          this.snackBar.open(this.blocked ? 'Conta desbloqueada' : 'Conta bloqueada', '', { duration: 3000 });
+          this.store.dispatch(UsersActions.loadUsers());
+        },
+        error: (e) => {
+          this.blocking = false;
+          const msg = Array.isArray(e?.error?.message) ? e.error.message[0] : e?.error?.message;
+          this.snackBar.open(msg || 'Não foi possível alterar o bloqueio', '', { duration: 4000 });
+        },
+      });
+    });
+  }
 
   ngOnInit() {
     this.resetValues();
