@@ -52,6 +52,8 @@ export class CategoryDetailsComponent implements OnInit {
       nonNullable: true,
       validators: [Validators.required, Validators.min(0)],
     }),
+    active: new FormControl(true, { nonNullable: true }),
+    hideProducts: new FormControl(true, { nonNullable: true }),
     newGroup: new FormControl(''),
   });
 
@@ -99,6 +101,8 @@ export class CategoryDetailsComponent implements OnInit {
       // Antes o "Cancelar" esvaziava os grupos e a taxa ficava a 0
       groups: this.category.groups?.map((g) => g.name) ?? [],
       service_fee: Number(this.category.service_fee ?? 0),
+      active: (this.category as any).active ?? true,
+      hideProducts: (this.category as any).hideProducts ?? true,
     });
   }
 
@@ -188,6 +192,8 @@ export class CategoryDetailsComponent implements OnInit {
           groups: this.editForm.getRawValue().groups.map((g) => ({ name: g })),
           // A taxa de serviço aparecia no formulário mas nunca era enviada
           service_fee: Number(this.editForm.value.service_fee ?? 0),
+          active: this.editForm.getRawValue().active,
+          hideProducts: this.editForm.getRawValue().hideProducts,
         } as any,
       }),
     );
