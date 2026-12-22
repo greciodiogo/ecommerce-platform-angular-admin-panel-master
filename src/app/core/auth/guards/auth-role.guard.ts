@@ -32,7 +32,8 @@ export class AuthRoleGuard implements CanActivate {
         const link = areaLink(url);
         // no início só vale o perfil (evita voltar ao início em ciclo)
         if (link === '/') return of(roles.includes(s.user.role));
-        const deny = this.router.parseUrl('/');
+        // o lojista que abre uma notificação de encomenda vai para as encomendas da sua loja
+        const deny = this.router.parseUrl(role === 'sales' && url.startsWith('/sales/orders') ? '/loja/encomendas' : '/');
         if (isDisabledUrl(url)) return of(deny);
         return this.userPermissions.perms$.pipe(
           take(1),
