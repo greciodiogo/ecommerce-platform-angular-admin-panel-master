@@ -1,3 +1,4 @@
+import { CanDirective } from '../core/permissions/can.directive';
 import { NgModule } from '@angular/core';
 import { CommonModule } from '@angular/common';
 
@@ -32,6 +33,7 @@ import { UsersEffects } from '../users/store/effects';
     CustomerProfileComponent,
   ],
   imports: [
+    CanDirective,
     CommonModule,
     CustomersRoutingModule,
     MatProgressBarModule,

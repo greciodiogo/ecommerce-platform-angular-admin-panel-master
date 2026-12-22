@@ -15,11 +15,11 @@
     </div>
   </div>
   <div class="cd-actions">
-    <button type="button" class="enc-btn enc-btn-danger" (click)="delete()" *ngIf="(role$ | async) === 'admin'">
+    <button type="button" class="enc-btn enc-btn-danger" (click)="delete()" *appCan="'Users.deleteUser'">
       <mat-icon fontSet="material-icons-outlined">delete</mat-icon>Eliminar conta
     </button>
     <span class="cd-spacer"></span>
     <button type="button" class="enc-btn" (click)="cancel.emit(); resetValues()">Cancelar</button>
-    <button type="submit" class="enc-btn enc-btn-primary" [disabled]="!editForm.dirty">Guardar</button>
+    <button *appCan="'Users.updateUser'" type="submit" class="enc-btn enc-btn-primary" [disabled]="!editForm.dirty">Guardar</button>
   </div>
 </form>
