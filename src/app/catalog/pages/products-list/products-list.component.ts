@@ -1,3 +1,4 @@
+import { MissingPhotosDialogComponent } from '../../components/missing-photos-dialog/missing-photos-dialog.component';
 import { HttpClient } from '@angular/common/http';
 import { environment } from 'src/environments/environment';
 import { MatDialog } from '@angular/material/dialog';
@@ -313,6 +314,16 @@ export class ProductsListComponent implements OnInit, AfterViewInit, OnDestroy {
       });
     };
     next();
+  }
+
+  /** Modal para carregar as fotos que faltam (sem foto ou foto partida), produto a produto */
+  openMissingPhotos() {
+    this.dialog
+      .open(MissingPhotosDialogComponent, { width: '920px', maxWidth: '96vw', autoFocus: false })
+      .afterClosed()
+      .subscribe((changed?: boolean) => {
+        if (changed) this.store.dispatch(ProductsActions.loadProducts({ filters: {} }));
+      });
   }
 
   /** abre o seletor para um produto ou para os selecionados */

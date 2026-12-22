@@ -44,6 +44,14 @@
           {{ t.label }} <span class="enc-count">{{ counts[t.value] || 0 }}</span>
         </button>
       </div>
+      <button
+        *ngIf="role === 'admin' || role === 'manager'"
+        type="button"
+        class="enc-btn pl-missing-photos"
+        (click)="openMissingPhotos()"
+      >
+        <mat-icon fontSet="material-icons-outlined" aria-hidden="true">add_photo_alternate</mat-icon>Fotos em falta
+      </button>
       <div class="pl-toolbar-right">
         <label class="enc-search">
           <mat-icon fontSet="material-icons-outlined" aria-hidden="true">search</mat-icon>
