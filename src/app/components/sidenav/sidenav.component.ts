@@ -98,6 +98,7 @@ const MENU: NavSection[] = [
     items: [
       { label: 'Clientes', icon: 'person', link: '/customers', roles: AM },
       { label: 'Utilizadores', icon: 'group', link: '/users', roles: A },
+      { label: 'Perfis e permissões', icon: 'admin_panel_settings', link: '/users/perfis', roles: A },
       { label: 'Registo de operações', icon: 'history', link: '/operations', roles: A },
     ],
   },
