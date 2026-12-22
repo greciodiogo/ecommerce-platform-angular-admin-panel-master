@@ -58,7 +58,7 @@
                 </td>
               </tr>
               <tr *ngFor="let c of a.items">
-                <td class="pp-perm"><code>{{ c.label }}</code></td>
+                <td class="pp-perm" [title]="c.tech">{{ c.label }} <code class="pp-tech">{{ c.tech }}</code></td>
                 <td *ngFor="let p of profiles" class="pp-col" [class.pp-changed]="has(p, c.key) !== p.permissions.includes(c.key)">
                   <input type="checkbox" [checked]="has(p, c.key)" (change)="toggle(p, c.key)" [attr.aria-label]="c.label + ' — ' + p.name" />
                 </td>
@@ -93,7 +93,7 @@
             <ng-container *ngFor="let a of areas">
               <tr class="pp-area"><td colspan="2">{{ a.area }}</td></tr>
               <tr *ngFor="let c of a.items">
-                <td class="pp-perm"><code>{{ c.label }}</code> <span class="pp-muted">(perfil: {{ profileAllows(c.key) ? 'sim' : 'não' }})</span></td>
+                <td class="pp-perm" [title]="c.tech">{{ c.label }} <code class="pp-tech">{{ c.tech }}</code> <span class="pp-muted">(perfil: {{ profileAllows(c.key) ? 'sim' : 'não' }})</span></td>
                 <td class="pp-ov">
                   <select [ngModel]="overrideOf(c.key)" (ngModelChange)="setOverride(c.key, $event)" [attr.aria-label]="'Exceção ' + c.label">
                     <option value="perfil">Segue o perfil</option>
