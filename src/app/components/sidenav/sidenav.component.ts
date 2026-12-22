@@ -79,7 +79,11 @@ function visible(i: NavItem, role: Role | undefined, superAdmin: boolean, perms:
   if (i.roles.length === 1 && i.roles[0] === 'sales') return role === 'sales';
   const areas = AREAS[i.link];
   if (perms?.mode === 'enforce' && areas) return UserPermissionsService.hasArea(perms, areas);
-  return !!role && i.roles.includes(role);
+  // modo sombra: continua a valer o perfil, mas uma área sem nenhuma permissão (ex.: funcionalidade ainda
+  // não libertada pelo super admin) não aparece
+  const byRole = !!role && i.roles.includes(role);
+  if (byRole && perms && areas) return UserPermissionsService.hasArea(perms, areas);
+  return byRole;
 }
 
 interface NavSection {
