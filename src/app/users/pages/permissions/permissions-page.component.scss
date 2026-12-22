@@ -34,3 +34,5 @@
 .pp-has-ov td { background: #fff8e6; }
 .pp-lock { opacity: .55; font-size: 12px; }
 .pp-super { background: #ede7f6; color: #4a2c8a; }
+.pp-lockbtn { border: 0; background: none; cursor: pointer; font-size: 12px; opacity: .5; margin-left: 4px; }
+.pp-lockbtn:hover { opacity: 1; }

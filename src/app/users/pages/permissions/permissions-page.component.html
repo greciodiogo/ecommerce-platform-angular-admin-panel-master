@@ -65,7 +65,8 @@
                 </td>
               </tr>
               <ng-container *ngIf="isOpen(a.area)"><tr *ngFor="let c of a.items">
-                <td class="pp-perm">{{ c.label }} <code class="pp-tech">{{ c.tech }}</code> <span *ngIf="c.superAdminOnly" class="pp-chip pp-super">só super admin</span></td>
+                <td class="pp-perm">{{ c.label }} <code class="pp-tech">{{ c.tech }}</code> <span *ngIf="c.superAdminOnly" class="pp-chip pp-super">só super admin</span>
+                  <button *ngIf="isSuper" type="button" class="pp-lockbtn" (click)="toggleLock(c)" [title]="c.superAdminOnly ? 'Abrir à equipa' : 'Reservar ao super admin'">{{ c.superAdminOnly ? '🔒' : '🔓' }}</button></td>
                 <td *ngFor="let p of profiles" class="pp-col" [class.pp-changed]="has(p, c.key) !== p.permissions.includes(c.key)">
                   <span *ngIf="c.superAdminOnly; else box" class="pp-lock" title="Só o super admin">🔒</span>
                   <ng-template #box>

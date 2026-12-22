@@ -5,6 +5,8 @@ import { MatDialog } from '@angular/material/dialog';
 import { ConfirmDialogComponent } from '../../../shared/components/confirm-dialog/confirm-dialog.component';
 import { firstValueFrom } from 'rxjs';
 import { environment } from '../../../../environments/environment';
+import { Store } from '@ngrx/store';
+import { selectUser } from '../../../core/auth/store';
 
 interface CatalogEntry {
   key: string;
@@ -14,6 +16,7 @@ interface CatalogEntry {
   defaultRoles: string[];
   superAdminOnly?: boolean;
 }
+
 interface Profile {
   id: number;
   key: string;
@@ -78,7 +81,23 @@ export class PermissionsPageComponent implements OnInit {
   userSaving = false;
 
   private api = `${environment.apiUrl}/permissions`;
-  constructor(private http: HttpClient, private snack: MatSnackBar, private dialog: MatDialog) {}
+  constructor(private http: HttpClient, private snack: MatSnackBar, private dialog: MatDialog, private store: Store) {
+    this.store.select(selectUser).subscribe((u) => (this.isSuper = !!(u as { superAdmin?: boolean } | null)?.superAdmin));
+  }
+
+  /** só o super admin vê e muda os bloqueios */
+  isSuper = false;
+
+  async toggleLock(c: CatalogEntry) {
+    const locked = !c.superAdminOnly;
+    try {
+      await firstValueFrom(this.http.put(`${this.api}/locks`, { permission: c.key, locked }, { withCredentials: true }));
+      c.superAdminOnly = locked;
+      this.snack.open(locked ? 'Agora só o super admin' : 'Aberto à equipa (segue a grelha)', '', { duration: 2500 });
+    } catch {
+      this.snack.open('Não foi possível mudar o bloqueio', '', { duration: 3500 });
+    }
+  }
 
   async ngOnInit() {
     await this.load();
