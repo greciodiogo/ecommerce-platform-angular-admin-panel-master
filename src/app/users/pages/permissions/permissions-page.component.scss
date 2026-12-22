@@ -36,3 +36,6 @@
 .pp-super { background: #ede7f6; color: #4a2c8a; }
 .pp-lockbtn { border: 0; background: none; cursor: pointer; font-size: 12px; opacity: .5; margin-left: 4px; }
 .pp-lockbtn:hover { opacity: 1; }
+
+.pp-busy { position: fixed; inset: 0; z-index: 1000; background: rgba(15, 23, 42, 0.25); display: flex; align-items: center; justify-content: center; cursor: progress; }
+.pp-busy-box { background: #fff; border-radius: 10px; padding: 16px 22px; font-weight: 600; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15); }
