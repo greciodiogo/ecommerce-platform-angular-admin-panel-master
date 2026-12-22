@@ -63,12 +63,12 @@
           <span class="enc-error" *ngIf="invalid('purchasePrice')">Mínimo 100 Kz.</span>
         </div>
         <div class="enc-field" *ngIf="role === 'admin' || role === 'manager'">
-          <label for="pd-price">Preço de venda</label>
+          <label for="pd-price">Preço de venda (estimativa)</label>
           <div class="enc-input-group">
             <span class="enc-addon">Kz</span>
             <input id="pd-price" type="text" [value]="salePreview | number: '1.0-0'" readonly class="pd-readonly" />
           </div>
-          <span class="enc-hint">Calculado pela API: preço de compra + 10%. O valor escrito aqui não era usado, por isso deixou de ser editável.</span>
+          <span class="enc-hint">Estimativa com 10% sobre o preço de compra. A API calcula o valor final com a margem da loja (ou a global), que pode ser diferente.</span>
         </div>
         <div class="enc-field" [class.is-invalid]="invalid('stock')">
           <label for="pd-stock">Stock<span class="enc-req">*</span></label>

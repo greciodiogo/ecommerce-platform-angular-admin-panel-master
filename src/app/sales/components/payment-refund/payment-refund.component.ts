@@ -6,6 +6,7 @@ import {
   RefundInfo,
   cashoutErrorMessage,
 } from '../../services/cashouts.service';
+import { UserPermissionsService } from '../../../core/permissions/user-permissions.service';
 
 /** Reembolso de um pagamento online confirmado, por levantamento WiPay para o IBAN do cliente */
 @Component({
@@ -31,7 +32,8 @@ import {
         </tr>
       </table>
 
-      <div *ngIf="num(info.refundable) > 0" [appAuthRole]="['admin']">
+      <ng-container *ngIf="canRefund$ | async">
+      <div *ngIf="num(info.refundable) > 0">
         <div class="rf-grid">
           <div class="enc-field">
             <label>Valor</label>
@@ -67,6 +69,7 @@ import {
           </ng-container>
         </div>
       </div>
+      </ng-container>
       <p *ngIf="message" class="rf-msg" [class.is-error]="isError">{{ message }}</p>
     </div>
   `,
@@ -105,7 +108,10 @@ export class PaymentRefundComponent implements OnChanges {
   message = '';
   isError = false;
 
-  constructor(private cashouts: CashoutsService) {}
+  /** Reembolsar: permissão CashoutsAdmin.refund (enforce) ou perfil admin (modo sombra) */
+  canRefund$ = this.userPermissions.can$('CashoutsAdmin.refund', ['admin']);
+
+  constructor(private cashouts: CashoutsService, private userPermissions: UserPermissionsService) {}
 
   ngOnChanges(changes: SimpleChanges) {
     if (changes['paymentTransactionId'] && this.paymentTransactionId) this.load();

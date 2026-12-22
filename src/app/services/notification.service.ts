@@ -30,7 +30,6 @@ export class NotificationsService {
 
     this.userId = userId;
     
-    console.log('🔌 Connecting to notifications with userId:', userId);
     console.log('🌐 API URL:', environment.apiUrl);
     
     // Só WebSocket: uma ligação fica sempre na mesma réplica do Nest.
@@ -70,13 +69,11 @@ export class NotificationsService {
     });
 
     this.socket.on('order:created', (order: any) => {
-      console.log('📦 New order created:', order);
       // Emit event for order list to update
       this.onOrderCreated(order);
     });
 
     this.socket.on('order:updated', (order: any) => {
-      console.log('📝 Order updated:', order);
       // Emit event for order list to update
       this.onOrderUpdated(order);
     });

@@ -2,7 +2,8 @@ import { Component, OnInit } from '@angular/core';
 import { Store } from '@ngrx/store';
 import { AuthActions } from './core/auth/store/actions';
 import { FcmService } from './services/fcm.service';
-import { selectUserRole } from './core/auth/store';
+import { selectUser, selectUserRole } from './core/auth/store';
+import { distinctUntilChanged, filter, map } from 'rxjs/operators';
 import { APP_ENV } from './core/env/app-env';
 
 @Component({
@@ -37,15 +38,18 @@ export class AppComponent implements OnInit {
       return;
     }
 
-    // Request permission after user is logged in
-    // You might want to do this after successful login instead
-    setTimeout(() => {
-      this.requestNotificationPermission();
-    }, 2000);
+    // Só pede a permissão de notificações depois do login (nunca no ecrã de entrada), uma vez por sessão
+    this.store
+      .select(selectUser)
+      .pipe(
+        map((u) => (u as { id?: number } | null)?.id ?? null),
+        distinctUntilChanged(),
+        filter((id): id is number => !!id),
+      )
+      .subscribe(() => void this.requestNotificationPermission());
 
     // Listen to foreground messages
-    this.fcmService.listenToMessages((payload) => {
-      console.log('Received foreground message:', payload);
+    this.fcmService.listenToMessages(() => {
       // You can dispatch an action to update the notification store here
       // this.store.dispatch(NotificationActions.addNotification(payload));
     });
@@ -56,10 +60,7 @@ export class AppComponent implements OnInit {
     
     if (permission === 'default') {
       // Only request if not already decided
-      const token = await this.fcmService.requestPermission();
-      if (token) {
-        console.log('Push notifications enabled');
-      }
+      await this.fcmService.requestPermission();
     } else if (permission === 'granted') {
       // Permission already granted, just get the token
       await this.fcmService.requestPermission();

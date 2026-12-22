@@ -9,6 +9,8 @@ import { ConfirmDialogComponent } from '../../../shared/components/confirm-dialo
 import { Router } from '@angular/router';
 import { selectUserRole } from 'src/app/core/auth/store';
 import { MatSnackBar } from '@angular/material/snack-bar';
+import { Actions, ofType } from '@ngrx/effects';
+import { firstValueFrom } from 'rxjs';
 
 @Component({
   selector: 'app-product-details',
@@ -85,7 +87,8 @@ export class ProductDetailsComponent implements OnInit {
     private store: Store,
     private dialog: MatDialog,
     private router: Router,
-    private snackBar: MatSnackBar
+    private snackBar: MatSnackBar,
+    private actions$: Actions,
   ) {}
 
   async ngOnInit() {
@@ -121,7 +124,10 @@ export class ProductDetailsComponent implements OnInit {
     this.editForm.controls.visible.markAsDirty();
   }
 
-  /** Preço de venda que a API grava: compra + 10% (products.service, Nest). */
+  /**
+   * Estimativa do preço de venda: compra + 10%. A API usa a margem da loja (ou a global "Comissão"),
+   * que não vem com o produto, por isso o valor gravado pode ser outro.
+   */
   get salePreview(): number {
     return Math.round(Number(this.editForm.value.purchasePrice || 0) * 1.1);
   }
@@ -138,6 +144,8 @@ export class ProductDetailsComponent implements OnInit {
     if (!this.product) {
       return;
     }
+    // a confirmação só aparece depois da resposta da API
+    const result = firstValueFrom(this.actions$.pipe(ofType(ProductsActions.updateProductSuccess, ProductsActions.updateProductFailure)));
     this.store.dispatch(
       ProductsActions.updateProduct({
         id: this.product.id,
@@ -157,7 +165,12 @@ export class ProductDetailsComponent implements OnInit {
       }),
     );
     await this.photosInput.save();
-    await this.editForm.markAsPristine();
+    const a = await result;
+    if (a.type !== ProductsActions.updateProductSuccess.type) {
+      this.snackBar.open((a as { error?: string }).error || 'Não foi possível guardar o produto.', 'Fechar', { duration: 6000 });
+      return;
+    }
+    this.editForm.markAsPristine();
     this.snackBar.open('Produto guardado', '', { duration: 2000 });
   }
 
@@ -172,9 +185,15 @@ export class ProductDetailsComponent implements OnInit {
 
     dialogRef.afterClosed().subscribe(async (result) => {
       if (result && this.product) {
+        const res = firstValueFrom(this.actions$.pipe(ofType(ProductsActions.deleteProductSuccess, ProductsActions.deleteProductFailure)));
         this.store.dispatch(
           ProductsActions.deleteProduct({ id: this.product.id }),
         );
+        const a = await res;
+        if (a.type !== ProductsActions.deleteProductSuccess.type) {
+          this.snackBar.open((a as { error?: string }).error || 'Não foi possível eliminar o produto.', 'Fechar', { duration: 6000 });
+          return;
+        }
         this.snackBar.open('Produto eliminado', '', { duration: 2000 });
         await this.router.navigate(['/catalog/products']);
       }
