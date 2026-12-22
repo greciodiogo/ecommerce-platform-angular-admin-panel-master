@@ -34,7 +34,8 @@ const routes: Routes = [
     title: 'Vendas de balcão',
     path: 'shopkeepersales',
     canActivate: [AuthRoleGuard],
-    data: { roles: [RoleEnum.Admin, RoleEnum.Manager, RoleEnum.Sales] },
+    // o lojista tem os ecrãs dele em "A minha loja"
+    data: { roles: [RoleEnum.Admin, RoleEnum.Manager] },
     component: ShopkeeperSalesComponent,
     children: [
       {
@@ -58,7 +59,8 @@ const routes: Routes = [
     title: 'Encomendas',
     path: 'orders',
     canActivate: [AuthRoleGuard],
-    data: { roles: [RoleEnum.Admin, RoleEnum.Manager, RoleEnum.Sales] },
+    // o lojista tem os ecrãs dele em "A minha loja"
+    data: { roles: [RoleEnum.Admin, RoleEnum.Manager] },
     component: OrdersComponent,
     children: [
       {

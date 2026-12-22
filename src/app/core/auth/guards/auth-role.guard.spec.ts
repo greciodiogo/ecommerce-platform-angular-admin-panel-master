@@ -2,6 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { AuthRoleGuard } from './auth-role.guard';
 import { MockStore, provideMockStore } from '@ngrx/store/testing';
 import { RouterTestingModule } from '@angular/router/testing';
+import { HttpClientTestingModule } from '@angular/common/http/testing';
 import { Router } from '@angular/router';
 import { User } from '../../api';
 import RoleEnum = User.RoleEnum;
@@ -14,7 +15,7 @@ describe('AuthRoleGuard', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      imports: [RouterTestingModule.withRoutes([])],
+      imports: [RouterTestingModule.withRoutes([]), HttpClientTestingModule],
       providers: [
         AuthRoleGuard,
         provideMockStore({

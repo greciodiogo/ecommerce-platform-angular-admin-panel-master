@@ -9,6 +9,7 @@ import { Store } from '@ngrx/store';
 import { selectUser, selectUserRole } from '../../core/auth/store';
 import { NewOrderAlertService } from '../../core/alerts/new-order-alert.service';
 import { UserPermissions, UserPermissionsService } from '../../core/permissions/user-permissions.service';
+import { canAccess } from '../../core/permissions/nav-access';
 
 type Role = 'admin' | 'manager' | 'sales';
 
@@ -18,72 +19,17 @@ interface NavItem {
   link: string;
   roles: Role[];
   exact?: boolean;
-  /** Visível mas sem acesso (funcionalidade ainda não ativa). */
+  /** Funcionalidade ainda não ativa: fica escondida (e a rota fechada). */
   disabled?: boolean;
   /** Só para o super admin (os outros nem veem o item). */
   superAdmin?: boolean;
-  /** Visível só a quem tiver permissões desta área (ignora o perfil fixo) */
-  permOnly?: boolean;
 }
 
-/**
- * Áreas de permissões (prefixos do catálogo da API) por página. Com as permissões ligadas (modo enforce),
- * o item aparece a quem tiver pelo menos uma permissão dessas áreas; em modo sombra continua a valer o perfil.
- */
-const AREAS: Record<string, string[]> = {
-  '/': ['Dashboard', 'ShopPortal'],
-  '/analytics': ['Analytics', 'AppStores'],
-  '/analytics/audiencia': ['Audience'],
-  '/loja/encomendas': ['ShopPortal'],
-  '/sales/sales-report': ['ShopkeeperSales', 'ShopPortal'],
-  '/loja/dados': ['ShopPortal'],
-  '/sales/sales': ['ShopkeeperSales'],
-  '/sales/orders': ['Orders'],
-  '/sales/order-import': ['OrderImport'],
-  '/sales/online-payments': ['PaymentsAdmin'],
-  '/sales/cashouts': ['CashoutsAdmin'],
-  '/sales/returns': ['Returns'],
-  '/catalog/products': ['Products', 'ProductApproval', 'ProductPhotos'],
-  '/catalog/categories': ['Categories', 'CategoryPhotos', 'Categorization'],
-  '/catalog/categories/2/trending': ['Categories'],
-  '/catalog/promotions': ['Promotions'],
-  '/catalog/shops': ['Shops'],
-  '/settings/search-tags': ['SearchTags'],
-  '/reports': ['Dashboard', 'Export', 'OperationLogsReport'],
-  '/catalog/reports': ['Export'],
-  '/customers': ['Users'],
-  '/users': ['Users'],
-  '/users/perfis': ['Permissions'],
-  '/operations': ['OperationLog'],
-  '/communications/campaigns': ['Campaigns'],
-  '/communications/email': ['Communications'],
-  '/communications/contacts': ['Communications'],
-  '/communications/senders': ['Communications'],
-  '/sales/payment-methods': ['PaymentMethods'],
-  '/catalog/addresses': ['Address'],
-  '/settings/delivery-settings': ['DeliverySettings', 'DeliveryMethods'],
-  '/settings/delivery-zones': ['Address'],
-  '/catalog/faqs': ['Faqs'],
-  '/settings/platform-status': ['PlatformStatus'],
-  '/settings': ['Settings'],
-  '/splash-screens': ['SplashScreens'],
-  '/banners': ['Banners'],
-};
-
 function visible(i: NavItem, role: Role | undefined, superAdmin: boolean, perms: UserPermissions | null): boolean {
+  // funcionalidades ainda não ativas não aparecem (ninguém vê o que não tem)
+  if (i.disabled) return false;
   if (i.superAdmin && !superAdmin) return false;
-  if (superAdmin) return !!role && i.roles.includes(role);
-  // ecrãs geridos só por permissões (ex.: Perfis e permissões): aparecem a quem tiver a permissão, em qualquer modo
-  if (i.permOnly) return !!perms && UserPermissionsService.hasArea(perms, AREAS[i.link] || []);
-  // "A minha loja" é do lojista: continua a depender do perfil (os outros também têm permissões de Produtos)
-  if (i.roles.length === 1 && i.roles[0] === 'sales') return role === 'sales';
-  const areas = AREAS[i.link];
-  if (perms?.mode === 'enforce' && areas) return UserPermissionsService.hasArea(perms, areas);
-  // modo sombra: continua a valer o perfil, mas uma área sem nenhuma permissão (ex.: funcionalidade ainda
-  // não libertada pelo super admin) não aparece
-  const byRole = !!role && i.roles.includes(role);
-  if (byRole && perms && areas) return UserPermissionsService.hasArea(perms, areas);
-  return byRole;
+  return canAccess(i.link, i.roles, role, superAdmin, perms);
 }
 
 interface NavSection {
@@ -161,7 +107,7 @@ const MENU: NavSection[] = [
     items: [
       { label: 'Clientes', icon: 'person', link: '/customers', roles: AM },
       { label: 'Utilizadores', icon: 'group', link: '/users', roles: A, exact: true },
-      { label: 'Perfis e permissões', icon: 'admin_panel_settings', link: '/users/perfis', roles: A, permOnly: true },
+      { label: 'Perfis e permissões', icon: 'admin_panel_settings', link: '/users/perfis', roles: A },
       { label: 'Registo de operações', icon: 'history', link: '/operations', roles: A },
     ],
   },

@@ -90,7 +90,8 @@ const routes: Routes = [
     title: 'Promoções',
     path: 'promotions',
     canActivate: [AuthRoleGuard],
-    data: { roles: [RoleEnum.Admin, RoleEnum.Manager, RoleEnum.Sales] },
+    // como no menu: só admin e manager
+    data: { roles: [RoleEnum.Admin, RoleEnum.Manager] },
     component: PromotionsComponent,
     children: [
       {
@@ -147,7 +148,8 @@ const routes: Routes = [
     title: 'Relatórios',
     path: 'reports',
     canActivate: [AuthRoleGuard],
-    data: { roles: [RoleEnum.Admin, RoleEnum.Manager, RoleEnum.Sales] },
+    // como no menu (Exportar catálogo): só admin
+    data: { roles: [RoleEnum.Admin] },
     component: ReportsComponent,
   },
   {
