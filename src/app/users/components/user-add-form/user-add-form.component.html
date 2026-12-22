@@ -34,6 +34,6 @@
     </div>
   </div>
   <div class="enc-form-actions ua-actions">
-    <button type="submit" class="enc-btn enc-btn-primary">Criar utilizador</button>
+    <button type="submit" class="enc-btn enc-btn-primary" [disabled]="saving">{{ saving ? 'A criar…' : 'Criar utilizador' }}</button>
   </div>
 </form>

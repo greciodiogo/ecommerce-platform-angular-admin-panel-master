@@ -15,7 +15,8 @@ export class ProductsEffects {
   loadProducts$ = createEffect(() => {
     return this.actions$.pipe(
       ofType(ProductsActions.loadProducts),
-      exhaustMap((action) =>
+      // switchMap: se os filtros mudarem a meio do carregamento, vale o último pedido
+      switchMap((action) =>
         this.productsApi
           .getProducts(
             action.filters?.id,
@@ -31,7 +32,7 @@ export class ProductsEffects {
               ProductsActions.loadProductsSuccess({ products }),
             ),
             catchError(({ error }) =>
-              of(ProductsActions.loadProductsFailure({ error: error.message })),
+              of(ProductsActions.loadProductsFailure({ error: Array.isArray(error?.message) ? error.message.join(', ') : error?.message })),
             ),
           ),
       ),
@@ -47,7 +48,7 @@ export class ProductsEffects {
         this.productsApi.getProductsByShopId(shopId).pipe(
           map((products) => ProductsActions.loadProductsByShopIdSuccess({ shopId, products })),
           catchError(({ error }) =>
-            of(ProductsActions.loadProductsByShopIdFailure({ error: error.message })),
+            of(ProductsActions.loadProductsByShopIdFailure({ error: Array.isArray(error?.message) ? error.message.join(', ') : error?.message })),
           ),
         ),
       ),
@@ -61,7 +62,7 @@ export class ProductsEffects {
         this.productsApi.createProduct(data).pipe(
           map((product) => ProductsActions.addProductSuccess({ product })),
           catchError(({ error }) =>
-            of(ProductsActions.addProductFailure({ error: error.message })),
+            of(ProductsActions.addProductFailure({ error: Array.isArray(error?.message) ? error.message.join(', ') : error?.message })),
           ),
         ),
       ),
@@ -77,7 +78,7 @@ export class ProductsEffects {
             ProductsActions.updateProductSuccess({ id, product }),
           ),
           catchError(({ error }) =>
-            of(ProductsActions.updateProductFailure({ error: error.message })),
+            of(ProductsActions.updateProductFailure({ error: Array.isArray(error?.message) ? error.message.join(', ') : error?.message })),
           ),
         ),
       ),
@@ -91,7 +92,7 @@ export class ProductsEffects {
         this.productsApi.deleteProduct(id).pipe(
           map(() => ProductsActions.deleteProductSuccess({ id })),
           catchError(({ error }) =>
-            of(ProductsActions.deleteProductFailure({ error: error.message })),
+            of(ProductsActions.deleteProductFailure({ error: Array.isArray(error?.message) ? error.message.join(', ') : error?.message })),
           ),
         ),
       ),
@@ -109,7 +110,7 @@ export class ProductsEffects {
           catchError(({ error }) =>
             of(
               ProductsActions.updateProductAttributesFailure({
-                error: error.message,
+                error: Array.isArray(error?.message) ? error.message.join(', ') : error?.message,
               }),
             ),
           ),
@@ -133,7 +134,7 @@ export class ProductsEffects {
           ),
           catchError(({ error }) =>
             of(
-              ProductsActions.addProductPhotoFailure({ error: error.message }),
+              ProductsActions.addProductPhotoFailure({ error: Array.isArray(error?.message) ? error.message.join(', ') : error?.message }),
             ),
           ),
         ),
@@ -156,7 +157,7 @@ export class ProductsEffects {
           catchError(({ error }) =>
             of(
               ProductsActions.deleteProductPhotoFailure({
-                error: error.message,
+                error: Array.isArray(error?.message) ? error.message.join(', ') : error?.message,
               }),
             ),
           ),

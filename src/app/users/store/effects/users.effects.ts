@@ -5,6 +5,12 @@ import { UsersActions } from '../actions';
 import { concatMap, exhaustMap, map, mergeMap } from 'rxjs/operators';
 import { catchError, of } from 'rxjs';
 
+/** Mensagem da API (a Nest pode mandar uma lista de mensagens de validação). */
+function apiMessage(error: any): string {
+  const m = error?.message;
+  return Array.isArray(m) ? m.join(', ') : m;
+}
+
 @Injectable()
 export class UsersEffects {
   constructor(
@@ -20,7 +26,7 @@ export class UsersEffects {
         this.usersApi.getUsers('exclude-customers').pipe(
           map((users) => UsersActions.loadUsersSuccess({ users })),
           catchError(({ error }) =>
-            of(UsersActions.loadUsersFailure({ error: error.message })),
+            of(UsersActions.loadUsersFailure({ error: apiMessage(error) })),
           ),
         ),
       ),
@@ -34,7 +40,7 @@ export class UsersEffects {
         this.usersApi.getUsers('customers').pipe(
           map((users) => UsersActions.loadCustomersSuccess({ users })),
           catchError(({ error }) =>
-            of(UsersActions.loadCustomersFailure({ error: error.message })),
+            of(UsersActions.loadCustomersFailure({ error: apiMessage(error) })),
           ),
         ),
       ),
@@ -48,7 +54,7 @@ export class UsersEffects {
         this.authApi.register(data).pipe(
           map((user) => UsersActions.addUserSuccess({ user })),
           catchError(({ error }) =>
-            of(UsersActions.addUserFailure({ error: error.message })),
+            of(UsersActions.addUserFailure({ error: apiMessage(error) })),
           ),
         ),
       ),
@@ -62,7 +68,7 @@ export class UsersEffects {
         this.usersApi.updateUser(id, data).pipe(
           map((user) => UsersActions.updateUserSuccess({ id, user })),
           catchError(({ error }) =>
-            of(UsersActions.updateUserFailure({ error: error.message })),
+            of(UsersActions.updateUserFailure({ error: apiMessage(error) })),
           ),
         ),
       ),
@@ -76,7 +82,7 @@ export class UsersEffects {
         this.usersApi.deleteUser(id).pipe(
           map(() => UsersActions.deleteUserSuccess({ id })),
           catchError(({ error }) =>
-            of(UsersActions.deleteUserFailure({ error: error.message })),
+            of(UsersActions.deleteUserFailure({ error: apiMessage(error) })),
           ),
         ),
       ),

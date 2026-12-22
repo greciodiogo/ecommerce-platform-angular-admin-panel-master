@@ -2,17 +2,26 @@ import { Injectable } from '@angular/core';
 import { Actions, createEffect, ofType } from '@ngrx/effects';
 import { OrdersApiService } from '../../../core/api';
 import { OrdersActions } from '../actions';
-import { exhaustMap, filter, map } from 'rxjs/operators';
+import { concatMap, exhaustMap, filter, map, switchMap, tap } from 'rxjs/operators';
 import { catchError, of } from 'rxjs';
+import { MatSnackBar } from '@angular/material/snack-bar';
+
+/** Mensagem da API (a Nest pode mandar uma lista de mensagens de validação). */
+function apiMessage(error: any, fallback: string): string {
+  const m = error?.message;
+  if (Array.isArray(m)) return m.join(', ');
+  return typeof m === 'string' && m ? m : fallback;
+}
 
 @Injectable()
 export class OrdersEffects {
-  constructor(private actions$: Actions, private ordersApi: OrdersApiService) {}
+  constructor(private actions$: Actions, private ordersApi: OrdersApiService, private snackBar: MatSnackBar) {}
 
   loadOrders$ = createEffect(() => {
     return this.actions$.pipe(
       ofType(OrdersActions.loadOrders),
-      exhaustMap((action) =>
+      // switchMap: se os filtros mudarem a meio do carregamento, vale o último pedido
+      switchMap((action) =>
         this.ordersApi.getOrders(
           action.filters?.orderNumber,
           undefined,
@@ -25,7 +34,7 @@ export class OrdersEffects {
         ).pipe(
           map((orders) => OrdersActions.loadOrdersSuccess({ orders })),
           catchError(({ error }) =>
-            of(OrdersActions.loadOrdersFailure({ error: error.message })),
+            of(OrdersActions.loadOrdersFailure({ error: error?.message })),
           ),
         ),
       ),
@@ -54,7 +63,7 @@ export class OrdersEffects {
         this.ordersApi.getOrder(orderId).pipe(
           map((order) => OrdersActions.getOrderSuccess({ order })),
           catchError(({ error }) =>
-            of(OrdersActions.getOrderFailure({ error: error.message })),
+            of(OrdersActions.getOrderFailure({ error: error?.message })),
           ),
         ),
       ),
@@ -78,7 +87,7 @@ export class OrdersEffects {
             OrdersActions.createOrderSuccess({ order: newOrder }),
           ),
           catchError(({ error }) =>
-            of(OrdersActions.createOrderFailure({ error: error.message })),
+            of(OrdersActions.createOrderFailure({ error: error?.message })),
           ),
         ),
       ),
@@ -88,16 +97,27 @@ export class OrdersEffects {
   updateOrder$ = createEffect(() => {
     return this.actions$.pipe(
       ofType(OrdersActions.updateOrder),
-      exhaustMap(({ orderId, data }) =>
+      // concatMap: alterações seguidas (ex.: várias encomendas na lista) não se perdem
+      concatMap(({ orderId, data }) =>
         this.ordersApi.updateOrder(orderId, data).pipe(
           map((updatedOrder) =>
             OrdersActions.updateOrderSuccess({ orderId, order: updatedOrder }),
           ),
           catchError(({ error }) =>
-            of(OrdersActions.updateOrderFailure({ error: error.message })),
+            of(OrdersActions.updateOrderFailure({ error: apiMessage(error, 'Não foi possível atualizar a encomenda.') })),
           ),
         ),
       ),
     );
   });
+
+  /** Erro ao mudar a encomenda: mostra a mensagem da API (antes falhava em silêncio). */
+  updateOrderFailure$ = createEffect(
+    () =>
+      this.actions$.pipe(
+        ofType(OrdersActions.updateOrderFailure),
+        tap(({ error }) => this.snackBar.open(error || 'Não foi possível atualizar a encomenda.', 'Fechar', { duration: 6000, panelClass: ['error-snackbar'] })),
+      ),
+    { dispatch: false },
+  );
 }

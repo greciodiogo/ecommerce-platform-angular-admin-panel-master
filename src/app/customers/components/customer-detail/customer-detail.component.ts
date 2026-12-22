@@ -99,9 +99,16 @@ export class CustomerDetailComponent implements OnInit {
     });
     dialogRef.afterClosed().subscribe((result) => {
       if (result) {
+        // só confirma (e sai da página) depois de a API apagar a conta
+        this.actions$.pipe(ofType(UsersActions.deleteUserSuccess, UsersActions.deleteUserFailure), take(1)).subscribe((a) => {
+          if (a.type === UsersActions.deleteUserSuccess.type) {
+            this.snackBar.open('Conta eliminada', '', { duration: 2000 });
+            this.router.navigate(['/customers']);
+          } else {
+            this.snackBar.open((a as { error?: string }).error || 'Não foi possível eliminar a conta.', 'Fechar', { duration: 6000 });
+          }
+        });
         this.store.dispatch(UsersActions.deleteUser({ id: this.customer.id }));
-        this.snackBar.open('Conta eliminada', '', { duration: 2000 });
-        this.router.navigate(['/customers']);
       }
     });
   }

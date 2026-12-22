@@ -3,6 +3,8 @@ import { User, UserUpdateDto } from '../../../core/api';
 import { FormControl, FormGroup, Validators } from '@angular/forms';
 import { UsersActions } from '../../store';
 import { Store } from '@ngrx/store';
+import { Actions, ofType } from '@ngrx/effects';
+import { take } from 'rxjs';
 import RoleEnum = UserUpdateDto.RoleEnum;
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { MatDialog } from '@angular/material/dialog';
@@ -44,6 +46,7 @@ export class UserDetailComponent implements OnInit {
 
   constructor(
     private store: Store,
+    private actions$: Actions,
     private snackBar: MatSnackBar,
     private dialog: MatDialog,
     private accounts: CustomersOverviewService,
@@ -105,6 +108,11 @@ export class UserDetailComponent implements OnInit {
   }
 
   save() {
+    // a mensagem só aparece depois da resposta da API
+    this.actions$.pipe(ofType(UsersActions.updateUserSuccess, UsersActions.updateUserFailure), take(1)).subscribe((a) => {
+      if (a.type === UsersActions.updateUserSuccess.type) this.snackBar.open('Utilizador guardado', '', { duration: 2000 });
+      else this.snackBar.open((a as { error?: string }).error || 'Não foi possível guardar o utilizador.', 'Fechar', { duration: 6000 });
+    });
     this.store.dispatch(
       UsersActions.updateUser({
         id: this.user.id,
@@ -116,7 +124,6 @@ export class UserDetailComponent implements OnInit {
         },
       }),
     );
-    this.snackBar.open('Utilizador guardado', '', { duration: 2000 });
   }
 
   delete() {
@@ -129,8 +136,11 @@ export class UserDetailComponent implements OnInit {
     });
     dialogRef.afterClosed().subscribe((result) => {
       if (result) {
+        this.actions$.pipe(ofType(UsersActions.deleteUserSuccess, UsersActions.deleteUserFailure), take(1)).subscribe((a) => {
+          if (a.type === UsersActions.deleteUserSuccess.type) this.snackBar.open('Conta eliminada', '', { duration: 2000 });
+          else this.snackBar.open((a as { error?: string }).error || 'Não foi possível eliminar a conta.', 'Fechar', { duration: 6000 });
+        });
         this.store.dispatch(UsersActions.deleteUser({ id: this.user.id }));
-        this.snackBar.open('Conta eliminada', '', { duration: 2000 });
       }
     });
   }
