@@ -1,6 +1,6 @@
 import { Component, Input, OnDestroy, ViewChild } from '@angular/core';
 import { IsActiveMatchOptions, NavigationEnd, Router } from '@angular/router';
-import { Observable } from 'rxjs';
+import { Observable, combineLatest } from 'rxjs';
 import { BreakpointObserver, Breakpoints } from '@angular/cdk/layout';
 import { filter, map } from 'rxjs/operators';
 import { Subscription } from 'rxjs';
@@ -8,6 +8,7 @@ import { MatSidenav } from '@angular/material/sidenav';
 import { Store } from '@ngrx/store';
 import { selectUser, selectUserRole } from '../../core/auth/store';
 import { NewOrderAlertService } from '../../core/alerts/new-order-alert.service';
+import { UserPermissions, UserPermissionsService } from '../../core/permissions/user-permissions.service';
 
 type Role = 'admin' | 'manager' | 'sales';
 
@@ -21,6 +22,58 @@ interface NavItem {
   disabled?: boolean;
   /** Só para o super admin (os outros nem veem o item). */
   superAdmin?: boolean;
+}
+
+/**
+ * Áreas de permissões (prefixos do catálogo da API) por página. Com as permissões ligadas (modo enforce),
+ * o item aparece a quem tiver pelo menos uma permissão dessas áreas; em modo sombra continua a valer o perfil.
+ */
+const AREAS: Record<string, string[]> = {
+  '/': ['Dashboard', 'ShopPortal'],
+  '/analytics': ['Analytics', 'AppStores'],
+  '/analytics/audiencia': ['Audience'],
+  '/loja/encomendas': ['ShopPortal'],
+  '/sales/sales-report': ['ShopkeeperSales', 'ShopPortal'],
+  '/loja/dados': ['ShopPortal'],
+  '/sales/sales': ['ShopkeeperSales'],
+  '/sales/orders': ['Orders'],
+  '/sales/order-import': ['OrderImport'],
+  '/sales/online-payments': ['PaymentsAdmin'],
+  '/sales/cashouts': ['CashoutsAdmin'],
+  '/sales/returns': ['Returns'],
+  '/catalog/products': ['Products', 'ProductApproval', 'ProductPhotos'],
+  '/catalog/categories': ['Categories', 'CategoryPhotos', 'Categorization'],
+  '/catalog/categories/2/trending': ['Categories'],
+  '/catalog/promotions': ['Promotions'],
+  '/catalog/shops': ['Shops'],
+  '/settings/search-tags': ['SearchTags'],
+  '/reports': ['Dashboard', 'Export', 'OperationLogsReport'],
+  '/catalog/reports': ['Export'],
+  '/customers': ['Users'],
+  '/users': ['Users'],
+  '/users/perfis': ['Permissions'],
+  '/operations': ['OperationLog'],
+  '/communications/campaigns': ['Campaigns'],
+  '/communications/email': ['Communications'],
+  '/communications/contacts': ['Communications'],
+  '/communications/senders': ['Communications'],
+  '/sales/payment-methods': ['PaymentMethods'],
+  '/catalog/addresses': ['Address'],
+  '/settings/delivery-settings': ['DeliverySettings', 'DeliveryMethods'],
+  '/settings/delivery-zones': ['Address'],
+  '/catalog/faqs': ['Faqs'],
+  '/settings/platform-status': ['PlatformStatus'],
+  '/settings': ['Settings'],
+  '/splash-screens': ['SplashScreens'],
+  '/banners': ['Banners'],
+};
+
+function visible(i: NavItem, role: Role | undefined, superAdmin: boolean, perms: UserPermissions | null): boolean {
+  if (i.superAdmin && !superAdmin) return false;
+  if (superAdmin) return !!role && i.roles.includes(role);
+  const areas = AREAS[i.link];
+  if (perms?.mode === 'enforce' && areas) return UserPermissionsService.hasArea(perms, areas);
+  return !!role && i.roles.includes(role);
 }
 
 interface NavSection {
@@ -143,13 +196,13 @@ export class SidenavComponent implements OnDestroy {
   matchesMedium: Observable<boolean>;
   user$ = this.store.select(selectUser);
   role$ = this.store.select(selectUserRole);
-  sections$: Observable<NavSection[]> = this.user$.pipe(
-    map((user) => {
+  sections$: Observable<NavSection[]> = combineLatest([this.user$, this.userPermissions.perms$]).pipe(
+    map(([user, perms]) => {
       const role = user?.role as Role | undefined;
       const superAdmin = !!(user as { superAdmin?: boolean } | null)?.superAdmin;
       return MENU.map((s) => ({
         ...s,
-        items: s.items.filter((i) => !!role && i.roles.includes(role) && (!i.superAdmin || superAdmin)),
+        items: s.items.filter((i) => visible(i, role, superAdmin, perms)),
       })).filter((s) => s.items.length > 0);
     }),
   );
@@ -161,7 +214,7 @@ export class SidenavComponent implements OnDestroy {
   /** Encomendas novas por ver (badge em "Encomendas") */
   newOrders$ = this.alerts.unseen$;
 
-  constructor(breakpointObserver: BreakpointObserver, private store: Store, private router: Router, private alerts: NewOrderAlertService) {
+  constructor(breakpointObserver: BreakpointObserver, private store: Store, private router: Router, private alerts: NewOrderAlertService, private userPermissions: UserPermissionsService) {
     this.matchesMedium = breakpointObserver
       .observe([Breakpoints.XSmall, Breakpoints.Small])
       .pipe(map((v) => v.matches));

@@ -8,6 +8,7 @@ interface CatalogEntry {
   key: string;
   area: string;
   label: string;
+  tech: string;
   defaultRoles: string[];
 }
 interface Profile {
@@ -104,7 +105,7 @@ export class PermissionsPageComponent implements OnInit {
     const q = this.filter.trim().toLowerCase();
     const map = new Map<string, CatalogEntry[]>();
     for (const c of this.catalog) {
-      if (q && !`${c.area} ${c.label} ${c.key}`.toLowerCase().includes(q)) continue;
+      if (q && !`${c.area} ${c.label} ${c.tech} ${c.key}`.toLowerCase().includes(q)) continue;
       if (!map.has(c.area)) map.set(c.area, []);
       map.get(c.area)!.push(c);
     }
