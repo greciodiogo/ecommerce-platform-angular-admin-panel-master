@@ -59,6 +59,8 @@ export class PermissionsPageComponent implements OnInit {
   dirty = new Set<number>();
   saving = false;
   filter = '';
+  /** áreas abertas na grelha (fechadas por omissão; ao filtrar abrem todas) */
+  open = new Set<string>();
   newName = '';
   newBase = 'manager';
 
@@ -110,6 +112,14 @@ export class PermissionsPageComponent implements OnInit {
       map.get(c.area)!.push(c);
     }
     this.areas = [...map.entries()].map(([area, items]) => ({ area, items }));
+  }
+
+  isOpen(area: string) {
+    return !!this.filter.trim() || this.open.has(area);
+  }
+
+  toggleOpen(area: string) {
+    this.open.has(area) ? this.open.delete(area) : this.open.add(area);
   }
 
   has(p: Profile, key: string) {
