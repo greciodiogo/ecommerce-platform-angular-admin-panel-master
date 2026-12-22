@@ -1,3 +1,5 @@
+import { PermissionsPageComponent } from './pages/permissions/permissions-page.component';
+import { FormsModule } from '@angular/forms';
 import { NgModule } from '@angular/core';
 import { CommonModule } from '@angular/common';
 
@@ -29,6 +31,7 @@ import { MatPaginatorModule } from '@angular/material/paginator';
     UsersListComponent,
     UserDetailComponent,
     UserAddFormComponent,
+    PermissionsPageComponent,
   ],
   imports: [
     CommonModule,
@@ -42,6 +45,7 @@ import { MatPaginatorModule } from '@angular/material/paginator';
     MatFormFieldModule,
     MatInputModule,
     ReactiveFormsModule,
+    FormsModule,
     MatSelectModule,
     SharedModule,
     MatSortModule,

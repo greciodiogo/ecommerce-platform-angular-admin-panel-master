@@ -1,0 +1,259 @@
+import { HttpClient } from '@angular/common/http';
+import { Component, OnInit } from '@angular/core';
+import { MatSnackBar } from '@angular/material/snack-bar';
+import { firstValueFrom } from 'rxjs';
+import { environment } from '../../../../environments/environment';
+
+interface CatalogEntry {
+  key: string;
+  area: string;
+  label: string;
+  defaultRoles: string[];
+}
+interface Profile {
+  id: number;
+  key: string;
+  name: string;
+  baseRole: string;
+  builtin: boolean;
+  permissions: string[];
+  users: number;
+}
+interface UserRow {
+  id: number;
+  email: string;
+  firstName?: string;
+  lastName?: string;
+  role: string;
+}
+
+const BASE_ROLES = [
+  { value: 'admin', label: 'Administrador' },
+  { value: 'manager', label: 'Gestor' },
+  { value: 'sales', label: 'Lojista' },
+  { value: 'shoper', label: 'Estafeta' },
+  { value: 'customer', label: 'Cliente' },
+];
+
+/**
+ * "Perfis e permissões": grelha perfis × permissões editável sem deploy, criação de perfis novos
+ * e exceções por utilizador (dar ou tirar uma permissão a uma pessoa sem mudar o perfil todo).
+ */
+@Component({
+  selector: 'app-permissions-page',
+  templateUrl: './permissions-page.component.html',
+  styleUrls: ['./permissions-page.component.scss'],
+})
+export class PermissionsPageComponent implements OnInit {
+  readonly baseRoles = BASE_ROLES;
+  tab: 'perfis' | 'utilizadores' = 'perfis';
+  loading = true;
+  error = '';
+  mode = '';
+  catalog: CatalogEntry[] = [];
+  areas: { area: string; items: CatalogEntry[] }[] = [];
+  profiles: Profile[] = [];
+  /** profileId → conjunto editado */
+  edit: Record<number, Set<string>> = {};
+  dirty = new Set<number>();
+  saving = false;
+  filter = '';
+  newName = '';
+  newBase = 'manager';
+
+  // exceções por utilizador
+  users: UserRow[] = [];
+  userQuery = '';
+  selectedUser: UserRow | null = null;
+  userProfileId: number | null = null;
+  userOverrides = new Map<string, boolean>();
+  userEffective = new Set<string>();
+  userSaving = false;
+
+  private api = `${environment.apiUrl}/permissions`;
+  constructor(private http: HttpClient, private snack: MatSnackBar) {}
+
+  async ngOnInit() {
+    await this.load();
+  }
+
+  async load() {
+    this.loading = true;
+    this.error = '';
+    try {
+      const opts = { withCredentials: true };
+      const [catalog, profiles, me] = await Promise.all([
+        firstValueFrom(this.http.get<CatalogEntry[]>(`${this.api}/catalog`, opts)),
+        firstValueFrom(this.http.get<Profile[]>(`${this.api}/profiles`, opts)),
+        firstValueFrom(this.http.get<{ mode: string }>(`${this.api}/me`, opts)),
+      ]);
+      this.mode = me.mode;
+      this.catalog = catalog;
+      this.profiles = profiles.filter((p) => p.key !== 'disabled');
+      this.edit = {};
+      this.profiles.forEach((p) => (this.edit[p.id] = new Set(p.permissions)));
+      this.dirty.clear();
+      this.groupAreas();
+    } catch {
+      this.error = 'Não foi possível carregar os perfis e permissões.';
+    }
+    this.loading = false;
+  }
+
+  groupAreas() {
+    const q = this.filter.trim().toLowerCase();
+    const map = new Map<string, CatalogEntry[]>();
+    for (const c of this.catalog) {
+      if (q && !`${c.area} ${c.label} ${c.key}`.toLowerCase().includes(q)) continue;
+      if (!map.has(c.area)) map.set(c.area, []);
+      map.get(c.area)!.push(c);
+    }
+    this.areas = [...map.entries()].map(([area, items]) => ({ area, items }));
+  }
+
+  has(p: Profile, key: string) {
+    return this.edit[p.id]?.has(key);
+  }
+
+  toggle(p: Profile, key: string) {
+    const s = this.edit[p.id];
+    s.has(key) ? s.delete(key) : s.add(key);
+    this.dirty.add(p.id);
+  }
+
+  toggleArea(p: Profile, items: CatalogEntry[]) {
+    const s = this.edit[p.id];
+    const all = items.every((i) => s.has(i.key));
+    items.forEach((i) => (all ? s.delete(i.key) : s.add(i.key)));
+    this.dirty.add(p.id);
+  }
+
+  areaState(p: Profile, items: CatalogEntry[]): 'all' | 'some' | 'none' {
+    const n = items.filter((i) => this.edit[p.id]?.has(i.key)).length;
+    return n === items.length ? 'all' : n ? 'some' : 'none';
+  }
+
+  isDefault(p: Profile, c: CatalogEntry) {
+    return p.builtin && c.defaultRoles.includes(p.key);
+  }
+
+  async save() {
+    this.saving = true;
+    try {
+      for (const id of this.dirty) {
+        await firstValueFrom(
+          this.http.put(`${this.api}/profiles/${id}/permissions`, { permissions: [...this.edit[id]] }, { withCredentials: true }),
+        );
+      }
+      this.snack.open('Permissões guardadas', '', { duration: 2500 });
+      await this.load();
+    } catch {
+      this.snack.open('Não foi possível guardar', '', { duration: 3500 });
+    }
+    this.saving = false;
+  }
+
+  discard() {
+    this.profiles.forEach((p) => (this.edit[p.id] = new Set(p.permissions)));
+    this.dirty.clear();
+  }
+
+  async createProfile() {
+    if (!this.newName.trim()) return;
+    try {
+      await firstValueFrom(
+        this.http.post(`${this.api}/profiles`, { name: this.newName.trim(), baseRole: this.newBase }, { withCredentials: true }),
+      );
+      this.newName = '';
+      this.snack.open('Perfil criado (com as permissões do perfil de base)', '', { duration: 3000 });
+      await this.load();
+    } catch {
+      this.snack.open('Não foi possível criar o perfil', '', { duration: 3500 });
+    }
+  }
+
+  async deleteProfile(p: Profile) {
+    if (p.builtin) return;
+    try {
+      await firstValueFrom(this.http.delete(`${this.api}/profiles/${p.id}`, { withCredentials: true }));
+      this.snack.open(`Perfil «${p.name}» apagado`, '', { duration: 2500 });
+      await this.load();
+    } catch {
+      this.snack.open('Não foi possível apagar', '', { duration: 3500 });
+    }
+  }
+
+  baseLabel(role: string) {
+    return BASE_ROLES.find((b) => b.value === role)?.label || role;
+  }
+
+  // ---- exceções por utilizador ----
+  async openUsersTab() {
+    this.tab = 'utilizadores';
+    if (this.users.length) return;
+    const roles = ['admin', 'manager', 'sales', 'shoper'];
+    const lists = await Promise.all(
+      roles.map((r) =>
+        firstValueFrom(this.http.get<UserRow[]>(`${environment.apiUrl}/users?role=${r}`, { withCredentials: true })).catch(() => []),
+      ),
+    );
+    this.users = lists.flat().sort((a, b) => (a.email || '').localeCompare(b.email || ''));
+  }
+
+  get filteredUsers(): UserRow[] {
+    const q = this.userQuery.trim().toLowerCase();
+    return this.users
+      .filter((u) => !q || `${u.email} ${u.firstName || ''} ${u.lastName || ''}`.toLowerCase().includes(q))
+      .slice(0, 30);
+  }
+
+  async selectUser(u: UserRow) {
+    this.selectedUser = u;
+    const r = await firstValueFrom(
+      this.http.get<{ profileId: number | null; overrides: { permission: string; allowed: boolean }[]; effective: string[]; role: string }>(
+        `${this.api}/users/${u.id}`,
+        { withCredentials: true },
+      ),
+    );
+    this.userProfileId = r.profileId ?? this.profiles.find((p) => p.builtin && p.key === r.role)?.id ?? null;
+    this.userOverrides = new Map(r.overrides.map((o) => [o.permission, o.allowed]));
+    this.userEffective = new Set(r.effective);
+  }
+
+  profileAllows(key: string): boolean {
+    const p = this.profiles.find((x) => x.id === this.userProfileId);
+    return !!p && p.permissions.includes(key);
+  }
+
+  overrideOf(key: string): 'perfil' | 'dar' | 'tirar' {
+    const o = this.userOverrides.get(key);
+    return o === undefined ? 'perfil' : o ? 'dar' : 'tirar';
+  }
+
+  setOverride(key: string, v: 'perfil' | 'dar' | 'tirar') {
+    if (v === 'perfil') this.userOverrides.delete(key);
+    else this.userOverrides.set(key, v === 'dar');
+  }
+
+  async saveUser() {
+    if (!this.selectedUser) return;
+    this.userSaving = true;
+    try {
+      await firstValueFrom(
+        this.http.put(
+          `${this.api}/users/${this.selectedUser.id}`,
+          {
+            profileId: this.userProfileId,
+            overrides: [...this.userOverrides.entries()].map(([permission, allowed]) => ({ permission, allowed })),
+          },
+          { withCredentials: true },
+        ),
+      );
+      this.snack.open('Utilizador atualizado', '', { duration: 2500 });
+      await this.selectUser(this.selectedUser);
+    } catch {
+      this.snack.open('Não foi possível guardar', '', { duration: 3500 });
+    }
+    this.userSaving = false;
+  }
+}
