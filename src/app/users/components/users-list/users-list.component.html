@@ -15,9 +15,12 @@
 <section class="enc-card">
   <div class="enc-list-toolbar">
     <div class="enc-tabs" role="group" aria-label="Filtrar por perfil">
-      <button type="button" *ngFor="let t of tabs" [class.is-on]="tab === t.value" [attr.aria-pressed]="tab === t.value" (click)="setTab(t.value)">
-        {{ t.label }} <span class="enc-count">{{ counts[t.value] || 0 }}</span>
-      </button>
+      <ng-container *ngFor="let t of tabs">
+        <!-- separador sem ninguém visível (ex.: Admin para o gestor) não aparece -->
+        <button type="button" *ngIf="t.value === '' || counts[t.value] || tab === t.value" [class.is-on]="tab === t.value" [attr.aria-pressed]="tab === t.value" (click)="setTab(t.value)">
+          {{ t.label }} <span class="enc-count">{{ counts[t.value] || 0 }}</span>
+        </button>
+      </ng-container>
     </div>
     <label class="enc-search">
       <mat-icon fontSet="material-icons-outlined" aria-hidden="true">search</mat-icon>
