@@ -52,17 +52,21 @@
           <tbody>
             <ng-container *ngFor="let a of areas">
               <tr class="pp-area">
-                <td>{{ a.area }}</td>
+                <td>
+                  <button type="button" class="pp-toggle" (click)="toggleOpen(a.area)" [attr.aria-expanded]="isOpen(a.area)">
+                    <span class="pp-caret">{{ isOpen(a.area) ? '▾' : '▸' }}</span> {{ a.area }} <span class="pp-muted">({{ a.items.length }})</span>
+                  </button>
+                </td>
                 <td *ngFor="let p of profiles" class="pp-col">
                   <input type="checkbox" [checked]="areaState(p, a.items) === 'all'" [indeterminate]="areaState(p, a.items) === 'some'" (change)="toggleArea(p, a.items)" [attr.aria-label]="a.area + ' — ' + p.name" />
                 </td>
               </tr>
-              <tr *ngFor="let c of a.items">
+              <ng-container *ngIf="isOpen(a.area)"><tr *ngFor="let c of a.items">
                 <td class="pp-perm">{{ c.label }} <code class="pp-tech">{{ c.tech }}</code></td>
                 <td *ngFor="let p of profiles" class="pp-col" [class.pp-changed]="has(p, c.key) !== p.permissions.includes(c.key)">
                   <input type="checkbox" [checked]="has(p, c.key)" (change)="toggle(p, c.key)" [attr.aria-label]="c.label + ' — ' + p.name" />
                 </td>
-              </tr>
+              </tr></ng-container>
             </ng-container>
           </tbody>
         </table>
