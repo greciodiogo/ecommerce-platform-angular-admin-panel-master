@@ -86,33 +86,50 @@
       </div>
       <div class="pp-userdetail" *ngIf="selectedUser; else pick">
         <h3>{{ selectedUser.firstName }} {{ selectedUser.lastName }} <span class="pp-muted">{{ selectedUser.email }}</span></h3>
-        <label class="pp-profile">Perfil
-          <select class="enc-input pp-w" [(ngModel)]="userProfileId" aria-label="Perfil do utilizador">
-            <option *ngFor="let p of profiles" [ngValue]="p.id">{{ p.name }}{{ p.builtin ? '' : ' (sobre ' + baseLabel(p.baseRole) + ')' }}</option>
-          </select>
-        </label>
-        <p class="pp-muted">Exceções: por omissão segue o perfil. "Dar" ou "Tirar" aplica-se só a esta pessoa.</p>
+        <div class="pp-toolbar pp-sticky">
+          <label class="pp-inline">Perfil
+            <select class="enc-input pp-w" [(ngModel)]="userProfileId" aria-label="Perfil do utilizador">
+              <option *ngFor="let p of profiles" [ngValue]="p.id">{{ p.name }}{{ p.builtin ? '' : ' (sobre ' + baseLabel(p.baseRole) + ')' }}</option>
+            </select>
+          </label>
+          <span class="pp-spacer"></span>
+          <span class="pp-muted">{{ userOverrides.size }} exceç{{ userOverrides.size === 1 ? 'ão' : 'ões' }}</span>
+          <button type="button" class="enc-btn enc-btn-primary" [disabled]="userSaving" (click)="saveUser()">Guardar utilizador</button>
+        </div>
+        <div class="pp-toolbar">
+          <input class="enc-input pp-w" type="search" placeholder="Filtrar permissões" [(ngModel)]="userFilter" aria-label="Filtrar permissões do utilizador" />
+          <label class="pp-inline pp-muted"><input type="checkbox" [(ngModel)]="onlyExceptions" /> Só as exceções</label>
+        </div>
+        <p class="pp-muted">Por omissão cada permissão segue o perfil. "Dar" ou "Tirar" aplica-se só a esta pessoa.</p>
         <table class="pp-grid">
           <tbody>
-            <ng-container *ngFor="let a of areas">
-              <tr class="pp-area"><td colspan="2">{{ a.area }}</td></tr>
-              <tr *ngFor="let c of a.items">
-                <td class="pp-perm">{{ c.label }} <code class="pp-tech">{{ c.tech }}</code> <span class="pp-muted">(perfil: {{ profileAllows(c.key) ? 'sim' : 'não' }})</span></td>
-                <td class="pp-ov">
-                  <select class="enc-input pp-ovsel" [ngModel]="overrideOf(c.key)" (ngModelChange)="setOverride(c.key, $event)" [attr.aria-label]="'Exceção ' + c.label">
-                    <option value="perfil">Segue o perfil</option>
-                    <option value="dar">Dar</option>
-                    <option value="tirar">Tirar</option>
-                  </select>
+            <ng-container *ngFor="let a of userAreas">
+              <tr class="pp-area">
+                <td colspan="2">
+                  <button type="button" class="pp-toggle" (click)="toggleOpen(a.area)" [attr.aria-expanded]="isUserOpen(a.area)">
+                    <span class="pp-caret">{{ isUserOpen(a.area) ? '▾' : '▸' }}</span> {{ a.area }}
+                    <span class="pp-muted">({{ a.items.length }}<ng-container *ngIf="areaExceptions(a.items)"> · {{ areaExceptions(a.items) }} exceção(ões)</ng-container>)</span>
+                  </button>
                 </td>
               </tr>
+              <ng-container *ngIf="isUserOpen(a.area)">
+                <tr *ngFor="let c of a.items" [class.pp-has-ov]="overrideOf(c.key) !== 'perfil'">
+                  <td class="pp-perm">
+                    {{ c.label }} <code class="pp-tech">{{ c.tech }}</code>
+                    <span class="pp-chip" [class.is-yes]="profileAllows(c.key)">perfil: {{ profileAllows(c.key) ? 'sim' : 'não' }}</span>
+                  </td>
+                  <td class="pp-ov">
+                    <select class="enc-input pp-ovsel" [ngModel]="overrideOf(c.key)" (ngModelChange)="setOverride(c.key, $event)" [attr.aria-label]="'Exceção ' + c.label">
+                      <option value="perfil">Segue o perfil</option>
+                      <option value="dar">Dar</option>
+                      <option value="tirar">Tirar</option>
+                    </select>
+                  </td>
+                </tr>
+              </ng-container>
             </ng-container>
           </tbody>
         </table>
-        <div class="pp-toolbar">
-          <span class="pp-spacer"></span>
-          <button type="button" class="enc-btn enc-btn-primary" [disabled]="userSaving" (click)="saveUser()">Guardar utilizador</button>
-        </div>
       </div>
       <ng-template #pick><p class="pp-muted">Escolhe um utilizador da equipa à esquerda.</p></ng-template>
     </div>
