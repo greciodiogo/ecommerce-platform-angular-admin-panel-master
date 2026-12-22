@@ -25,7 +25,6 @@ export class CustomFaqService {
     return this.http.get<any>(`${this.baseUrl}/faqs/admin/list`)
       .pipe(
         map(response => {
-          console.log('FAQ API Response:', response);
           
           let allFaqs: any[] = [];
           
@@ -55,11 +54,9 @@ export class CustomFaqService {
             allFaqs = response.data;
           }
           
-          console.log('FAQ Data to transform:', allFaqs);
           
           // Transform AdonisJS response to match Angular model
           const transformed = allFaqs.map((faq: any) => this.transformFaq(faq));
-          console.log('FAQ Transformed:', transformed);
           
           return transformed;
         })
@@ -130,7 +127,6 @@ export class CustomFaqService {
    * Maps snake_case to camelCase and handles field differences
    */
   private transformFaq(faq: any): Faq {
-    console.log('Transforming FAQ:', faq);
     
     const transformed = {
       id: faq.id,
@@ -146,7 +142,6 @@ export class CustomFaqService {
       updated: faq.updated || new Date().toISOString()
     };
     
-    console.log('Transformed FAQ:', transformed);
     return transformed;
   }
 }
