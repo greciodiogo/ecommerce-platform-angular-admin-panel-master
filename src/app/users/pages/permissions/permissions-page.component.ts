@@ -91,11 +91,37 @@ export class PermissionsPageComponent implements OnInit {
   async toggleLock(c: CatalogEntry) {
     const locked = !c.superAdminOnly;
     try {
-      await firstValueFrom(this.http.put(`${this.api}/locks`, { permission: c.key, locked }, { withCredentials: true }));
-      c.superAdminOnly = locked;
-      this.snack.open(locked ? 'Agora só o super admin' : 'Aberto à equipa (segue a grelha)', '', { duration: 2500 });
+      await this.setLock(c, locked);
+      this.snack.open(locked ? 'Agora só o super admin' : 'Aberto: ninguém tem acesso até marcares os perfis', '', { duration: 3500 });
     } catch {
       this.snack.open('Não foi possível mudar o bloqueio', '', { duration: 3500 });
+    }
+  }
+
+  anyLocked(items: CatalogEntry[]): boolean {
+    return items.some((c) => c.superAdminOnly);
+  }
+
+  /** Cadeado da área inteira: se houver alguma linha fechada abre todas; senão fecha todas */
+  async toggleAreaLock(items: CatalogEntry[]) {
+    const locked = !this.anyLocked(items);
+    try {
+      for (const c of items) if (!!c.superAdminOnly !== locked) await this.setLock(c, locked);
+      this.snack.open(locked ? 'Área reservada ao super admin' : 'Área aberta: ninguém tem acesso até marcares os perfis', '', { duration: 3500 });
+    } catch {
+      this.snack.open('Não foi possível mudar o bloqueio de toda a área', '', { duration: 3500 });
+    }
+  }
+
+  private async setLock(c: CatalogEntry, locked: boolean) {
+    await firstValueFrom(this.http.put(`${this.api}/locks`, { permission: c.key, locked }, { withCredentials: true }));
+    c.superAdminOnly = locked;
+    // ao abrir, a API tira a permissão a todos os perfis: a grelha começa vazia
+    if (!locked) {
+      for (const p of this.profiles) {
+        p.permissions = p.permissions.filter((k) => k !== c.key);
+        this.edit[p.id]?.delete(c.key);
+      }
     }
   }
 
