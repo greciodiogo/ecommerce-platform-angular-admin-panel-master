@@ -1,4 +1,4 @@
-<enc-page-header pretitle="Utilizadores" title="Perfis e permissões" subtitle="O que cada perfil pode fazer no admin e na API. As alterações aplicam-se sem deploy (até 1 minuto)."></enc-page-header>
+<enc-page-header pretitle="Utilizadores" title="Perfis e permissões" subtitle="O que cada perfil pode fazer no admin e na API. As alterações aplicam-se sem deploy (até 1 minuto). O super admin tem sempre tudo; as linhas 🔒 são só dele."></enc-page-header>
 
 <div class="pp-mode" *ngIf="mode === 'shadow'">
   Modo de verificação: o sistema ainda decide pelos perfis antigos e só compara com estas permissões. As alterações ficam gravadas e passam a valer quando o modo for ativado.
@@ -58,13 +58,19 @@
                   </button>
                 </td>
                 <td *ngFor="let p of profiles" class="pp-col">
-                  <input type="checkbox" [checked]="areaState(p, a.items) === 'all'" [indeterminate]="areaState(p, a.items) === 'some'" (change)="toggleArea(p, a.items)" [attr.aria-label]="a.area + ' — ' + p.name" />
+                  <span *ngIf="allSuper(a.items); else areaBox" class="pp-lock" title="Só o super admin">🔒</span>
+                  <ng-template #areaBox>
+                    <input type="checkbox" [checked]="areaState(p, a.items) === 'all'" [indeterminate]="areaState(p, a.items) === 'some'" (change)="toggleArea(p, a.items)" [attr.aria-label]="a.area + ' — ' + p.name" />
+                  </ng-template>
                 </td>
               </tr>
               <ng-container *ngIf="isOpen(a.area)"><tr *ngFor="let c of a.items">
-                <td class="pp-perm">{{ c.label }} <code class="pp-tech">{{ c.tech }}</code></td>
+                <td class="pp-perm">{{ c.label }} <code class="pp-tech">{{ c.tech }}</code> <span *ngIf="c.superAdminOnly" class="pp-chip pp-super">só super admin</span></td>
                 <td *ngFor="let p of profiles" class="pp-col" [class.pp-changed]="has(p, c.key) !== p.permissions.includes(c.key)">
-                  <input type="checkbox" [checked]="has(p, c.key)" (change)="toggle(p, c.key)" [attr.aria-label]="c.label + ' — ' + p.name" />
+                  <span *ngIf="c.superAdminOnly; else box" class="pp-lock" title="Só o super admin">🔒</span>
+                  <ng-template #box>
+                    <input type="checkbox" [checked]="has(p, c.key)" (change)="toggle(p, c.key)" [attr.aria-label]="c.label + ' — ' + p.name" />
+                  </ng-template>
                 </td>
               </tr></ng-container>
             </ng-container>
