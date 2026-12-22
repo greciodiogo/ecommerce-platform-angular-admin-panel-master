@@ -49,7 +49,6 @@ import { MatTabsModule } from '@angular/material/tabs';
 import { OrderDetailsComponent } from './components/order-details/order-details.component';
 import { OrderItemsComponent } from './components/order-items/order-items.component';
 import { CatalogModule } from '../catalog/catalog.module';
-import { EditOrderFormComponent } from './components/edit-order-form/edit-order-form.component';
 import { MatSelectModule } from '@angular/material/select';
 import { MatDividerModule } from '@angular/material/divider';
 import { OrderItemsInputComponent } from './components/order-items-input/order-items-input.component';
@@ -109,7 +108,6 @@ import { MatListModule } from '@angular/material/list';
     DeliveryMethodAddFormComponent,
     OrderDetailsComponent,
     OrderItemsComponent,
-    EditOrderFormComponent,
     OrderItemsInputComponent,
     ReturnDetailComponent,
     ReturnAddDialogComponent,

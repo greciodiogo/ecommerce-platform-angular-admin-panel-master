@@ -10,7 +10,6 @@ import { StoreModule } from '@ngrx/store';
 import * as fromSettings from './store';
 import { EffectsModule } from '@ngrx/effects';
 import { SettingsEffects } from './store/effects';
-import { SettingsListComponent } from './components/settings-list/settings-list.component';
 import { MatListModule } from '@angular/material/list';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { FormsModule, ReactiveFormsModule } from '@angular/forms';
@@ -55,7 +54,6 @@ import { PlatformStatusPageComponent } from './pages/platform-status-page/platfo
   declarations: [
     SettingsComponent,
     PlatformStatusPageComponent,
-    SettingsListComponent,
     SettingAddFormComponent,
     ExportComponent,
     ImportComponent,
