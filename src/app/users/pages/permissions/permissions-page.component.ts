@@ -1,3 +1,4 @@
+import { UserPermissionsService } from '../../../core/permissions/user-permissions.service';
 import { HttpClient } from '@angular/common/http';
 import { Component, OnInit } from '@angular/core';
 import { MatSnackBar } from '@angular/material/snack-bar';
@@ -81,7 +82,7 @@ export class PermissionsPageComponent implements OnInit {
   userSaving = false;
 
   private api = `${environment.apiUrl}/permissions`;
-  constructor(private http: HttpClient, private snack: MatSnackBar, private dialog: MatDialog, private store: Store) {
+  constructor(private http: HttpClient, private snack: MatSnackBar, private dialog: MatDialog, private store: Store, private userPermissions: UserPermissionsService) {
     this.store.select(selectUser).subscribe((u) => (this.isSuper = !!(u as { superAdmin?: boolean } | null)?.superAdmin));
   }
 
@@ -105,12 +106,15 @@ export class PermissionsPageComponent implements OnInit {
   /** Cadeado da área inteira: se houver alguma linha fechada abre todas; senão fecha todas */
   async toggleAreaLock(items: CatalogEntry[]) {
     const locked = !this.anyLocked(items);
+    this.saving = true;
     try {
       for (const c of items) if (!!c.superAdminOnly !== locked) await this.setLock(c, locked);
       this.snack.open(locked ? 'Área reservada ao super admin' : 'Área aberta: ninguém tem acesso até marcares os perfis', '', { duration: 3500 });
     } catch {
       this.snack.open('Não foi possível mudar o bloqueio de toda a área', '', { duration: 3500 });
     }
+    this.saving = false;
+    this.userPermissions.refresh();
   }
 
   private async setLock(c: CatalogEntry, locked: boolean) {
@@ -210,7 +214,8 @@ export class PermissionsPageComponent implements OnInit {
           this.http.put(`${this.api}/profiles/${id}/permissions`, { permissions: [...this.edit[id]] }, { withCredentials: true }),
         );
       }
-      this.snack.open('Permissões guardadas', '', { duration: 2500 });
+      this.snack.open('Guardado. Quem estiver com o admin aberto vê a mudança em até 1 minuto, sem sair.', 'OK', { duration: 5000 });
+      this.userPermissions.refresh();
       await this.load();
     } catch {
       this.snack.open('Não foi possível guardar', '', { duration: 3500 });
@@ -354,5 +359,6 @@ export class PermissionsPageComponent implements OnInit {
       this.snack.open('Não foi possível guardar', '', { duration: 3500 });
     }
     this.userSaving = false;
+    this.userPermissions.refresh();
   }
 }

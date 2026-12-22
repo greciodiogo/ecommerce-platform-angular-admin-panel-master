@@ -1,3 +1,4 @@
+import { UserPermissionsService } from '../../../core/permissions/user-permissions.service';
 import { Component, OnDestroy, OnInit } from '@angular/core';
 import { PageEvent } from '@angular/material/paginator';
 import { Router } from '@angular/router';
@@ -48,7 +49,12 @@ export class CampaignsComponent implements OnInit, OnDestroy {
   private subs: Subscription[] = [];
   private timer?: ReturnType<typeof setInterval>;
 
-  constructor(private comms: CommunicationsService, private router: Router) {}
+  /** sem "Ver detalhe" a campanha fica só na lista (não abre) */
+  canGet = false;
+
+  constructor(private comms: CommunicationsService, private router: Router, private userPermissions: UserPermissionsService) {
+    this.subs.push(this.userPermissions.hasKey$('Campaigns.get').subscribe((v) => (this.canGet = v)));
+  }
 
   ngOnInit() {
     this.subs.push(
@@ -102,6 +108,7 @@ export class CampaignsComponent implements OnInit, OnDestroy {
   }
 
   open(c: Campaign) {
+    if (!this.canGet) return;
     this.router.navigate(['/communications/campaigns', c.id]);
   }
 
