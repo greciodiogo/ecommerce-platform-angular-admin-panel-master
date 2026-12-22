@@ -1,7 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable } from '@angular/core';
 import { Store } from '@ngrx/store';
-import { Observable, of } from 'rxjs';
+import { Observable, combineLatest, of } from 'rxjs';
 import { catchError, distinctUntilChanged, map, shareReplay, switchMap } from 'rxjs/operators';
 import { environment } from '../../../environments/environment';
 import { selectUser } from '../auth/store';
@@ -30,6 +30,23 @@ export class UserPermissionsService {
   );
 
   constructor(private http: HttpClient, private store: Store) {}
+
+  /**
+   * Pode usar uma ação (botão)? Com as permissões ligadas (enforce) manda a chave ("CashoutsAdmin.refund");
+   * em modo sombra, ou para o super admin, continua a valer o perfil.
+   */
+  can$(key: string, roles: string[]): Observable<boolean> {
+    return combineLatest([this.store.select(selectUser), this.perms$]).pipe(
+      map(([u, p]) => {
+        const user = u as { role?: string; superAdmin?: boolean } | null;
+        const byRole = !!user?.role && roles.includes(user.role);
+        if (user?.superAdmin) return byRole;
+        if (p?.mode === 'enforce') return p.keys.has(key);
+        return byRole;
+      }),
+      distinctUntilChanged(),
+    );
+  }
 
   /** true se tem pelo menos uma permissão de alguma das áreas (prefixos "Orders", "Products"…) */
   static hasArea(p: UserPermissions, prefixes: string[]): boolean {

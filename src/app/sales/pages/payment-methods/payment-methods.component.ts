@@ -8,6 +8,7 @@ import {
   WIPAY_METHOD_NAME,
 } from '../../services/payment-methods-admin.service';
 import { CashoutsService } from '../../services/cashouts.service';
+import { UserPermissionsService } from '../../../core/permissions/user-permissions.service';
 
 interface MethodForm {
   name: string;
@@ -48,9 +49,14 @@ export class PaymentMethodsComponent implements OnInit {
   addError = '';
   addSaving = false;
 
+  /** Botões por permissão (enforce) ou perfil admin (modo sombra) */
+  canEdit$ = this.userPermissions.can$('PaymentMethods.updatePaymentMethod', ['admin']);
+  canAdd$ = this.userPermissions.can$('PaymentMethods.createPaymentMethod', ['admin']);
+
   constructor(
     private api: PaymentMethodsAdminService,
     private cashouts: CashoutsService,
+    private userPermissions: UserPermissionsService,
   ) {}
 
   ngOnInit() {

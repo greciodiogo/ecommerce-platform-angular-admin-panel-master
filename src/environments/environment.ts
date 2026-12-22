@@ -4,7 +4,8 @@
 
 export const environment = {
   production: false,
-  apiUrl: 'https://api.encontrarshopping.com',  
+  // ng serve aponta para a staging (nunca para produção por engano); o build de produção usa environment.prod.ts
+  apiUrl: 'https://staging-api.encontrarshopping.com',
   demo: false,
 };
 
