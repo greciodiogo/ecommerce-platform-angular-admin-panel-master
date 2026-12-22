@@ -16,9 +16,9 @@
   <section class="enc-card pp-new">
     <div class="enc-card-body">
       <strong>Novo perfil</strong>
-      <input type="text" placeholder="Nome (ex.: Logística)" [(ngModel)]="newName" aria-label="Nome do perfil novo" />
-      <label>baseado em
-        <select [(ngModel)]="newBase" aria-label="Perfil de base">
+      <input class="enc-input pp-w" type="text" placeholder="Nome (ex.: Logística)" [(ngModel)]="newName" aria-label="Nome do perfil novo" />
+      <label class="pp-inline">baseado em
+        <select class="enc-input pp-w" [(ngModel)]="newBase" aria-label="Perfil de base">
           <option *ngFor="let b of baseRoles" [value]="b.value">{{ b.label }}</option>
         </select>
       </label>
@@ -30,7 +30,7 @@
   <section class="enc-card">
     <div class="enc-card-body">
       <div class="pp-toolbar">
-        <input type="search" placeholder="Filtrar permissões" [(ngModel)]="filter" (ngModelChange)="groupAreas()" aria-label="Filtrar permissões" />
+        <input class="enc-input pp-w" type="search" placeholder="Filtrar permissões" [(ngModel)]="filter" (ngModelChange)="groupAreas()" aria-label="Filtrar permissões" />
         <span class="pp-spacer"></span>
         <button type="button" class="enc-btn" [disabled]="!dirty.size" (click)="discard()">Descartar</button>
         <button type="button" class="enc-btn enc-btn-primary" [disabled]="!dirty.size || saving" (click)="save()">
@@ -58,7 +58,7 @@
                 </td>
               </tr>
               <tr *ngFor="let c of a.items">
-                <td class="pp-perm" [title]="c.tech">{{ c.label }} <code class="pp-tech">{{ c.tech }}</code></td>
+                <td class="pp-perm">{{ c.label }} <code class="pp-tech">{{ c.tech }}</code></td>
                 <td *ngFor="let p of profiles" class="pp-col" [class.pp-changed]="has(p, c.key) !== p.permissions.includes(c.key)">
                   <input type="checkbox" [checked]="has(p, c.key)" (change)="toggle(p, c.key)" [attr.aria-label]="c.label + ' — ' + p.name" />
                 </td>
@@ -75,7 +75,7 @@
   <section class="enc-card">
     <div class="enc-card-body pp-users">
       <div class="pp-userlist">
-        <input type="search" placeholder="Email ou nome" [(ngModel)]="userQuery" aria-label="Procurar utilizador" />
+        <input class="enc-input" type="search" placeholder="Email ou nome" [(ngModel)]="userQuery" aria-label="Procurar utilizador" />
         <button type="button" *ngFor="let u of filteredUsers" class="pp-user" [class.is-on]="selectedUser?.id === u.id" (click)="selectUser(u)">
           <strong>{{ u.firstName }} {{ u.lastName }}</strong><span class="pp-muted">{{ u.email }} · {{ baseLabel(u.role) }}</span>
         </button>
@@ -83,7 +83,7 @@
       <div class="pp-userdetail" *ngIf="selectedUser; else pick">
         <h3>{{ selectedUser.firstName }} {{ selectedUser.lastName }} <span class="pp-muted">{{ selectedUser.email }}</span></h3>
         <label class="pp-profile">Perfil
-          <select [(ngModel)]="userProfileId" aria-label="Perfil do utilizador">
+          <select class="enc-input pp-w" [(ngModel)]="userProfileId" aria-label="Perfil do utilizador">
             <option *ngFor="let p of profiles" [ngValue]="p.id">{{ p.name }}{{ p.builtin ? '' : ' (sobre ' + baseLabel(p.baseRole) + ')' }}</option>
           </select>
         </label>
@@ -93,9 +93,9 @@
             <ng-container *ngFor="let a of areas">
               <tr class="pp-area"><td colspan="2">{{ a.area }}</td></tr>
               <tr *ngFor="let c of a.items">
-                <td class="pp-perm" [title]="c.tech">{{ c.label }} <code class="pp-tech">{{ c.tech }}</code> <span class="pp-muted">(perfil: {{ profileAllows(c.key) ? 'sim' : 'não' }})</span></td>
+                <td class="pp-perm">{{ c.label }} <code class="pp-tech">{{ c.tech }}</code> <span class="pp-muted">(perfil: {{ profileAllows(c.key) ? 'sim' : 'não' }})</span></td>
                 <td class="pp-ov">
-                  <select [ngModel]="overrideOf(c.key)" (ngModelChange)="setOverride(c.key, $event)" [attr.aria-label]="'Exceção ' + c.label">
+                  <select class="enc-input pp-ovsel" [ngModel]="overrideOf(c.key)" (ngModelChange)="setOverride(c.key, $event)" [attr.aria-label]="'Exceção ' + c.label">
                     <option value="perfil">Segue o perfil</option>
                     <option value="dar">Dar</option>
                     <option value="tirar">Tirar</option>

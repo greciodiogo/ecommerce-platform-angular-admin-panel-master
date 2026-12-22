@@ -3,7 +3,6 @@
 .pp-muted { color: var(--enc-text-2); font-size: 12px; }
 .pp-err { color: #b3261e; }
 .pp-new .enc-card-body { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
-.pp-new input, .pp-toolbar input, .pp-userlist input { padding: 8px 10px; border: 1px solid var(--enc-border, #ddd); border-radius: 8px; }
 .pp-toolbar { display: flex; gap: 8px; align-items: center; margin-bottom: 10px; }
 .pp-spacer { flex: 1; }
 .pp-grid-wrap { overflow: auto; max-height: 70vh; }
@@ -24,3 +23,6 @@
 .pp-profile { display: flex; gap: 8px; align-items: center; margin: 8px 0; }
 .pp-ov select { padding: 4px 6px; }
 .pp-tech { margin-left: 6px; color: var(--enc-text-2); font-size: 11px; }
+.pp-w { width: auto; min-width: 220px; }
+.pp-inline { display: flex; gap: 8px; align-items: center; }
+.pp-ovsel { width: 170px; padding: 4px 8px; }
