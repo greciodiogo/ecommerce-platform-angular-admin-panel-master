@@ -1,3 +1,4 @@
+import { MissingPhotosDialogComponent } from './components/missing-photos-dialog/missing-photos-dialog.component';
 import { CategoryPickerComponent } from './categorization/category-picker.component';
 import { AssignCategoryDialogComponent } from './categorization/assign-category-dialog.component';
 import { ProductCategoriesComponent } from './categorization/product-categories.component';
@@ -154,6 +155,7 @@ import { EditPromotionFormComponent } from './pages/edit-promotion-form/edit-pro
     ShopDetailTabsComponent,
     CategoryPickerComponent,
     AssignCategoryDialogComponent,
+    MissingPhotosDialogComponent,
     ProductCategoriesComponent,
     ShopMarginComponent,
     PromotionDetailsComponent,
