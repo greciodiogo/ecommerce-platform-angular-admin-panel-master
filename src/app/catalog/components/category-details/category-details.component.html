@@ -77,6 +77,20 @@
       </div>
     </section>
 
+    <section class="enc-card">
+      <div class="enc-card-head"><h3>Visibilidade nas apps e no website</h3></div>
+      <div class="enc-card-body cd-fields">
+        <label class="cd-check">
+          <input type="checkbox" formControlName="active" />
+          <span><strong>Categoria ativa</strong><br />Desativada, a categoria e as subcategorias deixam de aparecer nas apps e no website.</span>
+        </label>
+        <label class="cd-check" *ngIf="!editForm.controls.active.value">
+          <input type="checkbox" formControlName="hideProducts" />
+          <span><strong>Esconder também os produtos</strong><br />Os produtos que só existem nesta categoria deixam de aparecer na pesquisa e nas listas. Os que estão noutra categoria ativa continuam visíveis.</span>
+        </label>
+      </div>
+    </section>
+
     <section class="enc-card cd-save">
       <div class="enc-card-body">
         <div class="enc-form-actions">

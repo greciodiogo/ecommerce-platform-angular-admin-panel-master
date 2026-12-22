@@ -81,3 +81,12 @@
     color: var(--enc-text-2);
   }
 }
+
+.cd-check {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  cursor: pointer;
+  line-height: 1.4;
+  input { margin-top: 3px; width: 16px; height: 16px; flex: none; }
+}
