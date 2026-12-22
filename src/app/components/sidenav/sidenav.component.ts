@@ -22,6 +22,8 @@ interface NavItem {
   disabled?: boolean;
   /** Só para o super admin (os outros nem veem o item). */
   superAdmin?: boolean;
+  /** Visível só a quem tiver permissões desta área (ignora o perfil fixo) */
+  permOnly?: boolean;
 }
 
 /**
@@ -71,6 +73,8 @@ const AREAS: Record<string, string[]> = {
 function visible(i: NavItem, role: Role | undefined, superAdmin: boolean, perms: UserPermissions | null): boolean {
   if (i.superAdmin && !superAdmin) return false;
   if (superAdmin) return !!role && i.roles.includes(role);
+  // ecrãs geridos só por permissões (ex.: Perfis e permissões): aparecem a quem tiver a permissão, em qualquer modo
+  if (i.permOnly) return !!perms && UserPermissionsService.hasArea(perms, AREAS[i.link] || []);
   // "A minha loja" é do lojista: continua a depender do perfil (os outros também têm permissões de Produtos)
   if (i.roles.length === 1 && i.roles[0] === 'sales') return role === 'sales';
   const areas = AREAS[i.link];
@@ -153,7 +157,7 @@ const MENU: NavSection[] = [
     items: [
       { label: 'Clientes', icon: 'person', link: '/customers', roles: AM },
       { label: 'Utilizadores', icon: 'group', link: '/users', roles: A, exact: true },
-      { label: 'Perfis e permissões', icon: 'admin_panel_settings', link: '/users/perfis', roles: A },
+      { label: 'Perfis e permissões', icon: 'admin_panel_settings', link: '/users/perfis', roles: A, permOnly: true },
       { label: 'Registo de operações', icon: 'history', link: '/operations', roles: A },
     ],
   },
