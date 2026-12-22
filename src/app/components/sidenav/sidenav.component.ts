@@ -71,6 +71,8 @@ const AREAS: Record<string, string[]> = {
 function visible(i: NavItem, role: Role | undefined, superAdmin: boolean, perms: UserPermissions | null): boolean {
   if (i.superAdmin && !superAdmin) return false;
   if (superAdmin) return !!role && i.roles.includes(role);
+  // "A minha loja" é do lojista: continua a depender do perfil (os outros também têm permissões de Produtos)
+  if (i.roles.length === 1 && i.roles[0] === 'sales') return role === 'sales';
   const areas = AREAS[i.link];
   if (perms?.mode === 'enforce' && areas) return UserPermissionsService.hasArea(perms, areas);
   return !!role && i.roles.includes(role);
