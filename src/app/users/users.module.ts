@@ -1,3 +1,4 @@
+import { CanDirective } from '../core/permissions/can.directive';
 import { PermissionsPageComponent } from './pages/permissions/permissions-page.component';
 import { FormsModule } from '@angular/forms';
 import { NgModule } from '@angular/core';
@@ -34,6 +35,7 @@ import { MatPaginatorModule } from '@angular/material/paginator';
     PermissionsPageComponent,
   ],
   imports: [
+    CanDirective,
     CommonModule,
     UsersRoutingModule,
     MatTableModule,

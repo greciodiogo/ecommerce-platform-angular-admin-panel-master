@@ -1,3 +1,5 @@
+import { UserPermissionsService } from '../../../core/permissions/user-permissions.service';
+import { Subscription, combineLatest } from 'rxjs';
 import { Component, EventEmitter, Input, OnInit, Output } from '@angular/core';
 import { User, UserUpdateDto } from '../../../core/api';
 import { FormControl, FormGroup, Validators } from '@angular/forms';
@@ -50,7 +52,13 @@ export class UserDetailComponent implements OnInit {
     private snackBar: MatSnackBar,
     private dialog: MatDialog,
     private accounts: CustomersOverviewService,
+    private userPermissions: UserPermissionsService,
   ) {}
+
+  /** sem estas permissões o detalhe fica só de leitura (a API também recusa) */
+  canEdit = false;
+  canDelete = false;
+  private permSub?: Subscription;
 
   blocking = false;
 
@@ -95,7 +103,17 @@ export class UserDetailComponent implements OnInit {
   }
 
   ngOnInit() {
+    this.permSub = combineLatest([this.userPermissions.hasKey$('Users.updateUser'), this.userPermissions.hasKey$('Users.deleteUser')]).subscribe(([e, d]) => {
+      this.canEdit = e;
+      this.canDelete = d;
+      if (e) this.editForm.enable({ emitEvent: false });
+      else this.editForm.disable({ emitEvent: false });
+    });
     this.resetValues();
+  }
+
+  ngOnDestroy() {
+    this.permSub?.unsubscribe();
   }
 
   resetValues() {
