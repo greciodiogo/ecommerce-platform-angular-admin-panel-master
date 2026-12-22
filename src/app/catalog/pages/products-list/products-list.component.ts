@@ -77,6 +77,7 @@ export class ProductsListComponent implements OnInit, AfterViewInit, OnDestroy {
     { value: 'nostock', label: 'Sem stock' },
     { value: 'pending', label: 'Por aprovar' },
     { value: 'uncategorized', label: 'Sem categoria' },
+    { value: 'nophotos', label: 'Sem fotos' },
   ];
   /** Produtos fora de qualquer categoria (vem da API: a lista não traz as categorias) */
   private uncategorized = new Set<number>();
@@ -140,6 +141,7 @@ export class ProductsListComponent implements OnInit, AfterViewInit, OnDestroy {
       if (tab === 'nostock' && (p.stock ?? 0) > 0) return false;
       if (tab === 'pending' && ((p as any).approvalStatus ?? 'approved') === 'approved') return false;
       if (tab === 'uncategorized' && !this.uncategorized.has(p.id)) return false;
+      if (tab === 'nophotos' && (p as any).photos?.length) return false;
       if (!q) return true;
       return [String(p.id), p.name, p.name_en, p.shop?.shopName].filter(Boolean).join(' ').toLowerCase().includes(q);
     };
@@ -155,12 +157,13 @@ export class ProductsListComponent implements OnInit, AfterViewInit, OnDestroy {
     this.subscription = this.products$.subscribe((all) => {
       const products = this.shopId ? all.filter((p: any) => (p.shop?.id ?? p.shopId) === this.shopId) : all;
       this.dataSource.data = products;
-      const counts: Record<string, number> = { '': products.length, visible: 0, hidden: 0, nostock: 0, pending: 0, uncategorized: 0 };
+      const counts: Record<string, number> = { '': products.length, visible: 0, hidden: 0, nostock: 0, pending: 0, uncategorized: 0, nophotos: 0 };
       products.forEach((p) => {
         counts[p.visible ? 'visible' : 'hidden']++;
         if ((p.stock ?? 0) <= 0) counts['nostock']++;
         if (((p as any).approvalStatus ?? 'approved') !== 'approved') counts['pending']++;
         if (this.uncategorized.has(p.id)) counts['uncategorized']++;
+        if (!(p as any).photos?.length) counts['nophotos']++;
       });
       this.counts = counts;
       this.refreshUncategorized();
