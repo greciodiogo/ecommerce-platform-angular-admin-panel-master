@@ -1,5 +1,5 @@
 <enc-page-header pretitle="Clientes e equipa" title="Utilizadores" [subtitle]="(counts[''] || 0) + ' pessoas na equipa'">
-  <button type="button" class="enc-btn enc-btn-primary" (click)="showAdd = !showAdd" [attr.aria-expanded]="showAdd">
+  <button *appCan="'Users.updateUser'" type="button" class="enc-btn enc-btn-primary" (click)="showAdd = !showAdd" [attr.aria-expanded]="showAdd">
     <mat-icon fontSet="material-icons-outlined">{{ showAdd ? 'close' : 'person_add' }}</mat-icon>{{ showAdd ? 'Fechar' : 'Novo utilizador' }}
   </button>
 </enc-page-header>
