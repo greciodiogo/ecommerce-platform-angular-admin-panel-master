@@ -36,7 +36,7 @@
       </div>
       <div class="ce-msg is-bad" *ngIf="campaign.error">{{ campaign.error }}</div>
       <div class="enc-form-actions">
-        <button type="button" class="enc-btn" *ngIf="campaign.status === 'sending'" (click)="cancelCampaign()">Parar o envio</button>
+        <ng-container *appCan="'Campaigns.cancel'"><button type="button" class="enc-btn" *ngIf="campaign.status === 'sending'" (click)="cancelCampaign()">Parar o envio</button></ng-container>
       </div>
     </div>
   </section>
@@ -68,7 +68,7 @@
       </li>
     </ul>
     <div class="enc-form-actions">
-      <button type="button" class="enc-btn" (click)="cancelCampaign()">Parar a repetição</button>
+      <button *appCan="'Campaigns.cancel'" type="button" class="enc-btn" (click)="cancelCampaign()">Parar a repetição</button>
     </div>
   </div>
 </section>
@@ -235,9 +235,9 @@
         <div class="ce-msg" *ngIf="campaign?.status === 'scheduled'" role="status">Agendada para {{ campaign?.scheduledAt | date: 'dd/MM/yyyy HH:mm' }}. Se alterares algo, volta a rascunho.</div>
 
         <div class="ce-actions">
-          <button type="button" class="enc-btn" [disabled]="saving" (click)="save()">{{ saving ? 'A guardar…' : saved ? 'Guardado' : 'Guardar rascunho' }}</button>
-          <button type="button" class="enc-btn" [disabled]="saving" (click)="sendTest()"><mat-icon fontSet="material-icons-outlined">science</mat-icon>Enviar teste para mim</button>
-          <button type="button" class="enc-btn enc-btn-primary" *ngIf="!confirming && !recurring" [disabled]="saving" (click)="askSend()"><mat-icon fontSet="material-icons-outlined">send</mat-icon>Enviar…</button>
+          <button *appCan="['Campaigns.create', 'Campaigns.update']" type="button" class="enc-btn" [disabled]="saving" (click)="save()">{{ saving ? 'A guardar…' : saved ? 'Guardado' : 'Guardar rascunho' }}</button>
+          <button *appCan="'Campaigns.test'" type="button" class="enc-btn" [disabled]="saving" (click)="sendTest()"><mat-icon fontSet="material-icons-outlined">science</mat-icon>Enviar teste para mim</button>
+          <ng-container *appCan="'Campaigns.send'"><button type="button" class="enc-btn enc-btn-primary" *ngIf="!confirming && !recurring" [disabled]="saving" (click)="askSend()"><mat-icon fontSet="material-icons-outlined">send</mat-icon>Enviar…</button></ng-container>
         </div>
 
         <div class="ce-confirm" *ngIf="confirming">
@@ -275,8 +275,8 @@
           </div>
         </div>
 
-        <button type="button" class="enc-link-btn ce-delete" *ngIf="campaign?.status === 'draft'" (click)="deleteDraft()">Apagar rascunho</button>
-        <button type="button" class="enc-link-btn ce-delete" *ngIf="campaign?.status === 'scheduled'" (click)="cancelCampaign()">Cancelar agendamento</button>
+        <ng-container *appCan="'Campaigns.remove'"><button type="button" class="enc-link-btn ce-delete" *ngIf="campaign?.status === 'draft'" (click)="deleteDraft()">Apagar rascunho</button></ng-container>
+        <ng-container *appCan="'Campaigns.cancel'"><button type="button" class="enc-link-btn ce-delete" *ngIf="campaign?.status === 'scheduled'" (click)="cancelCampaign()">Cancelar agendamento</button></ng-container>
       </div>
     </section>
   </aside>

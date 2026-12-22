@@ -1,6 +1,6 @@
 <enc-page-header pretitle="Comunicação" title="Contactos externos" subtitle="Pessoas fora da plataforma: investidores, imprensa, parceiros. Usa etiquetas para os agrupar.">
-  <button type="button" class="enc-btn" (click)="openImport()"><mat-icon fontSet="material-icons-outlined">upload_file</mat-icon>Importar CSV</button>
-  <button type="button" class="enc-btn enc-btn-primary" (click)="openNew()"><mat-icon fontSet="material-icons-outlined">person_add</mat-icon>Novo contacto</button>
+  <button *appCan="'Communications.importContacts'" type="button" class="enc-btn" (click)="openImport()"><mat-icon fontSet="material-icons-outlined">upload_file</mat-icon>Importar CSV</button>
+  <button *appCan="'Communications.createContact'" type="button" class="enc-btn enc-btn-primary" (click)="openNew()"><mat-icon fontSet="material-icons-outlined">person_add</mat-icon>Novo contacto</button>
 </enc-page-header>
 
 <section class="enc-card ct-panel" *ngIf="panel === 'form'">
@@ -102,11 +102,11 @@
         <th mat-header-cell *matHeaderCellDef><span class="cdk-visually-hidden">Ações</span></th>
         <td mat-cell *matCellDef="let c" class="ct-actions">
           <a class="enc-btn" [routerLink]="['/communications/email']" [queryParams]="{ to: c.email }" *ngIf="!c.unsubscribedAt"><mat-icon fontSet="material-icons-outlined">mail</mat-icon>Escrever</a>
-          <button type="button" class="enc-btn" (click)="edit(c)" aria-label="Editar"><mat-icon fontSet="material-icons-outlined">edit</mat-icon></button>
-          <button type="button" class="enc-btn" (click)="toggleSubscription(c)" [attr.aria-label]="c.unsubscribedAt ? 'Voltar a receber' : 'Deixar de receber'" [attr.title]="c.unsubscribedAt ? 'Voltar a receber' : 'Deixar de receber'">
+          <button *appCan="'Communications.updateContact'" type="button" class="enc-btn" (click)="edit(c)" aria-label="Editar"><mat-icon fontSet="material-icons-outlined">edit</mat-icon></button>
+          <button *appCan="'Communications.updateContact'" type="button" class="enc-btn" (click)="toggleSubscription(c)" [attr.aria-label]="c.unsubscribedAt ? 'Voltar a receber' : 'Deixar de receber'" [attr.title]="c.unsubscribedAt ? 'Voltar a receber' : 'Deixar de receber'">
             <mat-icon fontSet="material-icons-outlined">{{ c.unsubscribedAt ? 'notifications_active' : 'notifications_off' }}</mat-icon>
           </button>
-          <button type="button" class="enc-btn" [class.enc-btn-danger]="deletingId === c.id" (click)="remove(c)" [attr.aria-label]="deletingId === c.id ? 'Confirmar apagar' : 'Apagar'">
+          <button *appCan="'Communications.removeContact'" type="button" class="enc-btn" [class.enc-btn-danger]="deletingId === c.id" (click)="remove(c)" [attr.aria-label]="deletingId === c.id ? 'Confirmar apagar' : 'Apagar'">
             <mat-icon fontSet="material-icons-outlined">delete</mat-icon><ng-container *ngIf="deletingId === c.id">Confirmar</ng-container>
           </button>
         </td>

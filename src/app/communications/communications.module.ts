@@ -1,3 +1,4 @@
+import { CanDirective } from '../core/permissions/can.directive';
 import { CommonModule } from '@angular/common';
 import { NgModule } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -17,6 +18,7 @@ import { SendersComponent } from './pages/senders/senders.component';
 @NgModule({
   declarations: [EmailComponent, ContactsComponent, SendersComponent, RichEditorComponent, CampaignsComponent, CampaignEditComponent],
   imports: [
+    CanDirective,
     CommonModule,
     FormsModule,
     CommunicationsRoutingModule,

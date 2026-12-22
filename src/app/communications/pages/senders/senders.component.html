@@ -1,5 +1,5 @@
 <enc-page-header pretitle="Comunicação" title="Remetentes" subtitle="Endereços de onde a equipa pode enviar email. Têm de ser do domínio verificado no Resend.">
-  <button type="button" class="enc-btn enc-btn-primary" (click)="openNew()"><mat-icon fontSet="material-icons-outlined">add</mat-icon>Novo remetente</button>
+  <button *appCan="'Communications.createSender'" type="button" class="enc-btn enc-btn-primary" (click)="openNew()"><mat-icon fontSet="material-icons-outlined">add</mat-icon>Novo remetente</button>
 </enc-page-header>
 
 <section class="enc-card sd-panel" *ngIf="showForm">
@@ -52,8 +52,8 @@
         <span class="enc-cell-sub">Pode enviar: {{ allowedNames(s) }}<ng-container *ngIf="s.replyTo"> · responder para {{ s.replyTo }}</ng-container></span>
       </div>
       <span class="enc-status" [class.is-success]="s.active" [class.is-neutral]="!s.active">{{ s.active ? 'Ativo' : 'Inativo' }}</span>
-      <button type="button" class="enc-btn" (click)="edit(s)" aria-label="Editar"><mat-icon fontSet="material-icons-outlined">edit</mat-icon></button>
-      <button type="button" class="enc-btn" [class.enc-btn-danger]="deletingId === s.id" (click)="remove(s)" [attr.aria-label]="deletingId === s.id ? 'Confirmar apagar' : 'Apagar'">
+      <button *appCan="'Communications.updateSender'" type="button" class="enc-btn" (click)="edit(s)" aria-label="Editar"><mat-icon fontSet="material-icons-outlined">edit</mat-icon></button>
+      <button *appCan="'Communications.removeSender'" type="button" class="enc-btn" [class.enc-btn-danger]="deletingId === s.id" (click)="remove(s)" [attr.aria-label]="deletingId === s.id ? 'Confirmar apagar' : 'Apagar'">
         <mat-icon fontSet="material-icons-outlined">delete</mat-icon><ng-container *ngIf="deletingId === s.id">Confirmar</ng-container>
       </button>
     </li>

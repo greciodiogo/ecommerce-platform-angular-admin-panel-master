@@ -56,6 +56,7 @@
                   <button type="button" class="pp-toggle" (click)="toggleOpen(a.area)" [attr.aria-expanded]="isOpen(a.area)">
                     <span class="pp-caret">{{ isOpen(a.area) ? '▾' : '▸' }}</span> {{ a.area }} <span class="pp-muted">({{ a.items.length }})</span>
                   </button>
+                  <button *ngIf="isSuper" type="button" class="pp-lockbtn" (click)="toggleAreaLock(a.items)" [title]="anyLocked(a.items) ? 'Abrir a área toda à equipa (ninguém fica com acesso até marcares)' : 'Reservar a área toda ao super admin'">{{ anyLocked(a.items) ? '🔒' : '🔓' }}</button>
                 </td>
                 <td *ngFor="let p of profiles" class="pp-col">
                   <span *ngIf="allSuper(a.items); else areaBox" class="pp-lock" title="Só o super admin">🔒</span>

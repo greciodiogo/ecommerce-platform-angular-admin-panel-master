@@ -1,5 +1,5 @@
 <enc-page-header pretitle="Comunicação" title="Campanhas" subtitle="Promoções, produtos e comunicados por push, caixa de notificações da app e email.">
-  <a class="enc-btn enc-btn-primary" routerLink="/communications/campaigns/new"><mat-icon fontSet="material-icons-outlined">add</mat-icon>Nova campanha</a>
+  <a *appCan="'Campaigns.create'" class="enc-btn enc-btn-primary" routerLink="/communications/campaigns/new"><mat-icon fontSet="material-icons-outlined">add</mat-icon>Nova campanha</a>
 </enc-page-header>
 
 <section class="enc-card">

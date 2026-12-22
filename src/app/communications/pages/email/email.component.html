@@ -87,9 +87,9 @@
     </div>
 
     <div class="enc-form-actions">
-      <button *ngIf="!confirming" type="button" class="enc-btn enc-btn-primary" [disabled]="!senders.length || !configured" (click)="askConfirm()">
+      <ng-container *appCan="'Communications.sendEmail'"><button *ngIf="!confirming" type="button" class="enc-btn enc-btn-primary" [disabled]="!senders.length || !configured" (click)="askConfirm()">
         <mat-icon fontSet="material-icons-outlined">send</mat-icon>Enviar
-      </button>
+      </button></ng-container>
       <ng-container *ngIf="confirming">
         <button type="button" class="enc-btn" [disabled]="sending" (click)="confirming = false">Voltar</button>
         <button type="button" class="enc-btn enc-btn-primary" [disabled]="sending" (click)="send()">{{ sending ? 'A enviar…' : 'Confirmar envio' }}</button>
