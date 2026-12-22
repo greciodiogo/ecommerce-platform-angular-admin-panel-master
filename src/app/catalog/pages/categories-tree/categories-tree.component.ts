@@ -25,7 +25,7 @@ export class CategoriesTreeComponent {
 
   static toTree(categories: Category[]): EncTreeNode[] {
     const byId = new Map<number, EncTreeNode>();
-    categories.forEach((c) => byId.set(c.id, { id: c.id, name: c.name, children: [], link: ['/catalog/categories', c.id], meta: c.seo_slug ? '/' + c.seo_slug : undefined }));
+    categories.forEach((c) => byId.set(c.id, { id: c.id, name: c.name, children: [], link: ['/catalog/categories', c.id], meta: c.seo_slug ? '/' + c.seo_slug : undefined, badge: (c as any).active === false ? 'Desativada' : undefined }));
     const roots: EncTreeNode[] = [];
     categories.forEach((c) => {
       const node = byId.get(c.id)!;

@@ -23,6 +23,8 @@ export interface Category {
     slug?: string;
     seo_slug?: string;
     service_fee: number;
+    active?: boolean;
+    hideProducts?: boolean;
     parentCategory?: Category;
     childCategories: Array<Category>;
     photos: Array<CategoryPhoto>;

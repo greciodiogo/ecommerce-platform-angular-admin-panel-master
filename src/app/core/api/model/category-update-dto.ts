@@ -20,6 +20,8 @@ export interface CategoryUpdateDto {
     slug?: string;
     seo_slug?: string;
     service_fee?: number;
+    active?: boolean;
+    hideProducts?: boolean;
     parentCategoryId?: number;
     groups?: Array<CategoryGroupDto>;
 }
