@@ -1,6 +1,8 @@
 import { HttpClient } from '@angular/common/http';
 import { Component, OnInit } from '@angular/core';
 import { MatSnackBar } from '@angular/material/snack-bar';
+import { MatDialog } from '@angular/material/dialog';
+import { ConfirmDialogComponent } from '../../../shared/components/confirm-dialog/confirm-dialog.component';
 import { firstValueFrom } from 'rxjs';
 import { environment } from '../../../../environments/environment';
 
@@ -35,6 +37,7 @@ const BASE_ROLES = [
   { value: 'shoper', label: 'Estafeta' },
   { value: 'customer', label: 'Cliente' },
 ];
+const ROLE_LABEL: Record<string, string> = { disabled: 'Desativado' };
 
 /**
  * "Perfis e permissões": grelha perfis × permissões editável sem deploy, criação de perfis novos
@@ -74,7 +77,7 @@ export class PermissionsPageComponent implements OnInit {
   userSaving = false;
 
   private api = `${environment.apiUrl}/permissions`;
-  constructor(private http: HttpClient, private snack: MatSnackBar) {}
+  constructor(private http: HttpClient, private snack: MatSnackBar, private dialog: MatDialog) {}
 
   async ngOnInit() {
     await this.load();
@@ -183,8 +186,21 @@ export class PermissionsPageComponent implements OnInit {
     }
   }
 
-  async deleteProfile(p: Profile) {
+  deleteProfile(p: Profile) {
     if (p.builtin) return;
+    this.dialog
+      .open(ConfirmDialogComponent, {
+        data: {
+          title: 'Apagar perfil',
+          message: `Apagar o perfil «${p.name}»? ${p.users} pessoa(s) voltam ao perfil de base (${this.baseLabel(p.baseRole)}).`,
+          confirmButton: 'Apagar',
+        },
+      })
+      .afterClosed()
+      .subscribe((ok) => ok && this.doDeleteProfile(p));
+  }
+
+  private async doDeleteProfile(p: Profile) {
     try {
       await firstValueFrom(this.http.delete(`${this.api}/profiles/${p.id}`, { withCredentials: true }));
       this.snack.open(`Perfil «${p.name}» apagado`, '', { duration: 2500 });
@@ -195,7 +211,7 @@ export class PermissionsPageComponent implements OnInit {
   }
 
   baseLabel(role: string) {
-    return BASE_ROLES.find((b) => b.value === role)?.label || role;
+    return BASE_ROLES.find((b) => b.value === role)?.label || ROLE_LABEL[role] || role;
   }
 
   // ---- exceções por utilizador ----
@@ -227,6 +243,29 @@ export class PermissionsPageComponent implements OnInit {
     this.userProfileId = r.profileId ?? this.profiles.find((p) => p.builtin && p.key === r.role)?.id ?? null;
     this.userOverrides = new Map(r.overrides.map((o) => [o.permission, o.allowed]));
     this.userEffective = new Set(r.effective);
+  }
+
+  userFilter = '';
+  onlyExceptions = false;
+
+  get userAreas(): { area: string; items: CatalogEntry[] }[] {
+    const q = this.userFilter.trim().toLowerCase();
+    const map = new Map<string, CatalogEntry[]>();
+    for (const c of this.catalog) {
+      if (q && !`${c.area} ${c.label} ${c.tech}`.toLowerCase().includes(q)) continue;
+      if (this.onlyExceptions && !this.userOverrides.has(c.key)) continue;
+      if (!map.has(c.area)) map.set(c.area, []);
+      map.get(c.area)!.push(c);
+    }
+    return [...map.entries()].map(([area, items]) => ({ area, items }));
+  }
+
+  isUserOpen(area: string) {
+    return !!this.userFilter.trim() || this.onlyExceptions || this.open.has(area);
+  }
+
+  areaExceptions(items: CatalogEntry[]) {
+    return items.filter((i) => this.userOverrides.has(i.key)).length;
   }
 
   profileAllows(key: string): boolean {

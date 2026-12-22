@@ -28,3 +28,7 @@
 .pp-ovsel { width: 170px; padding: 4px 8px; }
 .pp-toggle { border: 0; background: none; font: inherit; font-weight: 600; cursor: pointer; padding: 0; display: flex; gap: 6px; align-items: center; }
 .pp-caret { width: 12px; display: inline-block; }
+.pp-sticky { position: sticky; top: 0; background: var(--enc-surface, #fff); z-index: 2; padding: 8px 0; border-bottom: 1px solid var(--enc-border, #eee); }
+.pp-chip { margin-left: 6px; font-size: 11px; padding: 1px 6px; border-radius: 8px; background: #f1f1f1; color: #666; }
+.pp-chip.is-yes { background: #e6f4ea; color: #1f7a3a; }
+.pp-has-ov td { background: #fff8e6; }
