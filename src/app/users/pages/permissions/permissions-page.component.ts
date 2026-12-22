@@ -192,13 +192,11 @@ export class PermissionsPageComponent implements OnInit {
   async openUsersTab() {
     this.tab = 'utilizadores';
     if (this.users.length) return;
-    const roles = ['admin', 'manager', 'sales', 'shoper'];
-    const lists = await Promise.all(
-      roles.map((r) =>
-        firstValueFrom(this.http.get<UserRow[]>(`${environment.apiUrl}/users?role=${r}`, { withCredentials: true })).catch(() => []),
-      ),
-    );
-    this.users = lists.flat().sort((a, b) => (a.email || '').localeCompare(b.email || ''));
+    // a equipa (sem clientes), num só pedido
+    const list = await firstValueFrom(
+      this.http.get<UserRow[]>(`${environment.apiUrl}/users?role=exclude-customers`, { withCredentials: true }),
+    ).catch(() => [] as UserRow[]);
+    this.users = list.filter((u) => u.role !== 'customer').sort((a, b) => (a.email || '').localeCompare(b.email || ''));
   }
 
   get filteredUsers(): UserRow[] {
