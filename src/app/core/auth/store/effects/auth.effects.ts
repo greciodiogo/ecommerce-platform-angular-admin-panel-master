@@ -4,7 +4,7 @@ import * as AuthActions from '../actions/auth.actions';
 import * as LoginActions from '../actions/login.actions';
 import { exhaustMap, map, switchMap, tap } from 'rxjs/operators';
 import { AuthApiService, UsersApiService } from '../../../api';
-import { catchError, of } from 'rxjs';
+import { catchError, from, of } from 'rxjs';
 import { Router } from '@angular/router';
 import { FcmService } from '../../../../services/fcm.service';
 import { CoreAuthService, CORE_ROLES } from '../../core/core-auth.service';
@@ -107,8 +107,12 @@ export class AuthEffects {
           this.coreAuth.clear();
           this.router.navigate(['/login']);
         }),
+        // primeiro tira o token de notificações deste browser (ainda com a sessão aberta), depois termina a sessão
         exhaustMap(() =>
-          this.authApi.logout().pipe(catchError(() => of(null))),
+          from(this.fcmService.unregisterCurrentToken()).pipe(
+            catchError(() => of(null)),
+            switchMap(() => this.authApi.logout().pipe(catchError(() => of(null)))),
+          ),
         ),
       );
     },

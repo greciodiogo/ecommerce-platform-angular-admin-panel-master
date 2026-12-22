@@ -10,6 +10,8 @@ import { environment } from '../../environments/environment';
 export class FcmService {
   private messaging: Messaging | null = null;
   private app: FirebaseApp | null = null;
+  /** Token deste browser registado na API (para o tirar ao sair). */
+  private currentToken: string | null = null;
 
   constructor(private http: HttpClient) {
     this.initializeFirebase();
@@ -53,9 +55,8 @@ export class FcmService {
           vapidKey: 'BJRd7QoNf1znUGn0z5_U40sdi-I7gh-Sno__lnKuO0-LFVh_6LOAWwFxf122b10bAGIW1JPih1RHlfmrWs0TReA' // Obtenha em Firebase Console > Project Settings > Cloud Messaging > Web Push certificates
         });
         
-        console.log('FCM Token:', token);
-        
-        // Register token with backend
+        // Register token with backend (o token não vai para a consola)
+        this.currentToken = token;
         await this.registerToken(token);
         
         return token;
@@ -104,6 +105,14 @@ export class FcmService {
     }
   }
 
+  /** Ao sair: tira o token deste browser da API, para não receber notificações de quem saiu. */
+  async unregisterCurrentToken(): Promise<void> {
+    const token = this.currentToken || localStorage.getItem('fcm_token_pending');
+    this.currentToken = null;
+    localStorage.removeItem('fcm_token_pending');
+    if (token) await this.unregisterToken(token);
+  }
+
   async registerPendingToken(): Promise<void> {
     const pendingToken = localStorage.getItem('fcm_token_pending');
     if (pendingToken) {
@@ -120,8 +129,6 @@ export class FcmService {
     }
 
     onMessage(this.messaging, (payload) => {
-      console.log('Message received:', payload);
-      
       // Show browser notification
       if (payload.notification) {
         this.showNotification(

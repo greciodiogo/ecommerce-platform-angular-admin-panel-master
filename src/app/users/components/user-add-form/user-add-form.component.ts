@@ -1,21 +1,20 @@
-import { EventEmitter, Output } from '@angular/core';
+import { EventEmitter, OnDestroy, Output } from '@angular/core';
 import { Actions, ofType } from '@ngrx/effects';
 import { MatSnackBar } from '@angular/material/snack-bar';
-import { take } from 'rxjs';
+import { Subscription } from 'rxjs';
 import { Component } from '@angular/core';
 import { FormControl, FormGroup, Validators } from '@angular/forms';
 import { Store } from '@ngrx/store';
 import { UsersActions } from '../../store';
 import { RegisterDto } from '../../../core/api';
 import RoleEnum = UserUpdateDto.RoleEnum;
-import { selectUsersError } from '../../store/selectors/status.selectors';
 import { UserUpdateDto } from './../../../core/api/model/user-update-dto';
 @Component({
   selector: 'app-user-add-form',
   templateUrl: './user-add-form.component.html',
   styleUrls: ['./user-add-form.component.scss'],
 })
-export class UserAddFormComponent {
+export class UserAddFormComponent implements OnDestroy {
   /** Emitido quando a conta foi criada. */
   @Output() done = new EventEmitter<void>();
   showPassword = false;
@@ -41,29 +40,49 @@ export class UserAddFormComponent {
       validators: [Validators.required],
     }),
   });
-  error$ = this.store.select(selectUsersError);
-  errorSubscription = this.error$.subscribe((error) => {
-    if (!error) return;
-    this.addForm.controls.email.setErrors({ conflict: true });
-  });
+  /** A gravar: o botão fica desligado (evita contas em duplicado). */
+  saving = false;
+
+  /** Uma só subscrição para o resultado (antes era criada uma por clique). */
+  private resultSub: Subscription = this.actions$
+    .pipe(ofType(UsersActions.addUserSuccess, UsersActions.addUserFailure))
+    .subscribe((action) => {
+      if (!this.saving) return;
+      this.saving = false;
+      if (action.type === UsersActions.addUserSuccess.type) {
+        this.snackBar.open('Utilizador criado', '', { duration: 2500 });
+        this.addForm.reset({ email: '', password: '', firstName: '', lastName: '', role: 'manager' });
+        this.done.emit();
+        return;
+      }
+      const error = (action as { error?: string }).error || '';
+      // só é "email já existe" quando a API o diz (ConflictError: "user with email=… already exists")
+      if (/already exists/i.test(error)) {
+        this.addForm.controls.email.setErrors({ conflict: true });
+        this.addForm.controls.email.markAsTouched();
+      } else {
+        this.snackBar.open(error || 'Não foi possível criar o utilizador.', 'Fechar', { duration: 6000 });
+      }
+    });
 
   constructor(private store: Store, private actions$: Actions, private snackBar: MatSnackBar) {}
+
+  ngOnDestroy() {
+    this.resultSub.unsubscribe();
+  }
 
   invalid(name: string): boolean {
     const c = this.addForm.get(name)!;
     return c.invalid && (c.touched || c.dirty);
   }
 
-  async add() {
+  add() {
+    if (this.saving) return;
     if (this.addForm.invalid) {
       this.addForm.markAllAsTouched();
       return;
     }
-    this.actions$.pipe(ofType(UsersActions.addUserSuccess), take(1)).subscribe(() => {
-      this.snackBar.open('Utilizador criado', '', { duration: 2500 });
-      this.addForm.reset({ email: '', password: '', firstName: '', lastName: '', role: 'manager' });
-      this.done.emit();
-    });
+    this.saving = true;
     this.store.dispatch(
       UsersActions.addUser({
         data: this.addForm.getRawValue() as RegisterDto,

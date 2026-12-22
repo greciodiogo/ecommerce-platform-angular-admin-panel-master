@@ -117,7 +117,6 @@ export class OrdersListComponent implements OnInit, AfterViewInit, OnDestroy {
     // Subscribe to real-time order created events
     this.orderCreatedSubscription = this.notificationsService.orderCreated$.subscribe((order) => {
       if (order) {
-        console.log('📦 New order received in list:', order);
         // Prepend the new order to the list
         const currentData = this.dataSource.data;
         this.dataSource.data = [order, ...currentData];
@@ -128,7 +127,6 @@ export class OrdersListComponent implements OnInit, AfterViewInit, OnDestroy {
     // Subscribe to real-time order updated events
     this.orderUpdatedSubscription = this.notificationsService.orderUpdated$.subscribe((order) => {
       if (order) {
-        console.log('📝 Order updated in list:', order);
         // Find and update the order in the list
         const currentData = this.dataSource.data;
         const index = currentData.findIndex(o => o.id === order.id);

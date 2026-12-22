@@ -223,6 +223,7 @@ export function commsErrorMessage(err: any): string {
     if (/sender not allowed/.test(raw)) return 'Não tens autorização para enviar com este remetente.';
     return 'Sem permissão para esta ação.';
   }
+  if (err?.status === 404) return 'Não encontrado, ou não tens permissão para ver isto.';
   if (err?.status === 503) return 'O envio de email não está configurado neste ambiente (RESEND_API_KEY).';
   if (err?.status === 413) return 'Os anexos ultrapassam 25 MB.';
   const raw = ([] as string[]).concat(err?.error?.message || []).join(' ');

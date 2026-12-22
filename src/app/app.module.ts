@@ -1,3 +1,4 @@
+import { MatSnackBarModule } from '@angular/material/snack-bar';
 import { ErrorHandler, NgModule } from '@angular/core';
 import { BrowserModule } from '@angular/platform-browser';
 
@@ -66,6 +67,8 @@ export const apiConfigFactory = () => {
     AppRoutingModule,
     ApiModule.forRoot(apiConfigFactory),
     BrowserAnimationsModule,
+    // snackbar na raiz: os efeitos das encomendas também correm no módulo do Dashboard
+    MatSnackBarModule,
     AuthModule,
     SettingsModule,
     MatIconModule,

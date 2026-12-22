@@ -12,6 +12,7 @@ import { first } from 'rxjs';
 import { Router } from '@angular/router';
 import { selectUserRole } from 'src/app/core/auth/store';
 import { MatSnackBar } from '@angular/material/snack-bar';
+import { Actions, ofType } from '@ngrx/effects';
 
 @Component({
   selector: 'app-create-product-form',
@@ -75,7 +76,7 @@ export class CreateProductFormComponent {
   @ViewChild(NewProductPhotosInputComponent)
   photosInput!: NewProductPhotosInputComponent;
 
-  constructor(private store: Store, private router: Router, private snackBar: MatSnackBar,
+  constructor(private store: Store, private router: Router, private snackBar: MatSnackBar, private actions$: Actions,
   ) {}
 
   invalid(name: string): boolean {
@@ -89,6 +90,19 @@ export class CreateProductFormComponent {
   }
 
   async save() {
+    // só limpa o formulário (e grava as fotos) depois de a API criar o produto; se falhar, o que foi escrito fica
+    this.actions$
+      .pipe(ofType(ProductsActions.addProductSuccess, ProductsActions.addProductFailure), first())
+      .subscribe(async (a) => {
+        if (a.type !== ProductsActions.addProductSuccess.type) {
+          this.snackBar.open((a as { error?: string }).error || 'Não foi possível criar o produto.', 'Fechar', { duration: 6000 });
+          return;
+        }
+        this.snackBar.open('Produto criado', '', { duration: 2000 });
+        this.addForm.reset();
+        const id = (a as { product?: { id?: number } }).product?.id;
+        if (id) await this.savePhotos(id);
+      });
     this.store.dispatch(
       ProductsActions.addProduct({
         data: {
@@ -99,15 +113,6 @@ export class CreateProductFormComponent {
         },
       }),
     );
-    this.newProductId$
-      .pipe(first((v) => v !== null))
-      .subscribe(async (value) => {
-        if (value) {
-          await this.savePhotos(value);
-        }
-      });
-      this.snackBar.open('Produto criado', '', { duration: 2000 });
-      this.addForm.reset()
   }
 
   private async savePhotos(productId: number) {

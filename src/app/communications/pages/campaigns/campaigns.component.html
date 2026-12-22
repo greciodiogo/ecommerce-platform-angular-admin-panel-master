@@ -1,5 +1,5 @@
 <enc-page-header pretitle="Comunicação" title="Campanhas" subtitle="Promoções, produtos e comunicados por push, caixa de notificações da app e email.">
-  <a class="enc-btn enc-btn-primary" routerLink="/communications/campaigns/new"><mat-icon fontSet="material-icons-outlined">add</mat-icon>Nova campanha</a>
+  <a *appCan="'Campaigns.create'" class="enc-btn enc-btn-primary" routerLink="/communications/campaigns/new"><mat-icon fontSet="material-icons-outlined">add</mat-icon>Nova campanha</a>
 </enc-page-header>
 
 <section class="enc-card">
@@ -21,7 +21,8 @@
       <ng-container matColumnDef="name">
         <th mat-header-cell *matHeaderCellDef>Campanha</th>
         <td mat-cell *matCellDef="let r">
-          <a class="enc-cell-strong" [routerLink]="['/communications/campaigns', r.id]">{{ r.name }}</a>
+          <a *ngIf="canGet; else plainName" class="enc-cell-strong" [routerLink]="['/communications/campaigns', r.id]">{{ r.name }}</a>
+          <ng-template #plainName><span class="enc-cell-strong">{{ r.name }}</span></ng-template>
           <span class="enc-cell-sub">{{ kindLabels[r.kind] }} · criada {{ r.created | date: 'dd/MM/yyyy' }}</span>
         </td>
       </ng-container>
@@ -59,7 +60,7 @@
         </td>
       </ng-container>
       <tr mat-header-row *matHeaderRowDef="columns"></tr>
-      <tr mat-row *matRowDef="let r; columns: columns" class="enc-row" (click)="open(r)"></tr>
+      <tr mat-row *matRowDef="let r; columns: columns" class="enc-row" [class.enc-row-static]="!canGet" (click)="open(r)"></tr>
     </table>
   </div>
 

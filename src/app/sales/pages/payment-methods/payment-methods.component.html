@@ -1,5 +1,5 @@
 <enc-page-header pretitle="Configuração" title="Métodos de pagamento" subtitle="Ligue ou desligue cada método no website e nas apps. A alteração tem efeito imediato, sem novo deploy.">
-  <button type="button" class="enc-btn enc-btn-primary" *ngIf="!adding" [appAuthRole]="['admin']" (click)="adding = true; addError = ''">
+  <button type="button" class="enc-btn enc-btn-primary" *ngIf="!adding && (canAdd$ | async)" (click)="adding = true; addError = ''">
     <mat-icon fontSet="material-icons-outlined">add</mat-icon>Novo método
   </button>
 </enc-page-header>
@@ -99,7 +99,7 @@
       <ng-container matColumnDef="actions">
         <th mat-header-cell *matHeaderCellDef><span class="cdk-visually-hidden">Ações</span></th>
         <td mat-cell *matCellDef="let m" class="pm-actions">
-          <button type="button" class="enc-btn enc-btn-sm" [appAuthRole]="['admin']" *ngIf="editingId !== m.id" (click)="startEdit(m)">
+          <button type="button" class="enc-btn enc-btn-sm" *ngIf="editingId !== m.id && (canEdit$ | async)" (click)="startEdit(m)">
             <mat-icon fontSet="material-icons-outlined">edit</mat-icon>Editar
           </button>
         </td>
