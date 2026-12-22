@@ -12,6 +12,7 @@ interface CatalogEntry {
   label: string;
   tech: string;
   defaultRoles: string[];
+  superAdminOnly?: boolean;
 }
 interface Profile {
   id: number;
@@ -136,10 +137,15 @@ export class PermissionsPageComponent implements OnInit {
   }
 
   toggleArea(p: Profile, items: CatalogEntry[]) {
+    items = items.filter((i) => !i.superAdminOnly);
     const s = this.edit[p.id];
     const all = items.every((i) => s.has(i.key));
     items.forEach((i) => (all ? s.delete(i.key) : s.add(i.key)));
     this.dirty.add(p.id);
+  }
+
+  allSuper(items: CatalogEntry[]) {
+    return items.every((i) => i.superAdminOnly);
   }
 
   areaState(p: Profile, items: CatalogEntry[]): 'all' | 'some' | 'none' {
