@@ -99,3 +99,10 @@ export function canAccess(
   // não libertada pelo super admin) também fica fechada
   return byRole && (!perms || UserPermissionsService.hasArea(perms, areas));
 }
+
+/** Área de uma funcionalidade só do super admin: os outros só entram se a tiverem nas permissões
+ *  (o que só acontece depois de o super admin tirar o cadeado e a dar ao perfil ou ao utilizador). */
+export function lockedAreaGranted(link: string | null, perms: UserPermissions | null): boolean {
+  const areas = link ? AREAS[link] : undefined;
+  return !!perms && !!areas && UserPermissionsService.hasArea(perms, areas);
+}

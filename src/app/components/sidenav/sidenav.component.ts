@@ -1,3 +1,4 @@
+import { lockedAreaGranted } from '../../core/permissions/nav-access';
 import { Component, Input, OnDestroy, ViewChild } from '@angular/core';
 import { IsActiveMatchOptions, NavigationEnd, Router } from '@angular/router';
 import { Observable, combineLatest } from 'rxjs';
@@ -28,7 +29,9 @@ interface NavItem {
 function visible(i: NavItem, role: Role | undefined, superAdmin: boolean, perms: UserPermissions | null): boolean {
   // funcionalidades ainda não ativas não aparecem (ninguém vê o que não tem)
   if (i.disabled) return false;
-  if (i.superAdmin && !superAdmin) return false;
+  // funcionalidade bloqueada: só aparece aos outros depois de o super admin tirar o cadeado
+  // (as permissões bloqueadas nunca vêm nas permissões do utilizador) e de a dar ao perfil
+  if (i.superAdmin && !superAdmin && !lockedAreaGranted(i.link, perms)) return false;
   return canAccess(i.link, i.roles, role, superAdmin, perms);
 }
 
