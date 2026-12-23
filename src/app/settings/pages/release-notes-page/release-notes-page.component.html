@@ -1,0 +1,127 @@
+<enc-page-header pretitle="Comunicação" title="Notas de versão"
+  subtitle="O que mudou no admin, no website e nas apps. Cada pessoa vê cada nota uma vez, só com o que pode usar.">
+  <button type="button" class="enc-btn" (click)="showPaste = !showPaste" [disabled]="busy">
+    <mat-icon fontSet="material-icons-outlined">content_paste</mat-icon>Colar commits
+  </button>
+  <button type="button" class="enc-btn" (click)="generate()" [disabled]="busy">
+    <mat-icon fontSet="material-icons-outlined">auto_fix_high</mat-icon>{{ busy ? 'A gerar…' : 'Gerar dos commits' }}
+  </button>
+  <button type="button" class="enc-btn enc-btn-primary" (click)="newNote()" [disabled]="busy">
+    <mat-icon fontSet="material-icons-outlined">add</mat-icon>Nova nota
+  </button>
+</enc-page-header>
+
+<mat-progress-bar *ngIf="loading || busy" mode="indeterminate"></mat-progress-bar>
+<div class="rn-alert" *ngIf="error" role="alert">{{ error }} <button type="button" class="enc-link-btn" (click)="load()">Tentar de novo</button></div>
+
+<section class="enc-card" *ngIf="showPaste">
+  <div class="enc-card-head">
+    <h2>Colar commits</h2>
+    <span class="enc-cell-sub">Um por linha (ex.: o resultado de <code>git log --oneline</code>). As linhas <code>Nota:</code> e <code>Público:</code> são respeitadas.</span>
+  </div>
+  <div class="enc-card-body rn-paste">
+    <div class="enc-field">
+      <label for="rn-repo">De onde vêm</label>
+      <select id="rn-repo" [(ngModel)]="pasteRepo">
+        <option value="web">Website</option>
+        <option value="app">App cliente</option>
+        <option value="partner">App lojista</option>
+        <option value="admin">Admin</option>
+        <option value="api">API</option>
+      </select>
+    </div>
+    <div class="enc-field">
+      <label for="rn-text">Commits</label>
+      <textarea id="rn-text" rows="6" [(ngModel)]="pasteText" placeholder="a1b2c3d feat(checkout): pagamento com multicaixa express"></textarea>
+    </div>
+    <div><button type="button" class="enc-btn enc-btn-primary" (click)="generate(pasteText)" [disabled]="busy || !pasteText.trim()">Criar rascunhos</button></div>
+  </div>
+</section>
+
+<div class="rn-layout">
+  <section class="enc-card rn-list" aria-label="Notas">
+    <div class="enc-tabs rn-tabs">
+      <button type="button" [class.is-on]="filter === 'all'" (click)="filter = 'all'">Todas</button>
+      <button type="button" [class.is-on]="filter === 'draft'" (click)="filter = 'draft'">Rascunhos</button>
+      <button type="button" [class.is-on]="filter === 'published'" (click)="filter = 'published'">Publicadas</button>
+    </div>
+    <div class="enc-empty rn-empty" *ngIf="!loading && !visible.length">Ainda não há notas. Usa «Gerar dos commits» ou «Nova nota».</div>
+    <button type="button" class="rn-row" *ngFor="let n of visible" [class.is-sel]="edit?.id === n.id" (click)="open(n.id)">
+      <span class="rn-row-top">
+        <strong>{{ n.title }}</strong>
+        <span class="enc-status" [class.is-warning]="n.status === 'draft'" [class.is-success]="n.status === 'published'">{{ statusLabel(n.status) }}</span>
+      </span>
+      <span class="enc-cell-sub">{{ platformLabels(n.platforms) || 'Sem plataforma' }} · {{ n.itemCount }} linha(s)<ng-container *ngIf="n.source === 'commits'"> · gerada</ng-container></span>
+      <span class="rn-reach" *ngIf="n.status === 'published'">Vista por {{ n.views || 0 }} pessoa(s) · {{ n.publishedAt | date: 'dd/MM/yyyy' }}</span>
+    </button>
+  </section>
+
+  <section class="enc-card rn-editor" *ngIf="edit" aria-label="Editor">
+    <div class="enc-card-head rn-editor-head">
+      <h2>{{ edit.id ? edit.title || 'Sem título' : 'Nova nota' }}</h2>
+      <span class="enc-status" [class.is-warning]="edit.status === 'draft'" [class.is-success]="edit.status === 'published'">{{ statusLabel(edit.status) }}</span>
+    </div>
+    <div class="enc-card-body rn-form">
+      <div class="rn-grid">
+        <div class="enc-field">
+          <label for="rn-title">Título</label>
+          <input id="rn-title" [(ngModel)]="edit.title" maxlength="160" placeholder="Ex.: Pagamento online chegou" />
+        </div>
+        <div class="enc-field">
+          <label for="rn-version">Versão (opcional)</label>
+          <input id="rn-version" [(ngModel)]="edit.version" maxlength="32" placeholder="Ex.: 2.3.6" />
+        </div>
+      </div>
+
+      <fieldset class="rn-fieldset">
+        <legend>Onde aparece</legend>
+        <div class="rn-chips">
+          <button type="button" class="rn-chip" *ngFor="let p of platforms" [class.is-on]="edit.platforms.includes(p.key)" [attr.aria-pressed]="edit.platforms.includes(p.key)" (click)="togglePlatform(p.key)">
+            <mat-icon fontSet="material-icons-outlined" aria-hidden="true">{{ p.icon }}</mat-icon>{{ p.label }}
+          </button>
+        </div>
+      </fieldset>
+
+      <fieldset class="rn-fieldset">
+        <legend>O que mudou</legend>
+        <div class="rn-item" *ngFor="let it of edit.items; let i = index">
+          <select [(ngModel)]="it.kind" [attr.aria-label]="'Tipo da linha ' + (i + 1)">
+            <option *ngFor="let k of kinds" [value]="k.key">{{ k.label }}</option>
+          </select>
+          <input class="rn-item-text" [(ngModel)]="it.text" maxlength="400" placeholder="Escreve como quem usa vai ler" [attr.aria-label]="'Texto da linha ' + (i + 1)" />
+          <select [(ngModel)]="it.audience" [attr.aria-label]="'Público da linha ' + (i + 1)">
+            <option *ngFor="let a of audiences" [value]="a.key">{{ a.label }}</option>
+          </select>
+          <select *ngIf="it.audience === 'team'" [(ngModel)]="it.permission" [attr.aria-label]="'Área da linha ' + (i + 1)">
+            <option [ngValue]="null">Só eu (super admin)</option>
+            <option *ngFor="let a of areas" [ngValue]="a.key">{{ a.label }}{{ a.locked ? ' (trancada)' : '' }}</option>
+          </select>
+          <span class="rn-item-actions">
+            <button type="button" class="enc-btn enc-btn-sm" (click)="move(i, -1)" [disabled]="i === 0" aria-label="Subir"><mat-icon fontSet="material-icons-outlined">arrow_upward</mat-icon></button>
+            <button type="button" class="enc-btn enc-btn-sm" (click)="move(i, 1)" [disabled]="i === edit.items.length - 1" aria-label="Descer"><mat-icon fontSet="material-icons-outlined">arrow_downward</mat-icon></button>
+            <button type="button" class="enc-btn enc-btn-sm" (click)="removeItem(i)" aria-label="Remover linha"><mat-icon fontSet="material-icons-outlined">close</mat-icon></button>
+          </span>
+          <span class="rn-who">{{ whoSees(it) }}</span>
+        </div>
+        <button type="button" class="enc-link-btn" (click)="addItem()">+ Adicionar linha</button>
+      </fieldset>
+
+      <label class="enc-switch">
+        <input type="checkbox" [(ngModel)]="edit.showOnOpen" />
+        <span>Mostrar ao abrir (uma vez por pessoa)</span>
+      </label>
+
+      <div class="rn-commits" *ngIf="edit.commits?.used?.length">
+        Gerada de {{ edit.commits?.used?.length }} commit(s): <code>{{ edit.commits?.used?.join(', ') }}</code>
+      </div>
+
+      <div class="rn-actions">
+        <button type="button" class="enc-btn enc-btn-danger" (click)="discard()" [disabled]="busy">{{ edit.source === 'commits' ? 'Descartar' : 'Apagar' }}</button>
+        <span class="rn-spacer"></span>
+        <button type="button" class="enc-btn" *ngIf="edit.status === 'published'" (click)="unpublish()" [disabled]="busy">Voltar a rascunho</button>
+        <button type="button" class="enc-btn" (click)="save()" [disabled]="busy || !edit.title.trim()">Guardar</button>
+        <button type="button" class="enc-btn enc-btn-primary" *ngIf="edit.status !== 'published'" (click)="save('publish')" [disabled]="busy || !edit.title.trim() || !edit.platforms.length">Publicar</button>
+      </div>
+    </div>
+  </section>
+</div>
