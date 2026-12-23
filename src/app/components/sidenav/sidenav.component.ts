@@ -122,6 +122,7 @@ const MENU: NavSection[] = [
       { label: 'Email', icon: 'mail', link: '/communications/email', roles: A, superAdmin: true },
       { label: 'Contactos externos', icon: 'contacts', link: '/communications/contacts', roles: A, superAdmin: true },
       { label: 'Remetentes', icon: 'alternate_email', link: '/communications/senders', roles: A, superAdmin: true },
+      { label: 'Notas de versão', icon: 'auto_awesome', link: '/settings/release-notes', roles: A, superAdmin: true },
     ],
   },
   {

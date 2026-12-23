@@ -11,6 +11,7 @@ import { CoreAuthInterceptor } from './core/auth/core/core-auth.interceptor';
 import { SessionExpiredInterceptor } from './core/auth/session/session-expired.interceptor';
 import { SessionWarningComponent } from './core/auth/session/session-warning.component';
 import { NewOrderBannerComponent } from './core/alerts/new-order-banner.component';
+import { ReleaseNotesCardComponent } from './core/release-notes/release-notes-card.component';
 import { NewVersionBannerComponent } from './core/version/new-version-banner.component';
 import { ChunkReloadErrorHandler } from './core/chunk-reload-error-handler';
 import { BrowserAnimationsModule } from '@angular/platform-browser/animations';
@@ -60,6 +61,7 @@ export const apiConfigFactory = () => {
     SessionWarningComponent,
     NewOrderBannerComponent,
     NewVersionBannerComponent,
+    ReleaseNotesCardComponent,
   ],
   imports: [
     BrowserModule,
