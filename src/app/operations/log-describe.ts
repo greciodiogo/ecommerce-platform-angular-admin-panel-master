@@ -113,6 +113,10 @@ export function describeLog(l: { action: string; entity: string; entityId?: stri
       if (a === 'create' && (body.deviceType || body.token)) {
         return { text: `Ativou as notificações neste dispositivo (${body.deviceName || body.deviceType || 'browser'})`, system: true, changes: [] };
       }
+      // DELETE /notifications/token/:token — o admin retira o browser ao sair
+      if (a === 'delete' && l.details?.params?.token) {
+        return { text: 'Desativou as notificações neste dispositivo (ao sair)', system: true, changes: [] };
+      }
       if (a === 'update') {
         return { text: `Marcou como lida a notificação ${q(r.title) || id}`, system: true, changes: [] };
       }
