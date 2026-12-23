@@ -32,7 +32,7 @@
   display: inline-flex; align-items: center; gap: 6px; font: inherit; font-size: 13px; min-height: 36px; padding: 0 12px;
   border-radius: 10px; border: 1px solid var(--enc-border-strong); background: var(--enc-surface); color: var(--enc-text-2); cursor: pointer;
   mat-icon { font-size: 18px; width: 18px; height: 18px; }
-  &.is-on { background: #1d2430; border-color: #1d2430; color: #fff; }
+  &.is-on { background: #fff3d6; border-color: #dc9e00; color: #6b4b00; font-weight: 600; }
 }
 
 .rn-item {
