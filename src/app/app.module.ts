@@ -11,6 +11,8 @@ import { CoreAuthInterceptor } from './core/auth/core/core-auth.interceptor';
 import { SessionExpiredInterceptor } from './core/auth/session/session-expired.interceptor';
 import { SessionWarningComponent } from './core/auth/session/session-warning.component';
 import { NewOrderBannerComponent } from './core/alerts/new-order-banner.component';
+import { ReleaseNotesCardComponent, ReleaseNotesDialogComponent } from './core/release-notes/release-notes-card.component';
+import { MatDialogModule } from '@angular/material/dialog';
 import { NewVersionBannerComponent } from './core/version/new-version-banner.component';
 import { ChunkReloadErrorHandler } from './core/chunk-reload-error-handler';
 import { BrowserAnimationsModule } from '@angular/platform-browser/animations';
@@ -60,6 +62,8 @@ export const apiConfigFactory = () => {
     SessionWarningComponent,
     NewOrderBannerComponent,
     NewVersionBannerComponent,
+    ReleaseNotesCardComponent,
+    ReleaseNotesDialogComponent,
   ],
   imports: [
     BrowserModule,
@@ -69,6 +73,7 @@ export const apiConfigFactory = () => {
     BrowserAnimationsModule,
     // snackbar na raiz: os efeitos das encomendas também correm no módulo do Dashboard
     MatSnackBarModule,
+    MatDialogModule,
     AuthModule,
     SettingsModule,
     MatIconModule,

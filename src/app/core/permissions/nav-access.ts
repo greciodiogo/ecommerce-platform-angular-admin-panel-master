@@ -40,6 +40,7 @@ export const AREAS: Record<string, string[]> = {
   '/settings/delivery-zones': ['Address'],
   '/catalog/faqs': ['Faqs'],
   '/settings/platform-status': ['PlatformStatus'],
+  '/settings/release-notes': ['ReleaseNotes'],
   '/settings': ['Settings'],
   '/splash-screens': ['SplashScreens'],
   '/banners': ['Banners'],
