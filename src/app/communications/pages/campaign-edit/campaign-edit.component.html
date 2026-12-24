@@ -1,5 +1,6 @@
 <enc-page-header pretitle="Comunicação · Campanhas" [title]="campaign ? campaign.name : 'Nova campanha'" subtitle="Escolhe o público e os canais, escreve a mensagem, envia um teste para ti e só depois para todos.">
   <a class="enc-btn" routerLink="/communications/campaigns"><mat-icon fontSet="material-icons-outlined">arrow_back</mat-icon>Campanhas</a>
+  <ng-container *appCan="'Campaigns.duplicate'"><button type="button" class="enc-btn" *ngIf="campaign" [disabled]="duplicating" (click)="duplicate()" title="Cria um rascunho novo com o mesmo conteúdo, para reenviar ou adaptar"><mat-icon fontSet="material-icons-outlined">content_copy</mat-icon>{{ duplicating ? 'A duplicar…' : 'Duplicar' }}</button></ng-container>
 </enc-page-header>
 
 <mat-progress-bar *ngIf="loading" mode="indeterminate"></mat-progress-bar>

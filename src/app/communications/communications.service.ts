@@ -349,6 +349,10 @@ export class CommunicationsService {
     form.append('file', file);
     return this.http.post<{ path: string; url: string | null }>(`${this.base}/campaigns/images`, form, this.opts);
   }
+  /** Novo rascunho com o mesmo conteúdo */
+  duplicateCampaign(id: number): Observable<Campaign> {
+    return this.http.post<Campaign>(`${this.base}/campaigns/${id}/duplicate`, {}, this.opts);
+  }
   deleteCampaign(id: number): Observable<unknown> {
     return this.http.delete(`${this.base}/campaigns/${id}`, this.opts);
   }

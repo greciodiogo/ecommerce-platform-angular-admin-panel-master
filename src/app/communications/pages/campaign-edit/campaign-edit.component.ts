@@ -459,6 +459,27 @@ export class CampaignEditComponent implements OnInit, OnDestroy {
     });
   }
 
+  duplicating = false;
+
+  /** Cria um rascunho igual e abre-o (para reenviar uma campanha já enviada) */
+  duplicate() {
+    if (!this.id || this.duplicating) return;
+    this.duplicating = true;
+    this.comms.duplicateCampaign(this.id).subscribe({
+      next: (c) => {
+        this.duplicating = false;
+        // a mesma página com outro id: passar pela lista obriga a carregar o rascunho novo
+        this.router
+          .navigateByUrl('/communications/campaigns', { skipLocationChange: true })
+          .then(() => this.router.navigate(['/communications/campaigns', c.id]));
+      },
+      error: (err) => {
+        this.duplicating = false;
+        this.actionError = commsErrorMessage(err);
+      },
+    });
+  }
+
   deleteDraft() {
     if (!this.id) return;
     this.comms.deleteCampaign(this.id).subscribe({
