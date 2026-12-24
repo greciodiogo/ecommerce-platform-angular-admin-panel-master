@@ -1,6 +1,7 @@
 import { Component, ElementRef, EventEmitter, Input, Output, ViewChild } from '@angular/core';
+import { Observable } from 'rxjs';
 
-/** Editor simples para o corpo do email (negrito, itálico, listas, ligações) */
+/** Editor simples para o corpo do email (negrito, itálico, listas, ligações e, opcionalmente, imagens) */
 @Component({
   selector: 'app-rich-editor',
   template: `
@@ -13,6 +14,10 @@ import { Component, ElementRef, EventEmitter, Input, Output, ViewChild } from '@
       <button type="button" (mousedown)="cmd($event, 'insertOrderedList')" title="Lista numerada" aria-label="Lista numerada"><mat-icon>format_list_numbered</mat-icon></button>
       <span class="re-sep"></span>
       <button type="button" (mousedown)="link($event)" title="Ligação" aria-label="Inserir ligação"><mat-icon>link</mat-icon></button>
+      <ng-container *ngIf="uploadImage">
+        <button type="button" (mousedown)="pickImage($event)" [disabled]="uploading" title="Inserir imagem" aria-label="Inserir imagem"><mat-icon>{{ uploading ? 'hourglass_top' : 'image' }}</mat-icon></button>
+        <input #file type="file" accept="image/png,image/jpeg,image/webp" hidden (change)="onFile($event)" />
+      </ng-container>
       <button type="button" (mousedown)="cmd($event, 'removeFormat')" title="Limpar formatação" aria-label="Limpar formatação"><mat-icon>format_clear</mat-icon></button>
     </div>
     <div
@@ -26,6 +31,7 @@ import { Component, ElementRef, EventEmitter, Input, Output, ViewChild } from '@
       (input)="emit()"
       (blur)="emit()"
     ></div>
+    <p class="re-error" *ngIf="imageError" role="alert">{{ imageError }}</p>
     <div class="re-link" *ngIf="linking">
       <input class="enc-input" [(ngModel)]="linkUrl" placeholder="https://…" aria-label="Endereço da ligação" (keydown.enter)="applyLink()" />
       <button type="button" class="enc-btn" (click)="linking = false">Cancelar</button>
@@ -45,6 +51,8 @@ import { Component, ElementRef, EventEmitter, Input, Output, ViewChild } from '@
       .re-area:focus-visible { box-shadow: inset 0 0 0 2px var(--enc-accent-strong); border-radius: 0 0 8px 8px; }
       .re-link { display: flex; gap: 8px; padding: 8px; border-top: 1px solid var(--enc-border); }
       .re-link input { flex: 1; }
+      .re-area img { max-width: 100%; height: auto; display: block; margin: 8px 0; border-radius: 6px; }
+      .re-error { margin: 0; padding: 6px 12px; font-size: 13px; color: var(--enc-danger, #c0392b); border-top: 1px solid var(--enc-border); }
     `,
   ],
 })
@@ -53,6 +61,12 @@ export class RichEditorComponent {
   @Input() placeholder = 'Escreve a mensagem…';
   @Output() htmlChange = new EventEmitter<string>();
   @ViewChild('area', { static: true }) area!: ElementRef<HTMLDivElement>;
+  @ViewChild('file') file?: ElementRef<HTMLInputElement>;
+  /** Com esta função, o editor mostra o botão de imagem: envia o ficheiro e devolve o endereço público */
+  @Input() uploadImage?: (file: File) => Observable<{ url: string | null }>;
+
+  uploading = false;
+  imageError = '';
 
   linking = false;
   linkUrl = '';
@@ -61,7 +75,7 @@ export class RichEditorComponent {
   /** Conteúdo atual (vazio se só tiver espaços) */
   get html(): string {
     const el = this.area.nativeElement;
-    return el.innerText.trim() ? el.innerHTML : '';
+    return el.innerText.trim() || el.querySelector('img') ? el.innerHTML : '';
   }
 
   set value(html: string) {
@@ -97,6 +111,52 @@ export class RichEditorComponent {
     if (sel && sel.toString()) document.execCommand('createLink', false, url);
     else document.execCommand('insertHTML', false, `<a href="${url.replace(/"/g, '&quot;')}">${url.replace(/</g, '&lt;')}</a>`);
     this.emit();
+  }
+
+  pickImage(ev: Event) {
+    ev.preventDefault();
+    const sel = window.getSelection();
+    const inside = sel && sel.rangeCount && this.area.nativeElement.contains(sel.getRangeAt(0).commonAncestorContainer);
+    this.range = inside ? sel!.getRangeAt(0).cloneRange() : undefined;
+    this.imageError = '';
+    this.file?.nativeElement.click();
+  }
+
+  onFile(ev: Event) {
+    const input = ev.target as HTMLInputElement;
+    const f = input.files?.[0];
+    input.value = '';
+    if (!f || !this.uploadImage) return;
+    if (f.size > 10 * 1024 * 1024) {
+      this.imageError = 'A imagem tem de ter até 10 MB.';
+      return;
+    }
+    this.uploading = true;
+    this.uploadImage(f).subscribe({
+      next: (r) => {
+        this.uploading = false;
+        if (!r?.url) {
+          this.imageError = 'Não foi possível obter o endereço da imagem.';
+          return;
+        }
+        const img = `<img src="${r.url.replace(/"/g, '&quot;')}" alt="" style="max-width:100%;height:auto;display:block;border:0;border-radius:6px">`;
+        const area = this.area.nativeElement;
+        area.focus();
+        const sel = window.getSelection();
+        if (this.range && sel) {
+          sel.removeAllRanges();
+          sel.addRange(this.range);
+          document.execCommand('insertHTML', false, img);
+        } else {
+          area.insertAdjacentHTML('beforeend', img);
+        }
+        this.emit();
+      },
+      error: () => {
+        this.uploading = false;
+        this.imageError = 'Não foi possível carregar a imagem. Tenta de novo.';
+      },
+    });
   }
 
   emit() {

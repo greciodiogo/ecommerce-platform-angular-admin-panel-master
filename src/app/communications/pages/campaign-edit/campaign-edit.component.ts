@@ -120,7 +120,12 @@ export class CampaignEditComponent implements OnInit, OnDestroy {
 
   constructor(private comms: CommunicationsService, private route: ActivatedRoute, private router: Router) {}
 
+  /** Remetente mostrado no cartão do email */
+  sender: { from: string; replyTo: string | null } | null = null;
+  readonly uploadImage = (file: File) => this.comms.uploadCampaignImage(file);
+
   ngOnInit() {
+    this.comms.campaignSender().subscribe({ next: (s) => (this.sender = s), error: () => (this.sender = null) });
     this.subs.push(
       this.preview$
         .pipe(
