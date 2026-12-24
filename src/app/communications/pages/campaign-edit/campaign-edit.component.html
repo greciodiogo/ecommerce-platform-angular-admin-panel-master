@@ -188,8 +188,9 @@
             <label for="ce-pre">Pré-visualização (opcional)</label>
             <input id="ce-pre" class="enc-input" [(ngModel)]="emailPreheader" (ngModelChange)="changed()" maxlength="300" placeholder="Texto curto que aparece a seguir ao assunto na caixa de entrada" />
           </div>
-          <app-rich-editor label="Conteúdo do email" placeholder="Escreve o email…" (htmlChange)="onEmailHtml($event)"></app-rich-editor>
-          <p class="ce-hint">O email leva automaticamente o cabeçalho da Encontrar e, no fim, a ligação "Cancelar subscrição".</p>
+          <p class="ce-hint ce-sender" *ngIf="sender">De: <strong>{{ sender.from }}</strong><ng-container *ngIf="sender.replyTo"> · respostas para <strong>{{ sender.replyTo }}</strong></ng-container></p>
+          <app-rich-editor label="Conteúdo do email" placeholder="Escreve o email…" [uploadImage]="uploadImage" (htmlChange)="onEmailHtml($event)"></app-rich-editor>
+          <p class="ce-hint">Usa o botão de imagem para pôr um flyer (JPG ou PNG; fica otimizado para email). O email leva automaticamente o cabeçalho da Encontrar e, no fim, a ligação "Cancelar subscrição".</p>
         </div>
       </section>
     </fieldset>

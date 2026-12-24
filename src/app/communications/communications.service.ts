@@ -339,6 +339,16 @@ export class CommunicationsService {
   updateCampaign(id: number, body: Partial<Campaign>): Observable<Campaign> {
     return this.http.patch<Campaign>(`${this.base}/campaigns/${id}`, body, this.opts);
   }
+  /** Remetente das campanhas e endereço de resposta */
+  campaignSender(): Observable<{ from: string; replyTo: string | null }> {
+    return this.http.get<{ from: string; replyTo: string | null }>(`${this.base}/campaigns/sender`, this.opts);
+  }
+  /** Carrega uma imagem para o corpo do email (fica em JPEG, até 1200 px) */
+  uploadCampaignImage(file: File): Observable<{ path: string; url: string | null }> {
+    const form = new FormData();
+    form.append('file', file);
+    return this.http.post<{ path: string; url: string | null }>(`${this.base}/campaigns/images`, form, this.opts);
+  }
   deleteCampaign(id: number): Observable<unknown> {
     return this.http.delete(`${this.base}/campaigns/${id}`, this.opts);
   }
